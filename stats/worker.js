@@ -1,6 +1,6 @@
 // Usage page for the UK ClinVar record search: stats.raredisease.tools
 // Reads the GoatCounter API server-side with a key kept as a Cloudflare secret,
-// so the key never reaches the browser. Everything sits behind one password.
+// so the key never reaches the browser. Everything sits behind a username and password.
 // Secrets (added in the Cloudflare dashboard, never in this file):
 //   GOATCOUNTER_KEY  - GoatCounter API key with "Read statistics" permission
 //   STATS_PASSWORD   - the password Scott shares with Sophie
@@ -11,6 +11,7 @@ import PAGE from "./dashboard.html";
 const LAUNCH = Date.parse("2026-12-19T17:00:00Z"); // first full hour on Cloudflare
 const CACHE_SECONDS = 300;
 const HOUR = 3600000;
+const DAY = 24 * HOUR;
 
 const CHECK_LABELS = {
   "included": "Shared by a UK lab",
@@ -64,7 +65,7 @@ function londonMidnight(now) {
 function rangeTimes(range, now) {
   let start = LAUNCH;
   if (range === "today") start = Math.max(LAUNCH, londonMidnight(now));
-  if (range === "7d") start = Math.max(LAUNCH, Math.floor((now - 7 * 24 * HOUR) / HOUR) * HOUR);
+  if (range === "7d") start = Math.max(LAUNCH, londonMidnight(now - 6 * DAY));
   const end = Math.ceil((now + 1) / HOUR) * HOUR;
   return { start: start, end: Math.max(end, start + HOUR) };
 }
@@ -79,24 +80,33 @@ async function gc(env, path, params) {
 }
 
 function list(stats, n) {
-  return (stats || []).filter(s => s.count > 0).slice(0, n).map(s => ({ id: s.id, name: s.name || "(unknown)", count: s.count }));
+  return (stats || []).filter(s => s.count > 0).slice(0, n).map(s => ({ id: s.id, name: s.name || "", count: s.count }));
 }
+const iso = (ms) => new Date(ms).toISOString().replace(".000", "");
 
 async function buildStats(env, range, now) {
   const t = rangeTimes(range, now);
-  const q = { start: new Date(t.start).toISOString().replace(".000", ""), end: new Date(t.end).toISOString().replace(".000", "") };
+  const q = { start: iso(t.start), end: iso(t.end) };
   const lim = (n) => Object.assign({ limit: String(n) }, q);
-  const [hits, refs, countries, sizes] = await Promise.all([
-    gc(env, "/stats/hits", lim(100)),
-    gc(env, "/stats/toprefs", lim(10)),
-    gc(env, "/stats/locations", lim(10)),
-    gc(env, "/stats/sizes", lim(10))
+  const hits = await gc(env, "/stats/hits", lim(100));
+  // Where-from, country, region and screen-size figures count the page itself only, not
+  // each search or check. GoatCounter keeps countries, regions and screen sizes as whole
+  // UTC days, so those start at the first whole day in the period.
+  const pageIds = (hits.hits || []).filter(h => !h.event).map(h => h.path_id).join(",");
+  const dailyFrom = t.start % DAY === 0 ? t.start : Math.ceil(t.start / DAY) * DAY;
+  const daily = (n) => ({ limit: String(n), start: iso(dailyFrom), end: iso(t.end), include_paths: pageIds });
+  const none = { stats: [] };
+  const hasDays = pageIds && dailyFrom < t.end;
+  const [refs, countries, sizes] = await Promise.all([
+    pageIds ? gc(env, "/stats/toprefs", Object.assign(lim(10), { include_paths: pageIds })) : none,
+    hasDays ? gc(env, "/stats/locations", daily(10)) : none,
+    hasDays ? gc(env, "/stats/sizes", daily(10)) : none
   ]);
   let regions = [];
   const gb = (countries.stats || []).find(s => s.id === "GB");
-  if (gb) { try { regions = list((await gc(env, "/stats/locations/GB", lim(15))).stats, 15); } catch (e) { regions = []; } }
+  if (gb) { try { regions = list((await gc(env, "/stats/locations/GB", daily(15))).stats, 15); } catch (e) { regions = []; } }
 
-  const out = { range: range, start: t.start, end: t.end, launch: LAUNCH, generatedAt: now,
+  const out = { range: range, start: t.start, end: t.end, launch: LAUNCH, generatedAt: now, dailyFrom: dailyFrom,
     visitors: 0, genes: [], conditions: [], checks: [], copied: 0, other: [], truncated: !!hits.more,
     series: [], refs: list(refs.stats, 10), countries: list(countries.stats, 10), regions: regions, devices: list(sizes.stats, 10) };
   const byDay = {};
@@ -145,7 +155,7 @@ export default {
     if (!env.GOATCOUNTER_KEY) return json({ error: "setup", message: "The GoatCounter key hasn't been added in Cloudflare yet." }, 503);
 
     const range = ["today", "7d", "all"].includes(url.searchParams.get("range")) ? url.searchParams.get("range") : "all";
-    const cacheKey = new Request("https://stats-cache.invalid/" + range);
+    const cacheKey = new Request("https://stats-cache.invalid/v2/" + range);
     const cache = caches.default;
     const fresh = url.searchParams.get("fresh") === "1";
     if (!fresh) { const hit = await cache.match(cacheKey); if (hit) return json(await hit.json()); }

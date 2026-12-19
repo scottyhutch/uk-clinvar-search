@@ -100,9 +100,9 @@ details th, details td { text-align: left; padding: 3px 14px 3px 0; font-variant
     <section class="card" id="c-checks"><h2>Variant check results</h2><p class="hint">What families were told when they checked their variant.</p><div id="checks"></div></section>
     <section class="card" id="c-conditions"><h2>Conditions searched</h2><p class="hint">Searches by condition name instead of gene.</p><div id="conditions"></div></section>
     <section class="card" id="c-refs"><h2>Where visitors came from</h2><p class="hint">The site that sent them, where the browser says.</p><div id="refs"></div></section>
-    <section class="card" id="c-countries"><h2>Countries</h2><p class="hint">Worked out from the visitor's internet connection.</p><div id="countries"></div></section>
-    <section class="card" id="c-regions"><h2>Parts of the UK</h2><p class="hint">England, Scotland, Wales and Northern Ireland.</p><div id="regions"></div></section>
-    <section class="card" id="c-devices"><h2>Screen size</h2><p class="hint">Phone, tablet or computer.</p><div id="devices"></div></section>
+    <section class="card" id="c-countries"><h2>Countries</h2><p class="hint day-hint">Worked out from the visitor's internet connection.</p><div id="countries"></div></section>
+    <section class="card" id="c-regions"><h2>Parts of the UK</h2><p class="hint day-hint">England, Scotland, Wales and Northern Ireland. Phones on mobile data often can't be placed.</p><div id="regions"></div></section>
+    <section class="card" id="c-devices"><h2>Screen size</h2><p class="hint day-hint">Phone, tablet or computer.</p><div id="devices"></div></section>
   </div>
 
   <div class="notes">
@@ -225,9 +225,13 @@ details th, details td { text-align: left; padding: 3px 14px 3px 0; font-variant
     rankTable("checks", d.checks, { empty: "No variant checks yet.", keepZero: true });
     rankTable("conditions", d.conditions, { empty: "No condition searches yet." });
     rankTable("refs", d.refs, { empty: "Nothing yet.", label: function (r) { return /^\(.*\)$/.test(r.name) || !r.name ? "Typed in, a saved link or an app" : r.name; } });
-    rankTable("countries", d.countries, { empty: "Nothing yet." });
-    rankTable("regions", d.regions, { empty: "None recorded yet. They appear once UK regions are switched on in GoatCounter's settings." });
-    rankTable("devices", d.devices, { empty: "Nothing yet." });
+    var dayEmpty = d.dailyFrom >= d.end ? "Counted in whole days, so these start on " + dayLabel(new Date(d.dailyFrom).toISOString().slice(0, 10)) + "." : "Nothing yet.";
+    var unknown = function (r) { return r.name || "Not known"; };
+    rankTable("countries", d.countries, { empty: dayEmpty, label: unknown });
+    rankTable("regions", d.regions, { empty: d.dailyFrom >= d.end ? dayEmpty : "None recorded yet. They appear once UK regions are switched on in GoatCounter's settings.", label: unknown });
+    rankTable("devices", d.devices, { empty: dayEmpty, label: unknown });
+    var dayNote = d.dailyFrom > d.start && d.dailyFrom < d.end ? " Counted in whole days, from " + dayLabel(new Date(d.dailyFrom).toISOString().slice(0, 10)) + "." : "";
+    Array.prototype.forEach.call(document.querySelectorAll(".day-hint"), function (p) { if (!p.hasAttribute("data-base")) p.setAttribute("data-base", p.textContent); p.textContent = p.getAttribute("data-base") + dayNote; });
     var when = new Date(d.generatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
     var st = $("status"); st.textContent = "Figures from " + when + " (UK time). ";
     var b = el("button", { type: "button" }, "Refresh"); b.addEventListener("click", function () { load(true); }); st.appendChild(b);
