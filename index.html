@@ -52,6 +52,23 @@
   tr.c td { font-weight: 600; background: var(--zebra); }
   tr.g td:first-child { padding-left: 26px; font-style: italic; font-weight: 400; }
   td.z { color: var(--muted); font-weight: 400; }
+  .hg { display:inline-block; vertical-align: -0.26em; color: var(--muted); margin: 0 1px; }
+  .hg svg { width: 1em; height: 1.25em; display:block; overflow: visible; }
+  .hg .frame { fill:none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .hg .sand { fill: currentColor; opacity: .5; transform-box: fill-box; transform-origin: 50% 100%; }
+  .hg .top { transform: scaleY(.6); } .hg .bot { transform: scaleY(.4); }
+  .hg .stream { stroke: currentColor; stroke-width: .9; opacity: 0; }
+  .hg .glass { transform-box: view-box; transform-origin: 50% 50%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .hg .glass { animation: hg-flip 2.6s ease-in-out infinite; }
+    .hg .top { animation: hg-top 2.6s linear infinite; }
+    .hg .bot { animation: hg-bot 2.6s linear infinite; }
+    .hg .stream { animation: hg-stream 2.6s linear infinite; }
+  }
+  @keyframes hg-top { 0% { transform: scaleY(1); } 76%, 100% { transform: scaleY(0); } }
+  @keyframes hg-bot { 0% { transform: scaleY(0); } 76%, 100% { transform: scaleY(1); } }
+  @keyframes hg-stream { 0%, 72% { opacity: .5; } 76%, 100% { opacity: 0; } }
+  @keyframes hg-flip { 0%, 80% { transform: rotate(0deg); } 100% { transform: rotate(180deg); } }
   .calc { position: relative; display: inline-block; white-space: nowrap; font-size: .82em; font-weight: 400; font-style: normal; color: var(--muted); vertical-align: baseline; }
   .calc .ghost { visibility: hidden; }
   .calc .typed { position: absolute; left: 0; top: 0; }
@@ -154,6 +171,10 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <clipPath id="hgTop" clipPathUnits="userSpaceOnUse"><path d="M4 2C4 6.8 7.25 8.3 7.25 10H8.75C8.75 8.3 12 6.8 12 2Z"/></clipPath>
+  <clipPath id="hgBot" clipPathUnits="userSpaceOnUse"><path d="M4 18C4 13.2 7.25 11.7 7.25 10H8.75C8.75 11.7 12 13.2 12 18Z"/></clipPath>
+</defs></svg>
 <main>
   <h1>UK ClinVar record search</h1>
   <p class="muted">See how many variants in your gene UK labs have shared with ClinVar, and check whether yours is one.</p>
@@ -242,6 +263,12 @@ const pl = (n, one, many) => fmt(n) + " " + (n === 1 ? one : many);
 const CALC = "calculating...", REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let calcStep = 0;
 const calcNow = () => CALC.slice(0, REDUCE ? CALC.length : Math.max(1, Math.min(calcStep, CALC.length)));
+const HGSVG = '<svg viewBox="0 0 16 20" aria-hidden="true"><g class="glass">' +
+  '<rect class="sand top" x="3" y="4.6" width="10" height="5.4" clip-path="url(#hgTop)"/>' +
+  '<rect class="sand bot" x="3" y="12.6" width="10" height="5.4" clip-path="url(#hgBot)"/>' +
+  '<line class="stream" x1="8" y1="10" x2="8" y2="17.6"/>' +
+  '<path class="frame" d="M2.5 1.5H13.5M2.5 18.5H13.5M4 2C4 6.8 7.25 8.3 7.25 10C7.25 11.7 4 13.2 4 18M12 2C12 6.8 8.75 8.3 8.75 10C8.75 11.7 12 13.2 12 18"/></g></svg>';
+function hourglass() { const s = el("span", { class: "hg", title: "Still counting worldwide" }); s.innerHTML = HGSVG + '<span class="sr">still counting</span>'; return s; }
 function calcEl() {   // the full word sits invisibly underneath so nothing around it moves while it types
   return el("span", { class: "calc", title: "Still counting worldwide" }, el("span", { class: "ghost", "aria-hidden": "true", text: CALC }),
     el("span", { class: "typed", "aria-hidden": "true", text: calcNow() }), el("span", { class: "sr", text: "still calculating" }));
@@ -506,7 +533,7 @@ function render(sel, world, hits, rows, failed) {
   const one = allGenes.length === 1, labels = Object.keys(sel), named = labels.length === 1 && labels[0] !== SINGLE;
   const subject = one ? allGenes[0] : named ? labels[0] : allGenes.length <= 3 ? allGenes.slice(0, -1).join(", ") + " and " + allGenes[allGenes.length - 1] : "these " + allGenes.length + " genes";
   const ukVars = new Set(rowsFor(allGenes).filter(r => !r.somaticOnly).map(r => r.vid)).size;
-  const wait = () => calcEl();
+  const wait = () => hourglass();
   const ok = wall && wall !== "wait";
   const wv = f => wall === "wait" ? wait() : ok ? f(wall) : "not counted";
   const ln = (...kids) => fnd.append(el("span", { class: "ln" }, ...kids));
