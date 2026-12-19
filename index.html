@@ -179,7 +179,7 @@
 </defs></svg>
 <main>
   <h1>UK ClinVar record search</h1>
-  <p class="muted">See how many variants in your gene UK labs have shared with ClinVar, and check whether yours is one.</p>
+  <p class="muted">ClinVar is a free public database where labs share what they know about genetic variants. See how many variants in your gene UK labs have shared, and check whether yours is one of them.</p>
   <p class="muted hidden" id="where"></p>
   <noscript><div class="callout"><strong>This page is not running.</strong> It has been opened somewhere that does not run it, such as a message or file preview. Open <a href="https://scottyhutch.github.io/uk-clinvar-search/">scottyhutch.github.io/uk-clinvar-search</a> in Chrome, Edge, Safari or Firefox instead.</div></noscript>
   <div class="callout hidden" id="cantreach" role="alert"><strong>This page could not reach ClinVar.</strong> Nothing is wrong with your search. The usual reasons are: the page is open inside a preview (WhatsApp, email, a phone's file viewer, Google Drive or a chat app) instead of a web browser; you are offline; or a work or hospital network is blocking <span style="white-space:nowrap">eutils.ncbi.nlm.nih.gov</span>. Save the file, open it in Chrome, Edge, Safari or Firefox on a computer, and try again, on a home connection if you can.</div>
@@ -212,10 +212,10 @@
       <div id="vres" role="status" aria-live="polite"></div>
     </div>
     <div class="panel check" id="notlisted">
-      <h3>What to do if your variant isn't here</h3>
-      <p>Sharing helps. A doctor who sees the same variant in another family can look up how it has been classified before, which can make an uncertain result clearer, and researchers can see which changes in a gene lead to the condition.</p>
-      <p><strong>Ask your clinical geneticist</strong> (or genetic counsellor, or the doctor who arranged the test) to ask the laboratory that did the test to share your variant with ClinVar. Families can't add it themselves: ClinVar takes variants from laboratories, doctors and research groups, and labs usually answer a clinician.</p>
-      <p class="muted">Have the genetic report to hand, so you can give them the gene and the c. name.</p>
+      <h3>If your variant isn't here</h3>
+      <p>Ask your clinical geneticist to get your variant shared with ClinVar. If you don't have one, ask your genetic counsellor or the doctor who arranged your test. They can ask the lab that did your test to submit it. Families can't add variants themselves.</p>
+      <p>Have your genetic report to hand, so you can give them the gene and the c. name.</p>
+      <p>Sharing helps other families. A doctor who sees the same variant can check how it has been classified before, and that can make an uncertain result clearer.</p>
     </div>
     <details class="more">
     <summary>See more detail</summary>
@@ -232,12 +232,12 @@
     <details class="more">
     <summary>What the numbers mean</summary>
     <ul class="notes">
-      <li>A submission is one lab's classification of one variant, not one person.</li>
-      <li>A lab submits one ClinVar record per variant and condition, however many people carry it. It updates that record rather than adding another. The number of people can be added to the record, but often is not.</li>
+      <li>Each submission is one lab's classification of one variant, not one person. A lab adds one record per variant and condition, however many people carry it, and updates that record over time. It can add how many people it has seen, but often doesn't.</li>
+      <li>Pathogenic means the variant is known to cause the condition. Uncertain means there isn't enough evidence yet to say. Benign means it is not thought to cause the condition.</li>
       <li>A gene search also finds large deletions and duplications that include the gene.</li>
       <li>UK means the 101 UK organisations that submit to ClinVar, checked by hand on 18 December 2026.</li>
       <li>NHS hubs are the seven NHS Genomic Laboratory Hubs.</li>
-      <li>Tumour-only (somatic) submissions are left out of the UK figures.</li>
+      <li>Results from tests on tumours alone are left out of the UK figures.</li>
       <li>Figures come live from ClinVar. Nothing is stored or saved, and your variant never leaves your device.</li>
     </ul>
     <details class="orgs">
@@ -611,7 +611,7 @@ function checkVariant(auto) {
   const near = ukExact.length || wExact.length ? [] : [...new Set([...L.uk.filter(r => vmatch(r.variant, q) === 1).map(r => r.variant), ...uids.filter(u => vmatch(w.recTitle[u] || "", q) === 1).map(u => w.recTitle[u])])].slice(0, 6);
   const alts = (list = near) => { const d = el("div", { class: "alts" }); list.forEach(n => { const m = n.match(/c\.[^\s(]+/), b = el("button", { type: "button", class: "link", text: n }); b.addEventListener("click", () => { $("v").value = m ? m[0] : n; checkVariant(); }); d.append(b); }); return d; };
   const link = vid => el("p", {}, el("a", { href: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + vid + "/", target: "_blank", rel: "noopener", text: "See it in ClinVar" }));
-  const toDo = () => { const a = el("a", { href: "#notlisted", text: "what to do if your variant isn't here" }); return el("p", {}, "To get it shared from the UK, see ", a, "."); };
+  const toDo = () => { const a = el("a", { href: "#notlisted", text: "If your variant isn't here" }); return el("p", {}, "To get it shared from the UK, see ", a, " below."); };
   const pNames = q.startsWith("p.") ? [...new Set([...ukExact.map(r => r.variant), ...wExact.map(u => w.recTitle[u])])] : [];
   if (pNames.length > 1) {
     box.append(el("span", { class: "ans", text: "More than one variant has this p. name." }), el("p", { text: "Check the c. name on the report and pick yours, or type the c. name instead:" }), alts(pNames));
