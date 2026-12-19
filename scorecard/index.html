@@ -42,7 +42,12 @@ td.ratecell { min-width: 150px; }
 .rate { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
 .rate .track { flex: 1; max-width: 110px; height: 10px; }
 .rate .fill { height: 10px; background: var(--bar2); border-radius: 0 4px 4px 0; min-width: 2px; }
-td.status-cell { text-align: left !important; font-size: .8125rem; color: var(--muted); max-width: 220px; }
+@media (max-width: 600px) {
+  .rate .track { display: none; }
+  td.ratecell { min-width: 0; }
+  table.sum { font-size: .875rem; }
+  table.sum th, table.sum td { padding: 7px 4px; }
+}
 .scroll { overflow-x: auto; }
 .hubs { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; margin-top: 12px; }
 @media (max-width: 480px) { .hubs { grid-template-columns: 1fr; } }
@@ -77,6 +82,7 @@ details ul { margin: 6px 0 0; padding-left: 18px; }
     <p class="hint">The first full quarter after the requirement, to the latest month NHS England has published. Sorted by new records per 1,000 tests.</p>
     <div class="scroll"><table class="sum" id="sum-table"></table></div>
     <p class="hint" style="margin-top:10px">Not a percentage of tests shared: many tests find nothing to share, and one ClinVar record can cover every family with that variant. It shows how much each hub adds to ClinVar for the testing it does.</p>
+    <p class="hint">In October 2026 The BMJ reported, from Freedom of Information answers, that the South East, South West and North East and Yorkshire hubs were not routinely submitting to ClinVar at the start of 2026.</p>
   </section>
 
   <div class="key" aria-hidden="true">
@@ -94,7 +100,7 @@ details ul { margin: 6px 0 0; padding-left: 18px; }
       <li><b>Labs counted</b> for each hub are listed under its chart. They include member labs that submit under their own names, such as Oxford, Salisbury, Newcastle, St George's and Manchester's older name.</li>
       <li>A lab that uploads a backlog shows a spike in the quarter it did so. Records updated rather than added are listed separately in each hub's figures.</li>
       <li>Only England is covered: NHS England's test figures are for the seven English hubs.</li>
-      <li>The page refreshes itself every week from ClinVar's weekly release. NHS England publishes test figures each quarter, so the latest quarter shows ClinVar records before its tests are published.</li>
+      <li>ClinVar's figures come from its weekly release. NHS England publishes test figures each quarter, so the latest quarter shows ClinVar records before its tests are published.</li>
     </ul>
     <h2>Sources</h2>
     <ul id="sources"></ul>
@@ -103,12 +109,14 @@ details ul { margin: 6px 0 0; padding-left: 18px; }
 <script>
 (function () {
   var nf = new Intl.NumberFormat("en-GB"), $ = function (id) { return document.getElementById(id); };
-  var BMJ = { url: "https://bmjgroup.com/nhs-labs-fails-to-share-data-vital-for-diagnosis-and-care-of-rare-diseases/",
-    not: ["South East", "South West", "North East and Yorkshire"] };
+  var BMJ = "https://doi.org/10.1136/bmj-2026-101004";
   function el(tag, attrs, text) { var e = document.createElement(tag); if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
   function fmtMonth(iso, long) { var d = new Date(iso + "T12:00:00Z"); return d.toLocaleDateString("en-GB", { month: long ? "long" : "short", year: "numeric", timeZone: "UTC" }); }
   function fmtDay(iso) { var d = new Date(iso + "T12:00:00Z"); return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); }
   function rate(v) { return v == null ? "–" : v.toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
+  function tick(v) { return v >= 1000 ? nf.format(Math.round(v / 100) / 10) + "k" : nf.format(Math.round(v)); }
+  // A rate that rounds to 0.0 though records were added shows as "under 0.1".
+  function rateOf(p) { return p.per_1000 === 0 && p.new_records > 0 ? "<0.1" : rate(p.per_1000); }
   function niceMax(v) { if (v <= 4) return 4; var p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p; return (m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
 
   function summary(data) {
@@ -116,7 +124,7 @@ details ul { margin: 6px 0 0; padding-left: 18px; }
     hubs.sort(function (a, b) { return (b.since.per_1000 || 0) - (a.since.per_1000 || 0); });
     var max = Math.max.apply(null, hubs.map(function (h) { return h.since.per_1000 || 0; })) || 1;
     var head = el("tr");
-    ["Hub", "Tests", "New ClinVar records", "Per 1,000 tests", "Year before (per 1,000)", "Told the BMJ, early 2026"].forEach(function (c) { head.appendChild(el("th", { scope: "col" }, c)); });
+    ["Hub", "Tests", "New ClinVar records", "Per 1,000 tests", "Year before (per 1,000)"].forEach(function (c) { head.appendChild(el("th", { scope: "col" }, c)); });
     t.appendChild(head);
     hubs.concat([nat]).forEach(function (h) {
       var tr = el("tr", h.hub === "National" ? { "class": "total" } : null);
@@ -125,9 +133,8 @@ details ul { margin: 6px 0 0; padding-left: 18px; }
       tr.appendChild(el("td", null, nf.format(h.since.new_records)));
       var rc = el("td", { "class": "ratecell" }), box = el("div", { "class": "rate" });
       if (h.hub !== "National") { var tr2 = el("div", { "class": "track", "aria-hidden": "true" }), f = el("div", { "class": "fill" }); f.style.width = ((h.since.per_1000 || 0) / max * 100) + "%"; tr2.appendChild(f); box.appendChild(tr2); }
-      box.appendChild(el("span", null, rate(h.since.per_1000))); rc.appendChild(box); tr.appendChild(rc);
-      tr.appendChild(el("td", null, rate(h.year_before.per_1000)));
-      tr.appendChild(el("td", { "class": "status-cell" }, h.hub === "National" ? "" : (BMJ.not.indexOf(h.hub) >= 0 ? "Not routinely submitting" : "Routinely submitting, with backlogs")));
+      box.appendChild(el("span", null, rateOf(h.since))); rc.appendChild(box); tr.appendChild(rc);
+      tr.appendChild(el("td", null, rateOf(h.year_before)));
       t.appendChild(tr);
     });
   }
@@ -142,7 +149,7 @@ details ul { margin: 6px 0 0; padding-left: 18px; }
     [0, 0.5, 1].forEach(function (f) {
       var y = T + plotH - f * plotH;
       svg.appendChild(mk("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: "var(--grid)", "stroke-width": 1 }));
-      svg.appendChild(mk("text", { x: L - 6, y: y + 4, "text-anchor": "end" }, nf.format(Math.round(max * f))));
+      svg.appendChild(mk("text", { x: L - 6, y: y + 4, "text-anchor": "end" }, tick(max * f)));
     });
     if (markIdx >= 0) { var mx = L + markIdx * step + step * (1.6 / 3); svg.appendChild(mk("line", { x1: mx, x2: mx, y1: T - 4, y2: T + plotH, stroke: "var(--mark)", "stroke-width": 2, "stroke-dasharray": "4 3" })); }
     rows.forEach(function (r, i) {
@@ -165,42 +172,48 @@ details ul { margin: 6px 0 0; padding-left: 18px; }
 
   function hubCards(data) {
     var wrap = $("hubs"); wrap.textContent = "";
+    var draws = [];
     var markQ = data.guideline.date.slice(0, 4) + "-01-01";
     data.hubs.forEach(function (h) {
       var card = el("section", { "class": "card hub", id: "hub-" + h.hub.toLowerCase().replace(/[^a-z]+/g, "-") });
       card.appendChild(el("h2", null, h.hub === "National" ? "England, all seven hubs" : h.hub));
       var facts = el("div", { "class": "facts" });
-      [["Since April 2024: ", rate(h.since.per_1000) + " new records per 1,000 tests"], ["All-time germline records: ", nf.format(h.records_all_time)]].forEach(function (p) { var s = el("span", null, p[0]); s.appendChild(el("b", null, p[1])); facts.appendChild(s); });
+      [["Since April 2024: ", rateOf(h.since) + " new records per 1,000 tests"], ["All-time germline records: ", nf.format(h.records_all_time)]].forEach(function (p) { var s = el("span", null, p[0]); s.appendChild(el("b", null, p[1])); facts.appendChild(s); });
       card.appendChild(facts);
       var chart = el("div", { "class": "chart" }), tip = el("div", { "class": "tip" }), c1 = el("div"), c2 = el("div");
       chart.appendChild(c1); chart.appendChild(c2); chart.appendChild(tip); card.appendChild(chart); wrap.appendChild(card);
       var rows = h.quarters, mi = rows.map(function (r) { return r.q; }).indexOf(markQ);
-      barChart(c1, rows, "tests", "Tests reported", "var(--bar)", niceMax(Math.max.apply(null, rows.map(function (r) { return r.tests || 0; }))), mi, tip);
-      barChart(c2, rows, "new_records", "New ClinVar records", "var(--bar2)", niceMax(Math.max.apply(null, rows.map(function (r) { return r.new_records || 0; }))), mi, tip);
+      // Drawn once every card is in place, so each chart is measured at its final width.
+      draws.push(function () {
+        barChart(c1, rows, "tests", "Tests reported", "var(--bar)", niceMax(Math.max.apply(null, rows.map(function (r) { return r.tests || 0; }))), mi, tip);
+        barChart(c2, rows, "new_records", "New ClinVar records", "var(--bar2)", niceMax(Math.max.apply(null, rows.map(function (r) { return r.new_records || 0; }))), mi, tip);
+      });
       var det = el("details"); det.appendChild(el("summary", null, "Figures by quarter, and the labs counted"));
       var tb = el("table"), hr = el("tr");
       ["Quarter", "Tests", "New records", "Updated records", "Per 1,000 tests"].forEach(function (c) { hr.appendChild(el("th", { scope: "col" }, c)); }); tb.appendChild(hr);
-      rows.forEach(function (r) { var tr = el("tr"); [r.label, r.tests == null ? "not yet" : nf.format(r.tests), nf.format(r.new_records), nf.format(r.updated_records), rate(r.per_1000)].forEach(function (c) { tr.appendChild(el("td", null, c)); }); tb.appendChild(tr); });
+      rows.forEach(function (r) { var tr = el("tr"); [r.label, r.tests == null ? "not yet" : nf.format(r.tests), nf.format(r.new_records), nf.format(r.updated_records), rateOf(r)].forEach(function (c) { tr.appendChild(el("td", null, c)); }); tb.appendChild(tr); });
       det.appendChild(tb);
       det.appendChild(el("p", { "class": "hint", style: "margin-top:8px" }, nf.format(h.records_before_april_2023) + " of its records were added before April 2023. Tumour-only submissions left out: " + nf.format(h.tumour_only_left_out) + "."));
       if (h.hub !== "National") { var ul = el("ul"); h.labs.forEach(function (l) { ul.appendChild(el("li", null, l.name)); }); det.appendChild(el("p", { "class": "hint" }, "Labs counted:")); det.appendChild(ul); }
       card.appendChild(det);
     });
+    draws.forEach(function (d) { d(); });
   }
 
   function sources(data) {
     var ul = $("sources");
-    [[data.nhs.source, "NHS England, Genomic Testing activity (published " + data.nhs.published + ")"],
+    [[data.nhs.source, "NHS England, Genomic Testing activity (figures to " + fmtMonth(data.nhs.last_month, true) + ")"],
      [data.clinvar.source, "ClinVar weekly release of " + fmtDay(data.clinvar.release)],
      [data.guideline.url, data.guideline.name + " (ratified " + fmtDay(data.guideline.date) + ")"],
-     [BMJ.url, "The BMJ investigation into NHS labs' variant sharing, October 2026"],
+     [BMJ, "The BMJ's investigation of NHS labs' variant sharing, October 2026"],
      ["scorecard.csv", "Download these figures (CSV)"]].forEach(function (s) { var li = el("li"), a = el("a", { href: s[0] }, s[1]); li.appendChild(a); ul.appendChild(li); });
   }
 
   fetch("data.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (data) {
-    $("status").textContent = "Tests to " + fmtMonth(data.nhs.last_month, true) + " · ClinVar records to " + fmtDay(data.clinvar.release) + " · refreshed every week";
+    $("status").textContent = "Tests to " + fmtMonth(data.nhs.last_month, true) + " · ClinVar records to " + fmtDay(data.clinvar.release);
     summary(data); hubCards(data); sources(data);
-    var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { hubCards(data); }, 200); });
+    var rt, lastW = window.innerWidth;
+    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (window.innerWidth !== lastW) { lastW = window.innerWidth; hubCards(data); } }, 200); });
   }).catch(function () { var m = $("msg"); m.hidden = false; m.textContent = "Couldn't load the figures. Try again in a minute."; $("status").textContent = ""; });
 })();
 </script>

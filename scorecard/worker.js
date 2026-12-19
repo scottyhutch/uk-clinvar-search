@@ -10,7 +10,8 @@ const SECURITY = {
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 };
-const DATA_TEXT = JSON.stringify(DATA);
+// data.json arrives as text when uploaded through the Cloudflare API, and as an object when wrangler bundles it.
+const DATA_TEXT = typeof DATA === "string" ? DATA : JSON.stringify(DATA);
 const FILES = {
   "/": [PAGE, "text/html; charset=utf-8"],
   "/data.json": [DATA_TEXT, "application/json; charset=utf-8"],

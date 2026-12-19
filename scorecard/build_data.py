@@ -165,7 +165,7 @@ def main():
     with open(os.path.join(a.out, "data.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, indent=1, ensure_ascii=False)
     with open(os.path.join(a.out, "scorecard.csv"), "w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["hub", "quarter_start", "quarter", "rare_disease_tests", "new_clinvar_records",
                     "updated_clinvar_records", "new_records_per_1000_tests"])
         w.writerows(rows)
