@@ -660,7 +660,7 @@ function checkVariant(auto) {
   const link = vid => el("p", {}, el("a", { href: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + vid + "/", target: "_blank", rel: "noopener", text: "See it in ClinVar" }));
   const txIn = ((raw.match(/N[MR]_\d+/i) || [""])[0]).toUpperCase();
   const txWarn = name => { const m = txOf(name); return txIn && m[1] && m[1] !== txIn ? el("p", {}, el("strong", { text: "Check the NM_ code. " }), "Your report uses " + txIn + ", but ClinVar names this variant on " + m[0] + ". The same c. name on a different NM_ code can be a different change, so ask your genetics team to confirm it's yours.") : null; };
-  const toDo = () => { const a = el("a", { href: "#notlisted", text: "If your variant isn't here" }); return el("p", {}, "To get it shared from the UK, see ", a, " below."); };
+  const toDo = () => { const a = el("a", { href: "#notlisted", text: "Why sharing your variant matters" }); return el("p", {}, "To get it shared from the UK, see ", a, " below."); };
   const pNames = q.startsWith("p.") ? [...new Set([...ukExact.map(r => r.variant), ...wExact.map(u => w.recTitle[u])])] : [];
   if (pNames.length > 1) {
     box.append(el("span", { class: "ans", text: "More than one variant has this p. name." }), el("p", { text: "Check the c. name on the report and pick yours, or type the c. name instead:" }), alts(pNames));
