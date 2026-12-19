@@ -494,7 +494,7 @@ async function run() {
       pending.delete(g); show();
     }
     const nf = Object.keys(failed), nw = Object.keys(wfail);
-    $("status").textContent = "Done." + (nf.length ? " ClinVar did not answer for: " + nf.join(", ") + "." : "") + (nw.length ? " Worldwide figures could not be counted for: " + nw.join(", ") + "." : "") + (nf.length || nw.length ? " Search again to retry." : "");
+    $("status").textContent = "Search complete." + (nf.length ? " ClinVar did not answer for: " + nf.join(", ") + "." : "") + (nw.length ? " Worldwide figures could not be counted for: " + nw.join(", ") + "." : "") + (nf.length || nw.length ? " Search again to retry." : "");
   } catch (e) {
     if (show) { for (const g of pending) wfail[g] = stopFlag ? "stopped" : e.message; pending.clear(); show(); }
     $("status").textContent = stopFlag ? "Stopped." + (show ? " The UK figures are complete; worldwide figures stopped where marked." : "")
