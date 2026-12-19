@@ -50,6 +50,7 @@
   .fq.now { padding-right: 9px; margin-right: 2px; border-right: 1px solid var(--line); min-width: 10.2em; justify-content: space-between; }
   .prev .pill { min-width: 3.2em; }
   .pill.count { background: var(--zebra); color: var(--ink); }
+  .lt .v .u { display:none; }
   .lt .gap { grid-area: gap; text-align:right; font-size:.86rem; font-variant-numeric: tabular-nums; }
   .lt .gap.short { color: var(--bad); font-weight:600; }
   .lt .gap.above { color: var(--good); }
@@ -111,8 +112,8 @@
     .fq.now { border-right: none; padding-right: 0; min-width: 0; justify-content: flex-start; }
     .lt .track, .colhead .r, .colhead .f, .colhead .g { display:none; }
     .colhead .h { grid-column: name / chev; }
-    .colhead .h::after { content: " · new records per 1,000 tests"; font-weight: 400; }
     .lt .gap { text-align:left; }
+    .lt .v .u { display:block; font-size:.68rem; font-weight:600; color: var(--muted); line-height:1.1; white-space:nowrap; }
     .lt .gap.short::after { content: " of the England average"; }
     .lt .gap.above::after { content: " the England average"; }
     .body { padding-left: 0; }
@@ -257,7 +258,7 @@
     if (total) gap = el("span", { "class": "gap" });
     else if (short > 0) gap = el("span", { "class": "gap short" }, nf.format(short) + " short");
     else gap = el("span", { "class": "gap above" }, nf.format(-short) + " above");
-    add(s, [el("span", { "class": "pos" }, total ? "" : String(pos)), name, track, el("span", { "class": "v" }, rateOf(h.since)), form, gap, el("span", { "class": "chev", "aria-hidden": "true" })]);
+    add(s, [el("span", { "class": "pos" }, total ? "" : String(pos)), name, track, add(el("span", { "class": "v" }, rateOf(h.since)), [el("span", { "class": "u" }, "per 1,000 tests")]), form, gap, el("span", { "class": "chev", "aria-hidden": "true" })]);
     d.appendChild(s);
     var body = el("div", { "class": "body" });
     var facts = nf.format(h.since.new_records) + " new records from " + nf.format(h.since.tests) + " tests since " + fmtMonth(h.since.from) + ". In the year before: " + rateOf(h.year_before) + " per 1,000.";
