@@ -95,17 +95,11 @@
   .hidden { display:none; }
   button.link { text-align: left; }
   td.d { white-space: nowrap; }
-  .swipe { display: none; }
-  /* phones: the summary keeps its columns (it is for comparing rows) with the name column pinned;
-     the submissions, laboratories and organisations tables become one card per row */
+  /* phones: every table becomes one card per row */
   @media (max-width: 40rem) {
     main { padding: 20px 16px 48px; }
     h1 { font-size: 1.4rem; }
     .panel { padding: 14px; }
-    .swipe { display: block; font-size: .88rem; color: var(--muted); margin: 0 0 6px; }
-    #summary td:first-child, #summary th:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); min-width: 8.5em; max-width: 11em; box-shadow: 1px 0 0 var(--line); }
-    #summary tr.c td:first-child { background: var(--zebra); }
-    #summary tr.g td:first-child { padding-left: 16px; }
     table.cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     table.cards, table.cards tbody, table.cards td { display: block; width: 100%; }
     table.cards tr { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
@@ -114,6 +108,21 @@
     table.cards td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
     table.cards td.lead { order: -1; font-weight: 600; font-style: normal; }
     table.cards td:empty { display: none; }
+    /* results: a card per condition or gene, figures in labelled pairs */
+    #summary tr { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+    #summary tr:last-child { background: var(--zebra); }
+    #summary tr.g { padding-left: 30px; }
+    #summary td { padding: 0 !important; background: none !important; font-weight: 600; }
+    #summary td:first-child { grid-column: 1 / -1; font-size: 1.05rem; }
+    #summary tr.g td:first-child { font-weight: 600; font-size: 1rem; }
+    #summary td.z { color: var(--muted); }
+    #summary td[data-label]::before { content: attr(data-label); display: block; font-size: .8rem; font-weight: 400; line-height: 1.3; margin-bottom: 1px; }
+    #summary td.err { grid-column: 1 / -1; }
+    #summary td:nth-child(2) { order: 1; } #summary td:nth-child(10) { order: 2; }
+    #summary td:nth-child(3) { order: 3; } #summary td:nth-child(4) { order: 4; }
+    #summary td:nth-child(5) { order: 5; } #summary td:nth-child(6) { order: 6; }
+    #summary td:nth-child(7) { order: 7; } #summary td:nth-child(8) { order: 8; }
+    #summary td:nth-child(9) { order: 9; } #summary td:nth-child(11) { order: 10; }
     .hit .gl, .hit > .meta { padding-left: 0 !important; }
     #filter { width: 100% !important; }
   }
@@ -162,8 +171,7 @@
       <button type="button" id="csv1">Download this table (CSV)</button>
       <button type="button" id="csv2">Download the UK submissions (CSV)</button>
     </div>
-    <p class="swipe">Swipe the table sideways to see every column.</p>
-    <div class="scroll" role="region" aria-label="Summary table" tabindex="0"><table id="summary"></table></div>
+    <div class="scroll" role="region" aria-label="Summary table" tabindex="0"><table id="summary" class="cards"></table></div>
 
     <h2>UK submissions found</h2>
     <p class="muted">Every UK submission behind the figures above, with the variant and who submitted it. Type part of a variant or a submitter's name to check whether yours is there.</p>
@@ -503,7 +511,7 @@ function render(sel, world, hits, rows, failed) {
     let subs = 0; recs.forEach(r => { subs += world.recScv[r] || 0; });
     return { subs, recs: recs.size };
   };
-  const share = (uk, w) => !w || !w.subs ? "" : (uk / w.subs * 100 < 0.1 && uk > 0 ? "<0.1%" : (uk / w.subs * 100).toFixed(1) + "%");
+  const share = (uk, w) => !w || !w.subs ? "" : !uk ? "0%" : (uk / w.subs * 100 < 0.1 ? "<0.1%" : (uk / w.subs * 100).toFixed(1) + "%");
   const HG = '<svg viewBox="0 0 12 14" aria-hidden="true"><path d="M2.5 1.5h7M2.5 12.5h7M3.5 1.5c0 3 5 3.5 5 5.5s-5 2.5-5 5.5M8.5 1.5c0 3-5 3.5-5 5.5s5 2.5 5 5.5"/></svg>';
   const wcell = (w, f) => {
     if (w === "wait") { const td = el("td", { class: "wait", title: "Still counting worldwide submissions" }); td.innerHTML = HG + '<span class="sr">Still counting</span>'; return td; }
@@ -515,6 +523,7 @@ function render(sel, world, hits, rows, failed) {
     else {
       cols.forEach(c => tr.append(el("td", { class: t[c[0]] ? "" : "z", text: fmt(t[c[0]]) })));
       tr.append(wcell(w, w => fmt(w.subs)), wcell(w, w => share(t.uk, w)), wcell(w, w => fmt(w.recs)));
+      [...tr.cells].forEach((td, i) => { if (i) td.setAttribute("data-label", i <= cols.length ? cols[i - 1][1] : wcols[i - cols.length - 1]); });
     }
     tb.append(tr);
   };
