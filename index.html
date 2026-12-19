@@ -69,7 +69,7 @@
   .form label { display:block; font-size:.9rem; color:var(--muted); margin-bottom: 3px; }
   .form input[type=text], .form select { width:100%; }
   select { font: inherit; padding: 7px 10px; border-radius: 8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }
-  textarea { font: 0.95rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; width:100%; min-height: 26em; padding: 12px; border-radius: 10px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }
+  textarea { font: 1rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; width:100%; min-height: 26em; padding: 12px; border-radius: 10px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }
   #labs td, #labs th { text-align:left; }
   #labs td { overflow-wrap:anywhere; }
   #labs td:nth-child(3) { min-width: 14em; }
@@ -93,6 +93,36 @@
   .chip button { border:none; background:none; padding:3px 7px; color:var(--muted); display:inline-flex; align-items:center; }
   .chip button svg { width:10px; height:10px; stroke:currentColor; stroke-width:2; fill:none; }
   .hidden { display:none; }
+  button.link { text-align: left; }
+  td.d { white-space: nowrap; }
+  .swipe { display: none; }
+  /* phones: the summary keeps its columns (it is for comparing rows) with the name column pinned;
+     the submissions, laboratories and organisations tables become one card per row */
+  @media (max-width: 40rem) {
+    main { padding: 20px 16px 48px; }
+    h1 { font-size: 1.4rem; }
+    .panel { padding: 14px; }
+    .swipe { display: block; font-size: .88rem; color: var(--muted); margin: 0 0 6px; }
+    #summary td:first-child, #summary th:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); min-width: 8.5em; max-width: 11em; box-shadow: 1px 0 0 var(--line); }
+    #summary tr.c td:first-child { background: var(--zebra); }
+    #summary tr.g td:first-child { padding-left: 16px; }
+    table.cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    table.cards, table.cards tbody, table.cards td { display: block; width: 100%; }
+    table.cards tr { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    table.cards tr:last-child { border-bottom: none; }
+    table.cards td { border: none; padding: 0; text-align: left; min-width: 0 !important; overflow-wrap: anywhere; }
+    table.cards td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); }
+    table.cards td.lead { order: -1; font-weight: 600; font-style: normal; }
+    table.cards td:empty { display: none; }
+    .hit .gl, .hit > .meta { padding-left: 0 !important; }
+    #filter { width: 100% !important; }
+  }
+  /* touch screens: bigger targets for the small controls */
+  @media (pointer: coarse) {
+    .chip button { min-width: 32px; min-height: 32px; justify-content: center; padding: 0; }
+    button.link { padding: 6px 2px; }
+    input[type=checkbox] { width: 20px; height: 20px; }
+  }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -132,7 +162,8 @@
       <button type="button" id="csv1">Download this table (CSV)</button>
       <button type="button" id="csv2">Download the UK submissions (CSV)</button>
     </div>
-    <div class="scroll"><table id="summary"></table></div>
+    <p class="swipe">Swipe the table sideways to see every column.</p>
+    <div class="scroll" role="region" aria-label="Summary table" tabindex="0"><table id="summary"></table></div>
 
     <h2>UK submissions found</h2>
     <p class="muted">Every UK submission behind the figures above, with the variant and who submitted it. Type part of a variant or a submitter's name to check whether yours is there.</p>
@@ -141,7 +172,7 @@
       <input type="text" id="filter" placeholder="e.g. c.1192, Arg398 or Cambridge" autocomplete="off" spellcheck="false" style="width:20em">
       <span class="muted" id="shown"></span>
     </div>
-    <div class="scroll"><table id="detail"></table></div>
+    <div class="scroll" role="region" aria-label="UK submissions" tabindex="0"><table id="detail" class="cards"></table></div>
   </section>
 
   <h2>Not on the list? How to ask for your variant to be added</h2>
@@ -181,7 +212,7 @@
 
   <h2>Laboratory contacts</h2>
   <p class="muted">Contact details as published on each service's own pages, read on 19 December 2026. They change, so check the lab's page if an address bounces. Your test may have been done by a lab outside your own region: go by the lab named on the report.</p>
-  <div class="scroll"><table id="labs"></table></div>
+  <div class="scroll" role="region" aria-label="Laboratory contacts" tabindex="0"><table id="labs" class="cards"></table></div>
   <p class="muted" style="margin-top:8px">This page gives general information, not medical advice. Questions about a result belong with the clinical team looking after you.</p>
 
   <h2>What the numbers mean</h2>
@@ -194,12 +225,12 @@
     <li><strong>Worldwide submissions</strong> counts every laboratory's classification of every variant for the gene, from all submitters in the world, so it compares like for like with the UK submissions. <strong>UK share</strong> is the UK submissions as a percentage of it. The worldwide count includes tumour (somatic) submissions, which the UK count leaves out, so for cancer genes the share is slightly understated.</li>
     <li><strong>Worldwide variant records</strong> is how many different variants ClinVar holds for the gene. Each variant counts once, however many laboratories classified it and however many people have it.</li>
     <li>Submissions whose origin is tumour (somatic) only are left out.</li>
-    <li><strong>Where the data comes from:</strong> every search is answered live by ClinVar's own public service, NCBI E-utilities (<span style="white-space:nowrap">eutils.ncbi.nlm.nih.gov/entrez/eutils/</span>): <em>esearch</em> finds the records for a gene and <em>efetch</em> reads who submitted each one. No figures are stored in this page.</li>
+    <li><strong>Where the data comes from:</strong> every search is answered live by ClinVar's own public service, NCBI E-utilities (eutils.ncbi.nlm.nih.gov/<wbr>entrez/<wbr>eutils/): <em>esearch</em> finds the records for a gene and <em>efetch</em> reads who submitted each one. No figures are stored in this page.</li>
     <li>Your browser sends the gene names and the list of UK organisation names to ClinVar at the US National Library of Medicine (eutils.ncbi.nlm.nih.gov). Nothing is sent anywhere else and nothing is saved.</li>
   </ul>
   <details class="orgs">
     <summary>The 101 UK organisations this page looks for</summary>
-    <div class="scroll" style="margin-top:8px"><table id="orgs"></table></div>
+    <div class="scroll" role="region" aria-label="UK organisations" tabindex="0" style="margin-top:8px"><table id="orgs" class="cards"></table></div>
   </details>
 </main>
 
@@ -520,7 +551,8 @@ function render(sel, world, hits, rows, failed) {
   if (!lastDetail.length) db.append(el("tr", {}, el("td", { class: "t muted", colspan: "7", text: "No UK submissions found for the genes selected." })));
   for (const d of lastDetail) {
     const a = el("a", { href: d.clinvar_record, target: "_blank", rel: "noopener", text: d.variant });
-    db.append(el("tr", {}, el("td", { text: d.condition }), el("td", { class: "t", text: d.genes }), el("td", { class: "t", text: d.submitter }), el("td", { class: "t", text: d.source }), el("td", { class: "t" }, a), el("td", { class: "t", text: d.classification }), el("td", { class: "t", text: d.created })));
+    db.append(el("tr", {}, el("td", { "data-label": "Condition", text: d.condition }), el("td", { class: "t", "data-label": "Gene", text: d.genes }), el("td", { class: "t", "data-label": "Submitted by", text: d.submitter }),
+      el("td", { class: "t", "data-label": "Type", text: d.source }), el("td", { class: "t lead" }, a), el("td", { class: "t", "data-label": "Classification", text: d.classification }), el("td", { class: "t d", "data-label": "First submitted", text: d.created })));
   }
   $("when").textContent = "searched " + new Date().toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
   $("results").classList.remove("hidden");
@@ -541,7 +573,7 @@ function download(name, rows) {
 function buildOrgs() {
   const t = $("orgs"); const h = el("tr"); ["Organisation (as named in ClinVar)", "Type", "Hub"].forEach(x => h.append(el("th", { class: "t", scope: "col", text: x }))); t.append(el("thead", {}, h));
   const b = el("tbody"); t.append(b);
-  for (const o of [...UK_ORGS].sort((a, c) => a.cat.localeCompare(c.cat) || a.name.localeCompare(c.name))) b.append(el("tr", {}, el("td", { text: o.name }), el("td", { class: "t", text: o.cat }), el("td", { class: "t", text: o.hub })));
+  for (const o of [...UK_ORGS].sort((a, c) => a.cat.localeCompare(c.cat) || a.name.localeCompare(c.name))) b.append(el("tr", {}, el("td", { class: "lead", text: o.name }), el("td", { class: "t", "data-label": "Type", text: o.cat }), el("td", { class: "t", "data-label": "Hub", text: o.hub })));
 }
 // ---------- asking a lab to submit ----------
 const LABS = [
@@ -572,7 +604,9 @@ function buildLabs() {
   LABS.forEach((l, i) => {
     const mail = l.email ? el("a", { href: "mailto:" + l.email, text: l.email }) : el("span", { class: "muted", text: "not found" });
     const notes = el("td", {}, l.note ? l.note + " " : "", el("a", { href: l.src, target: "_blank", rel: "noopener", text: "source" }));
-    b.append(el("tr", {}, el("td", { text: l.nation + (l.hub ? ": " + l.hub : "") }), el("td", { text: l.lab }), el("td", {}, mail), el("td", { text: l.phone }), el("td", { text: l.bmj }), notes));
+    notes.setAttribute("data-label", "Notes");
+    b.append(el("tr", {}, el("td", { "data-label": "Nation and hub", text: l.nation + (l.hub ? ": " + l.hub : "") }), el("td", { class: "lead", text: l.lab }), el("td", { "data-label": "Email" }, mail),
+      el("td", { class: "d", "data-label": "Telephone", text: l.phone }), el("td", { "data-label": "Submitting routinely? (BMJ, Oct 2026)", text: l.bmj }), notes));
     sel.append(el("option", { value: String(i), text: (l.hub || l.nation) + ": " + l.lab }));
   });
 }
