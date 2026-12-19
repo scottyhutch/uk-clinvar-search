@@ -278,7 +278,7 @@ if (location.protocol === "file:") {
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fmt = n => Number(n).toLocaleString("en-GB");
-let stopFlag = false, inflight = null, lastSummary = [], lastDetail = [], vChecked = false, lastCheck = null;
+let stopFlag = false, inflight = null, lastSummary = [], lastDetail = [], vChecked = false, lastCheck = null, vAwaiting = false;
 const pl = (n, one, many) => fmt(n) + " " + (n === 1 ? one : many);
 const times = n => n === 1 ? "once" : n === 2 ? "twice" : fmt(n) + " times";
 const CALC = "calculating...", REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -454,7 +454,7 @@ async function run() {
   stopFlag = false; $("run").disabled = true; $("stop").classList.remove("hidden"); $("results").classList.add("hidden");
   const prog = $("prog"); prog.classList.remove("hidden"); prog.max = genes.length * 2 + 1; prog.value = 0;
   const world = {}, hits = {}, failed = {}, recsOf = {}, recScv = {}, recTitle = {}, recCls = {}, wfail = {};
-  $("vres").textContent = ""; $("v").value = ""; vChecked = false; lastCheck = null;
+  $("vres").textContent = ""; $("v").value = ""; vChecked = false; lastCheck = null; vAwaiting = false;
   let pending = new Set(), show = null;
   $("cantreach").classList.add("hidden");
   try {
@@ -690,8 +690,12 @@ function checkVariant(auto) {
     box.append(toDo());
   }
   if (pend && near.length) box.append(el("p", { text: "Close matches among the UK submissions so far:" }), alts());
-  if (auto !== true) {
-    const outcome = pNames.length > 1 ? "several-p-names" : ukExact.length ? "included" : wExact.length ? "outside-uk-only" : near.length && !pend ? "close-matches" : pend ? "still-counting" : "not-found";
+  // count each check once, with its final answer: a check made while worldwide figures are still counting waits for them
+  if (auto !== true) vAwaiting = true;
+  if (vAwaiting && (!pend || ukExact.length)) {
+    vAwaiting = false;
+    const notCounted = L.genes.some(g => w.wfail && w.wfail[g]) && !ukExact.length && !wExact.length;
+    const outcome = pNames.length > 1 ? "several-p-names" : ukExact.length ? "included" : wExact.length ? "outside-uk-only" : near.length ? "close-matches" : notCounted ? "worldwide-not-counted" : "not-found";
     track("variant-check/" + outcome, "Variant check: " + outcome.replace(/-/g, " "));
   }
 }
