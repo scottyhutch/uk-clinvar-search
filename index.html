@@ -246,7 +246,7 @@
       <li>NHS hubs are the seven NHS Genomic Laboratory Hubs.</li>
       <li>Other sources include other NHS labs, research groups, databases and companies.</li>
       <li>Results from tests on tumours alone are left out of the UK figures.</li>
-      <li>Figures come live from ClinVar. Nothing is stored or saved, and your variant never leaves your device.</li>
+      <li>Figures come live from ClinVar. We count how many searches are made and which genes are searched, but not who searched. Your variant never leaves your device.</li>
     </ul>
     <details class="orgs">
       <summary>The 101 UK organisations this page looks for</summary>
@@ -396,6 +396,9 @@ function searchNow() {
 function picked() { const out = {}; for (const [label, set] of SEL) if (set.size) out[label] = [...set]; return out; }
 
 
+// ---------- usage counts (GoatCounter): which gene or condition, never who, never the variant ----------
+function track(path, title) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: path, title: title || path, event: true }); } catch (e) {} }
+
 // ---------- ClinVar calls ----------
 async function eutils(endpoint, params, asText) {
   const body = new URLSearchParams({ ...params, tool: TOOL });
@@ -446,6 +449,7 @@ function parseVcv(xml) {
 async function run() {
   const sel = picked(); const genes = [...new Set(Object.values(sel).flat())];
   if (!genes.length) { $("status").textContent = "Type your gene's name first."; return; }
+  { const lab = Object.keys(sel)[0]; if (lab === SINGLE) track("search/" + genes.join("+"), "Gene search: " + genes.join(", ")); else track("search/condition/" + lab, "Condition search: " + lab); }
   stopFlag = false; $("run").disabled = true; $("stop").classList.remove("hidden"); $("results").classList.add("hidden");
   const prog = $("prog"); prog.classList.remove("hidden"); prog.max = genes.length * 2 + 1; prog.value = 0;
   const world = {}, hits = {}, failed = {}, recsOf = {}, recScv = {}, recTitle = {}, recCls = {}, wfail = {};
@@ -611,6 +615,7 @@ function fillMsg() {
 }
 async function copyMsg() {
   const text = $("gmsg").textContent;
+  track("copied-message", "Copied the message for the geneticist");
   try { await navigator.clipboard.writeText(text); $("gdone").textContent = "Copied."; }
   catch (e) { const r = document.createRange(); r.selectNodeContents($("gmsg")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $("gdone").textContent = "Select the message and copy it."; }
 }
@@ -685,6 +690,10 @@ function checkVariant(auto) {
     box.append(toDo());
   }
   if (pend && near.length) box.append(el("p", { text: "Close matches among the UK submissions so far:" }), alts());
+  if (auto !== true) {
+    const outcome = pNames.length > 1 ? "several-p-names" : ukExact.length ? "included" : wExact.length ? "outside-uk-only" : near.length && !pend ? "close-matches" : pend ? "still-counting" : "not-found";
+    track("variant-check/" + outcome, "Variant check: " + outcome.replace(/-/g, " "));
+  }
 }
 function download(name, rows) {
   if (!rows.length) return;
@@ -728,5 +737,6 @@ $("csv1").addEventListener("click", () => download("uk_clinvar_summary.csv", las
 $("csv2").addEventListener("click", () => download("uk_clinvar_uk_submissions.csv", lastDetail));
 renderHits(); buildOrgs(); fitHint();
 </script>
+<script data-goatcounter="https://ukclinvarsearch.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

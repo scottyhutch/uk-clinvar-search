@@ -9,7 +9,8 @@ A single web page that shows how many different variants UK laboratories have sh
 - You type your gene, pick it from the list and press Search. If you don't know the gene, a link switches to searching by condition name; picking a condition searches every gene ClinVar links to it.
 - The UK figures appear first, then the worldwide figures fill in as ClinVar's records are counted.
 - "Is your variant included?" takes the c. number (or p. number) from the genetic report and says whether a UK laboratory has shared it, whether it is in ClinVar only from laboratories outside the UK, or whether it is not in ClinVar at all. The check happens in your browser; the variant you type is not sent anywhere.
-- The page asks ClinVar directly from your browser, through NCBI's public E-utilities service (`eutils.ncbi.nlm.nih.gov`). No figures are stored in the page, and nothing you search for is sent anywhere else or saved.
+- The page asks ClinVar directly from your browser, through NCBI's public E-utilities service (`eutils.ncbi.nlm.nih.gov`). No figures are stored in the page.
+- Usage is counted with GoatCounter (cookie-free): page views, which gene or condition was searched, how variant checks came out and how often the message to the geneticist was copied. The variant someone types is never sent anywhere.
 
 ## Where the lists in the page come from
 
