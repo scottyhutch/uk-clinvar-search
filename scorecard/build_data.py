@@ -111,6 +111,7 @@ def main():
 
     new, upd, total, before, tumour = (defaultdict(int) for _ in range(5))
     latest = ""
+    last_by_hub = defaultdict(str)
     for r in csv.DictReader(open(a.scv, encoding="utf-8"), delimiter="\t"):
         hub = lab_hub.get(r["org_id"])
         if not hub:
@@ -121,6 +122,7 @@ def main():
         created = dt.date.fromisoformat(r["scv_date_created"])
         updated = dt.date.fromisoformat(r["date_last_updated"]) if r["date_last_updated"] else created
         latest = max(latest, r["scv_date_created"])
+        last_by_hub[hub] = max(last_by_hub[hub], r["scv_date_created"])
         total[hub] += 1
         if created < START:
             before[hub] += 1
@@ -153,6 +155,7 @@ def main():
         out.append({"hub": key,
                     "labs": [{"id": l["id"], "name": l["name"]} for l in labs if key == "National" or l["hub"] == key],
                     "quarters": qs, "year_before": span(key, hubs, START, AFTER), "since": span(key, hubs, AFTER, end),
+                    "last_new_record": max(last_by_hub[h] for h in hubs) or None,
                     "records_all_time": sum(total[h] for h in hubs),
                     "records_before_april_2023": sum(before[h] for h in hubs),
                     "tumour_only_left_out": sum(tumour[h] for h in hubs)})
