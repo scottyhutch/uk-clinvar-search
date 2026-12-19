@@ -126,6 +126,7 @@
   details.more > summary { cursor:pointer; font-weight:600; color:var(--accent); padding: 10px 0; }
   details.more[open] > summary { margin-bottom: 4px; }
   .check h3 { font-size: 1.05rem; margin: 0 0 8px; }
+  .check h4 { font-size: 1rem; margin: 16px 0 6px; }
   .vrow { display:flex; gap:8px; }
   .vrow input { flex:1; min-width:0; font: inherit; font-size:1.05rem; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }
   #vres { margin-top: 12px; }
@@ -216,13 +217,14 @@
       <div id="vres" role="status" aria-live="polite"></div>
     </div>
     <div class="panel check" id="notlisted">
-      <h3>If your variant isn't here</h3>
+      <h3>Why it matters that your variant is included</h3>
+      <p>Labs and doctors around the world look in ClinVar to see what a variant means. Sharing helps other families. A doctor who sees the same variant can check how it has been classified before, and that can make an uncertain result clearer.</p>
+      <h4>If your variant isn't here</h4>
       <p>Ask your clinical geneticist to get your variant shared with ClinVar. If you don't have one, ask your genetic counsellor or the doctor who arranged your test. They can ask the lab that did your test to submit it. Families can't add variants themselves.</p>
       <p>Have your genetic report to hand, so you can give them the gene and the c. name.</p>
       <p>You could send them this:</p>
       <p class="msg" id="gmsg"></p>
       <div class="toolbar"><button type="button" id="gcopy">Copy message</button> <span class="muted" id="gdone" role="status" aria-live="polite"></span></div>
-      <p>Sharing helps other families. A doctor who sees the same variant can check how it has been classified before, and that can make an uncertain result clearer.</p>
     </div>
     <details class="more">
     <summary>See more detail</summary>
