@@ -652,7 +652,7 @@ function fitHint() {
   const q = $("q"), cs = getComputedStyle(q), c = document.createElement("canvas").getContext("2d");
   c.font = cs.fontSize + " " + cs.fontFamily;
   const room = q.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4;
-  const opts = MODE === "gene" ? ["e.g. CHAMP1, KAT6A or CACNA1C", "e.g. CHAMP1 or KAT6A", "e.g. CHAMP1"] : ["e.g. Timothy syndrome"];
+  const opts = MODE === "gene" ? ["e.g. CHAMP1, KAT6A, CACNA1C", "e.g. CHAMP1, KAT6A", "e.g. CHAMP1"] : ["e.g. Timothy syndrome"];
   q.placeholder = opts.find(o => c.measureText(o).width <= room) || opts[opts.length - 1];
 }
 addEventListener("resize", fitHint);
