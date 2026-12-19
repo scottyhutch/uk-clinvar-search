@@ -155,7 +155,7 @@
 <body>
 <main>
   <h1>UK ClinVar record search</h1>
-  <p class="muted">Type your gene and pick it from the list. The page asks ClinVar straight away and shows how many variants UK laboratories have shared, and lets you check whether yours is one of them.</p>
+  <p class="muted">See how many variants in your gene UK labs have shared with ClinVar, and check whether yours is one.</p>
   <p class="muted hidden" id="where"></p>
   <noscript><div class="callout"><strong>This page is not running.</strong> It has been opened somewhere that does not run it, such as a message or file preview. Open <a href="https://scottyhutch.github.io/uk-clinvar-search/">scottyhutch.github.io/uk-clinvar-search</a> in Chrome, Edge, Safari or Firefox instead.</div></noscript>
   <div class="callout hidden" id="cantreach" role="alert"><strong>This page could not reach ClinVar.</strong> Nothing is wrong with your search. The usual reasons are: the page is open inside a preview (WhatsApp, email, a phone's file viewer, Google Drive or a chat app) instead of a web browser; you are offline; or a work or hospital network is blocking <span style="white-space:nowrap">eutils.ncbi.nlm.nih.gov</span>. Save the file, open it in Chrome, Edge, Safari or Firefox on a computer, and try again, on a home connection if you can.</div>
@@ -163,8 +163,7 @@
   <h2 id="pickhead">Find your gene</h2>
   <div class="panel">
     <label for="q" class="lbl" id="qlabel">Gene name</label>
-    <input type="search" id="q" class="q" placeholder="e.g. CHAMP1" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-describedby="qhelp" aria-controls="hits">
-    <p class="muted small" id="qhelp">Older gene names work too: ZNF828 finds CHAMP1.</p>
+    <input type="search" id="q" class="q" placeholder="e.g. CHAMP1" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-controls="hits">
     <div id="hits" class="hits" role="region" aria-label="Suggestions" aria-live="polite"></div>
     <p class="small" style="margin-top:10px"><button type="button" class="link" id="mode">Don't know your gene? Search by condition name instead</button></p>
   </div>
@@ -279,16 +278,20 @@ function searchGenes(q) {
 function sug(main, meta, onPick) {
   const b = el("button", { type: "button", class: "sug" }, el("b", { text: main }));
   if (meta) b.append(el("span", { class: "meta", text: meta }));
-  b.addEventListener("click", () => { onPick(); $("hits").textContent = ""; });
+  b.addEventListener("click", () => { onPick(); $("run").focus(); });
   return b;
 }
-async function startSearch(label, genes, shown) {
-  clearTimeout(qTimer); $("q").value = shown; $("hits").textContent = "";
-  if ($("run").disabled) { stopFlag = true; if (inflight) inflight.abort(); for (let i = 0; i < 100 && $("run").disabled; i++) await sleep(100); }
-  SEL.clear(); SEL.set(label, new Set(genes)); run();
+let chosen = "";
+function choose(label, genes, shown) {
+  clearTimeout(qTimer); $("q").value = shown; $("hits").textContent = ""; $("status").textContent = "";
+  SEL.clear(); SEL.set(label, new Set(genes)); chosen = shown;
 }
-function pickGene(sym) { startSearch(SINGLE, [sym], sym); }
-function pickCond(c) { startSearch(c.name, c.genes, c.name); }
+async function startSearch() {
+  if ($("run").disabled) { stopFlag = true; if (inflight) inflight.abort(); for (let i = 0; i < 100 && $("run").disabled; i++) await sleep(100); }
+  run();
+}
+function pickGene(sym) { choose(SINGLE, [sym], sym); }
+function pickCond(c) { choose(c.name, c.genes, c.name); }
 function geneHits(q) { return searchGenes(q); }
 function condHits(q) { return searchConds(q).sort((a, b) => a.s - b.s || a.c.name.length - b.c.name.length || a.c.genes.length - b.c.genes.length); }
 function looksLikeSymbol(raw) { return /^[A-Z0-9][A-Z0-9.-]{1,24}$/.test(raw) && /[0-9]/.test(raw + (raw.length <= 6 ? "0" : "")); }
@@ -315,25 +318,25 @@ function setMode(m) {
   $("qlabel").textContent = gene ? "Gene name" : "Condition name";
   $("q").placeholder = gene ? "e.g. CHAMP1" : "e.g. Timothy syndrome";
   $("q").setAttribute("autocapitalize", gene ? "characters" : "sentences");
-  $("qhelp").textContent = gene ? "Older gene names work too: ZNF828 finds CHAMP1." : "Picking a condition searches every gene ClinVar links to it.";
   $("mode").textContent = gene ? "Don't know your gene? Search by condition name instead" : "Know your gene? Search by gene name instead";
   $("q").value = ""; renderHits(); $("q").focus();
 }
 // Enter picks the best suggestion; with nothing typed it runs the search
-function enterPick() {
+function searchNow() {
   const q = $("q").value.trim();
+  if (SEL.size && q === chosen) return startSearch();
   if (norm(q).length < 2) { $("status").textContent = MODE === "gene" ? "Type your gene's name first." : "Type the condition's name first."; return; }
   if (MODE === "gene") {
     const gh = searchGenes(q), exact = gh.find(h => h.s <= 1);
-    if (exact) return pickGene(exact.g.sym);
-    if (gh.length === 1) return pickGene(gh[0].g.sym);
-    if (!gh.length && looksLikeSymbol(q.toUpperCase())) return pickGene(q.toUpperCase());
+    if (exact) { pickGene(exact.g.sym); return startSearch(); }
+    if (gh.length === 1) { pickGene(gh[0].g.sym); return startSearch(); }
+    if (!gh.length && looksLikeSymbol(q.toUpperCase())) { pickGene(q.toUpperCase()); return startSearch(); }
   } else {
     const ch = condHits(q), exact = ch.find(h => h.c.n === norm(q));
-    if (exact) return pickCond(exact.c);
-    if (ch.length === 1) return pickCond(ch[0].c);
+    if (exact) { pickCond(exact.c); return startSearch(); }
+    if (ch.length === 1) { pickCond(ch[0].c); return startSearch(); }
   }
-  renderHits(); $("status").textContent = "Pick one from the list under the box.";
+  renderHits(); $("status").textContent = "Pick one from the list under the box, then press Search.";
 }
 function picked() { const out = {}; for (const [label, set] of SEL) if (set.size) out[label] = [...set]; return out; }
 
@@ -387,7 +390,7 @@ function parseVcv(xml) {
 // ---------- run ----------
 async function run() {
   const sel = picked(); const genes = [...new Set(Object.values(sel).flat())];
-  if (!genes.length) { enterPick(); return; }
+  if (!genes.length) { $("status").textContent = "Type your gene's name first."; return; }
   stopFlag = false; $("run").disabled = true; $("stop").classList.remove("hidden"); $("results").classList.add("hidden");
   const prog = $("prog"); prog.classList.remove("hidden"); prog.max = genes.length * 2 + 1; prog.value = 0;
   const world = {}, hits = {}, failed = {}, recsOf = {}, recScv = {}, recTitle = {}, wfail = {};
@@ -604,11 +607,8 @@ async function canReach() {
 let qTimer;
 $("q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(renderHits, 120); });
 $("mode").addEventListener("click", () => setMode(MODE === "gene" ? "condition" : "gene"));
-$("q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(qTimer); renderHits(); enterPick(); } });
-$("run").addEventListener("click", () => {
-  const q = $("q").value.trim(), cur = [...SEL.keys()][0];
-  if (cur && (q === cur || [...(SEL.get(cur) || [])].join() === q.toUpperCase())) run(); else enterPick();
-});
+$("q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(qTimer); searchNow(); } });
+$("run").addEventListener("click", searchNow);
 $("stop").addEventListener("click", () => { stopFlag = true; if (inflight) inflight.abort(); });
 $("vgo").addEventListener("click", checkVariant);
 $("v").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); checkVariant(); } });
