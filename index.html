@@ -544,7 +544,7 @@ function render(sel, world, hits, rows, failed) {
   if (total.uk) {
     ln(total.uk === 1 ? "There has been " : "There have been ", el("strong", { text: pl(total.uk, "submission", "submissions") }), " to ClinVar from the UK for " + subject + ".");
     ln(fmt(total.hub) + " from NHS hubs and " + fmt(total.src) + " from other UK sources.");
-    ln("There " + (ukVars === 1 ? "is 1 variant" : "are " + fmt(ukVars) + " different variants") + " in the UK, compared with ", wv(w => fmt(w.recs)), " worldwide.");
+    ln("There " + (ukVars === 1 ? "is 1 variant" : "are " + fmt(ukVars) + " different variants") + " reported in the UK, compared with ", wv(w => fmt(w.recs)), " worldwide.");
     ln("The " + (total.uk === 1 ? "1 UK submission makes" : fmt(total.uk) + " UK submissions make") + " up ", wv(w => { const s = share(total.uk, w); return s === "<0.1%" ? "less than 0.1%" : s; }), " of the ", wv(w => fmt(w.subs)), " global submissions.");
   } else {
     ln("There have been ", el("strong", { text: "no submissions" }), " to ClinVar from the UK for " + subject + " yet.");
