@@ -2,7 +2,9 @@
 
 A single web page that shows how many different variants UK laboratories have shared with ClinVar for a gene, and lets a family check whether their own variant is one of them. It also gives the figures by classification (pathogenic, uncertain, benign) and by who submitted them (NHS Genomic Laboratory Hubs and other sources), and lists every UK submission it found.
 
-**Live page:** https://scottyhutch.github.io/uk-clinvar-search/
+**Live page:** https://clinvar.raredisease.tools/ (also reached from raredisease.tools and rarecommunity.tools)
+
+Until the move to Cloudflare is finished, the page is also served from the old address, https://scottyhutch.github.io/uk-clinvar-search/ (the root `index.html`). After that, the root `index.html` becomes a short page that sends visitors to the new address.
 
 ## How it works
 
@@ -25,4 +27,12 @@ A single web page that shows how many different variants UK laboratories have sh
 
 ## Updating
 
-The page is the single file `index.html`. Replace it with a newer version and GitHub Pages republishes it within a minute or two.
+The page is the single file `public/index.html`. Cloudflare Workers Builds deploys it on every push to `main` (settings in `wrangler.jsonc`), usually within a minute. Browsers check for a new version every time the page is opened, so changes show straight away.
+
+## Address and hosting
+
+The page is hosted on Cloudflare (a Worker with static assets, named `uk-clinvar-search`). The domains raredisease.tools and rarecommunity.tools are registered at Cloudflare, which also holds their DNS:
+
+- `clinvar.raredisease.tools`: the Worker's custom domain.
+- `raredisease.tools` and `www.raredisease.tools`: a Cloudflare redirect rule sends visitors to clinvar.raredisease.tools (a temporary redirect, until raredisease.tools has its own home page).
+- `rarecommunity.tools` and any address under it: a Cloudflare redirect rule forwards visitors to raredisease.tools.

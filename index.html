@@ -185,7 +185,7 @@
   <h1>UK ClinVar record search</h1>
   <p class="muted">ClinVar is a free public database where labs share what they know about genetic variants. See how many variants in your gene UK labs have shared, and check whether yours is one of them.</p>
   <p class="muted hidden" id="where"></p>
-  <noscript><div class="callout"><strong>This page is not running.</strong> It has been opened somewhere that does not run it, such as a message or file preview. Open <a href="https://scottyhutch.github.io/uk-clinvar-search/">scottyhutch.github.io/uk-clinvar-search</a> in Chrome, Edge, Safari or Firefox instead.</div></noscript>
+  <noscript><div class="callout"><strong>This page is not running.</strong> It has been opened somewhere that does not run it, such as a message or file preview. Open <a href="https://clinvar.raredisease.tools/">clinvar.raredisease.tools</a> in Chrome, Edge, Safari or Firefox instead.</div></noscript>
   <div class="callout hidden" id="cantreach" role="alert"><strong>This page could not reach ClinVar.</strong> Nothing is wrong with your search. The usual reasons are: the page is open inside a preview (WhatsApp, email, a phone's file viewer, Google Drive or a chat app) instead of a web browser; you are offline; or a work or hospital network is blocking <span style="white-space:nowrap">eutils.ncbi.nlm.nih.gov</span>. Save the file, open it in Chrome, Edge, Safari or Firefox on a computer, and try again, on a home connection if you can.</div>
 
   <h2 id="pickhead">Find your gene</h2>
@@ -274,7 +274,7 @@ const $ = id => document.getElementById(id);
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v); } for (const k of kids) e.append(k); return e; };
 if (location.protocol === "file:") {
   const w = $("where"); w.classList.remove("hidden"); w.textContent = "This is a saved copy. The online version, which is always the latest, is at ";
-  w.append(el("a", { href: "https://scottyhutch.github.io/uk-clinvar-search/", text: "scottyhutch.github.io/uk-clinvar-search" }), ". A saved copy only searches when it is opened in a web browser on a computer, not inside a WhatsApp, email or phone preview.");
+  w.append(el("a", { href: "https://clinvar.raredisease.tools/", text: "clinvar.raredisease.tools" }), ". A saved copy only searches when it is opened in a web browser on a computer, not inside a WhatsApp, email or phone preview.");
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fmt = n => Number(n).toLocaleString("en-GB");
