@@ -100,6 +100,8 @@
   .chosen { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
   .chosen.hidden { display:none; }
   .check { margin: 6px 0 18px; }
+  details.more > summary { cursor:pointer; font-weight:600; color:var(--accent); padding: 10px 0; }
+  details.more[open] > summary { margin-bottom: 4px; }
   .check h3 { font-size: 1.05rem; margin: 0 0 8px; }
   .vrow { display:flex; gap:8px; }
   .vrow input { flex:1; min-width:0; font: inherit; font-size:1.05rem; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }
@@ -186,6 +188,8 @@
       <p class="muted small" id="vhelp">Usually starts with c. and sits next to the gene name on the report. The p. version works too, for example p.Arg398Ter.</p>
       <div id="vres" role="status" aria-live="polite"></div>
     </div>
+    <details class="more">
+    <summary>See more detail</summary>
     <div class="toolbar">
       <button type="button" id="csv1">Download this table (CSV)</button>
       <button type="button" id="csv2">Download the UK submissions (CSV)</button>
@@ -195,22 +199,19 @@
     <h2>All UK submissions</h2>
     <p class="muted" id="shown"></p>
     <div class="scroll" role="region" aria-label="UK submissions" tabindex="0"><table id="detail" class="cards"></table></div>
+    </details>
   </section>
 
-  <p class="muted" style="margin-top:24px">This page gives general information, not medical advice. Questions about a result belong with the clinical team looking after you.</p>
 
   <h2>What the numbers mean</h2>
   <ul class="notes">
-    <li><strong>A submission is one organisation's classification of one variant.</strong> It is not a person: a lab submits a variant once however many people it has seen it in.</li>
-    <li><strong>Searching by gene</strong> returns every ClinVar record that lists the gene, including large deletions and duplications that span it and many other genes. It also covers every condition that gene causes, not only the one named here.</li>
-    <li><strong>UK</strong> means 101 organisations: the 94 that ClinVar listed with a UK address on 19 December 2026, plus seven that it lists with no country but that are plainly UK by name. All 151 organisations with no country were checked by hand. One of the seven, EVA, is run by EMBL-EBI, an international organisation based in Cambridgeshire. ClinVar's live service gives no country, so the list is carried inside this page. A UK organisation that first submits after that date will not be found until the list is updated.</li>
-    <li><strong>The condition and gene lists</strong> come from ClinVar's own file linking genes to conditions (15 December 2026 release, 7,908 conditions) and NCBI Gene's names (18 December 2026). A condition's gene list in ClinVar can be wider or narrower than a clinic would use.</li>
-    <li><strong>NHS hubs</strong> are the seven NHS Genomic Laboratory Hubs, counted only where the organisation's ClinVar entry names the hub. Other NHS labs, universities, databases and companies are "other sources".</li>
-    <li><strong>Worldwide submissions</strong> counts every laboratory's classification of every variant for the gene, from all submitters in the world, so it compares like for like with the UK submissions. <strong>UK share</strong> is the UK submissions as a percentage of it. The worldwide count includes tumour (somatic) submissions, which the UK count leaves out, so for cancer genes the share is slightly understated.</li>
-    <li><strong>Worldwide variant records</strong> is how many different variants ClinVar holds for the gene. Each variant counts once, however many laboratories classified it and however many people have it.</li>
-    <li>Submissions whose origin is tumour (somatic) only are left out.</li>
-    <li><strong>Where the data comes from:</strong> every search is answered live by ClinVar's own public service, NCBI E-utilities (eutils.ncbi.nlm.nih.gov/<wbr>entrez/<wbr>eutils/): <em>esearch</em> finds the records for a gene and <em>efetch</em> reads who submitted each one. No figures are stored in this page.</li>
-    <li>Your browser sends the gene names and the list of UK organisation names to ClinVar at the US National Library of Medicine (eutils.ncbi.nlm.nih.gov). Nothing is sent anywhere else and nothing is saved.</li>
+    <li>A submission is one lab's classification of one variant, not one person.</li>
+    <li>A lab submits each variant once, however many people have it.</li>
+    <li>A gene search also finds large deletions and duplications that include the gene.</li>
+    <li>UK means the 101 UK organisations that submit to ClinVar, checked by hand on 18 December 2026.</li>
+    <li>NHS hubs are the seven NHS Genomic Laboratory Hubs.</li>
+    <li>Tumour-only (somatic) submissions are left out of the UK figures.</li>
+    <li>Figures come live from ClinVar. Nothing is stored or saved, and your variant never leaves your device.</li>
   </ul>
   <details class="orgs">
     <summary>The 101 UK organisations this page looks for</summary>
