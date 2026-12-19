@@ -265,6 +265,8 @@ const EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/";
 const TOOL = "uk-clinvar-live-search";
 const HUB_CAT = "NHS Genomic Laboratory Hub";
 const UK = Object.fromEntries(UK_ORGS.map(o => [o.id, o]));
+// how a family sees each kind of submitter
+const catLabel = (cat, hub) => cat.startsWith(HUB_CAT) ? (hub ? "NHS hub: " + hub : "NHS hub") : /^Other NHS lab/.test(cat) ? "NHS lab" : cat;
 const SUB_CLAUSE = "(" + UK_ORGS.map(o => '"' + o.name.replace(/"/g, "") + '"[Submitter]').join(" OR ") + ")";
 const $ = id => document.getElementById(id);
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v); } for (const k of kids) e.append(k); return e; };
@@ -571,8 +573,8 @@ function render(sel, world, hits, rows, failed) {
   const cOf = g => Object.entries(sel).filter(([c, gs]) => c !== SINGLE && gs.includes(g)).map(([c]) => c);
   const seen = new Set(), ukList = []; lastDetail = [];
   for (const r of rows) { if (r.somaticOnly || seen.has(r.scv)) continue; seen.add(r.scv);
-    ukList.push({ vid: r.vid, variant: r.variant || r.type, submitter: r.submitter, source: r.cat.startsWith(HUB_CAT) ? "NHS hub: " + r.hub : r.cat, classification: r.classification || "not given", created: r.created });
-    const gs = [...(gOf[r.vid] || [])]; lastDetail.push({ condition: [...new Set(gs.flatMap(cOf))].join("; "), genes: gs.join("; "), submitter: r.submitter, source: r.cat.startsWith(HUB_CAT) ? "NHS hub: " + r.hub : r.cat,
+    ukList.push({ vid: r.vid, variant: r.variant || r.type, submitter: r.submitter, source: catLabel(r.cat, r.hub), classification: r.classification || "not given", created: r.created });
+    const gs = [...(gOf[r.vid] || [])]; lastDetail.push({ condition: [...new Set(gs.flatMap(cOf))].join("; "), genes: gs.join("; "), submitter: r.submitter, source: catLabel(r.cat, r.hub),
       variant: r.variant || r.type, classification: r.classification || "not given", created: r.created, scv: r.scv, clinvar_record: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + r.vid + "/" }); }
   lastDetail.sort((a, b) => (a.condition + a.genes + a.submitter).localeCompare(b.condition + b.genes + b.submitter));
   const showCond = lastDetail.some(d => d.condition);
@@ -692,7 +694,7 @@ function download(name, rows) {
 function buildOrgs() {
   const t = $("orgs"); const h = el("tr"); ["Organisation (as named in ClinVar)", "Type", "Hub"].forEach(x => h.append(el("th", { class: "t", scope: "col", text: x }))); t.append(el("thead", {}, h));
   const b = el("tbody"); t.append(b);
-  for (const o of [...UK_ORGS].sort((a, c) => a.cat.localeCompare(c.cat) || a.name.localeCompare(c.name))) b.append(el("tr", {}, el("td", { class: "lead", text: o.name }), el("td", { class: "t", "data-label": "Type", text: o.cat }), el("td", { class: "t", "data-label": "Hub", text: o.hub })));
+  for (const o of [...UK_ORGS].sort((a, c) => a.cat.localeCompare(c.cat) || a.name.localeCompare(c.name))) b.append(el("tr", {}, el("td", { class: "lead", text: o.name }), el("td", { class: "t", "data-label": "Type", text: catLabel(o.cat) }), el("td", { class: "t", "data-label": "Hub", text: o.hub })));
 }
 async function canReach() {
   for (let attempt = 0; attempt < 2; attempt++) {
