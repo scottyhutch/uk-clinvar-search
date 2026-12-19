@@ -127,6 +127,7 @@
       <button type="button" id="csv2">Download the UK submissions (CSV)</button>
     </div>
     <div class="scroll"><table id="summary"></table></div>
+    <p class="muted small" id="wwnote">* <strong>Worldwide variant records</strong> is how many different variants ClinVar holds for that gene, from every submitter in the world. Each variant is counted once, however many laboratories have classified it and however many people have it. It is not a count of people, or of submissions. The UK columns count something different: submissions, where one submission is one laboratory's classification of one variant. So the two can't be compared directly, and the UK figure is not a share of the worldwide one.</p>
 
     <h2>UK submissions found</h2>
     <p class="muted">Every UK submission behind the figures above, with the variant and who submitted it. Type part of a variant or a submitter's name to check whether yours is there.</p>
@@ -185,7 +186,7 @@
     <li><strong>UK</strong> means 101 organisations: the 94 that ClinVar listed with a UK address on 18 December 2026, plus seven that it lists with no country but that are plainly UK by name. All 151 organisations with no country were checked by hand. One of the seven, EVA, is run by EMBL-EBI, an international organisation based in Cambridgeshire. ClinVar's live service gives no country, so the list is carried inside this page. A UK organisation that first submits after that date will not be found until the list is updated.</li>
     <li><strong>The condition and gene lists</strong> come from ClinVar's own file linking genes to conditions (15 December 2026 release, 7,908 conditions) and NCBI Gene's names (18 December 2026). A condition's gene list in ClinVar can be wider or narrower than a clinic would use.</li>
     <li><strong>NHS hubs</strong> are the seven NHS Genomic Laboratory Hubs, counted only where the organisation's ClinVar entry names the hub. Other NHS labs, universities, databases and companies are "other sources".</li>
-    <li><strong>Worldwide variant records</strong> is the number of ClinVar records for the gene from all submitters. It counts variants, not submissions, so it is not directly comparable with the UK submission count.</li>
+    <li><strong>Worldwide variant records*</strong> is the number of different variants ClinVar holds for the gene, from all submitters. Each variant counts once however many laboratories submitted it. It counts neither people nor submissions, so it is not directly comparable with the UK submission count.</li>
     <li>Submissions whose origin is tumour (somatic) only are left out.</li>
     <li><strong>Where the data comes from:</strong> every search is answered live by ClinVar's own public service, NCBI E-utilities (<span style="white-space:nowrap">eutils.ncbi.nlm.nih.gov/entrez/eutils/</span>): <em>esearch</em> finds the records for a gene and <em>efetch</em> reads who submitted each one. No figures are stored in this page.</li>
     <li>Your browser sends the gene names and the list of UK organisation names to ClinVar at the US National Library of Medicine (eutils.ncbi.nlm.nih.gov). Nothing is sent anywhere else and nothing is saved.</li>
@@ -427,7 +428,7 @@ function render(sel, world, hits, rows, failed) {
     tiles.append(el("div", { class: "tile" }, el("div", { class: "n", text: fmt(n) }), el("div", { class: "l", text: l })));
   const cols = [["uk", "UK submissions"], ["plp", "Pathogenic or likely"], ["vus", "Uncertain"], ["blb", "Benign or likely"], ["other", "Other or not classified"], ["hub", "NHS hubs"], ["src", "Other sources"]];
   const tbl = $("summary"); tbl.textContent = "";
-  const hr = el("tr", {}, el("th", { scope: "col", text: "Condition and gene" })); cols.forEach(c => hr.append(el("th", { scope: "col", text: c[1] }))); hr.append(el("th", { scope: "col", text: "Worldwide variant records" }));
+  const hr = el("tr", {}, el("th", { scope: "col", text: "Condition and gene" })); cols.forEach(c => hr.append(el("th", { scope: "col", text: c[1] }))); hr.append(el("th", { scope: "col", text: "Worldwide variant records*" }));
   tbl.append(el("thead", {}, hr)); const tb = el("tbody"); tbl.append(tb); lastSummary = [];
   const line = (cls, label, t, w, err) => {
     const tr = el("tr", { class: cls }, el("td", { text: label }));
