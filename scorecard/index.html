@@ -258,7 +258,7 @@
     if (total) gap = el("span", { "class": "gap" });
     else if (short > 0) gap = el("span", { "class": "gap short" }, nf.format(short) + " short");
     else gap = el("span", { "class": "gap above" }, nf.format(-short) + " above");
-    add(s, [el("span", { "class": "pos" }, total ? "" : String(pos)), name, track, add(el("span", { "class": "v" }, rateOf(h.since)), [el("span", { "class": "u" }, "per 1,000 tests")]), form, gap, el("span", { "class": "chev", "aria-hidden": "true" })]);
+    add(s, [el("span", { "class": "pos" }, total ? "" : String(pos)), name, track, add(el("span", { "class": "v" }), [el("span", { "class": "u" }, "per 1,000 tests"), rateOf(h.since)]), form, gap, el("span", { "class": "chev", "aria-hidden": "true" })]);
     d.appendChild(s);
     var body = el("div", { "class": "body" });
     var facts = nf.format(h.since.new_records) + " new records from " + nf.format(h.since.tests) + " tests since " + fmtMonth(h.since.from) + ". In the year before: " + rateOf(h.year_before) + " per 1,000.";
