@@ -3,155 +3,178 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NHS genomic labs: sharing variants with ClinVar</title>
+<title>NHS hub ClinVar scorecard</title>
 <style>
-:root {
-  color-scheme: light;
-  --bg: #f6f6f4; --surface: #ffffff; --line: #e4e4e0; --grid: #ececea;
-  --text: #191919; --muted: #666666; --bar: #257de0; --bar2: #6a4ce2; --mark: #8a4b00; --focus: #0b57d0; --warn-bg: #fff4e5; --warn: #8a4b00;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #111111; --surface: #191919; --line: #2c2c2c; --grid: #262626;
-    --text: #efefef; --muted: #9c9c9c; --bar: #338ced; --bar2: #9887ef; --mark: #f2c27b; --focus: #8ab4f8; --warn-bg: #3a2a12; --warn: #f2c27b;
+  :root { --bg:#fbfaf7; --panel:#ffffff; --ink:#1c1b19; --muted:#5f5b53; --line:#dcd8cf; --accent:#1f5f8b; --accent-ink:#ffffff; --zebra:#f3f1ec; --warn:#8a4b00; --tests:#7b8794; --grid:#ebe8e1; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#17181a; --panel:#202225; --ink:#ecebe7; --muted:#a9a59c; --line:#3a3c40; --accent:#7db7e0; --accent-ink:#0f1113; --zebra:#26282c; --warn:#f0b56a; --tests:#8b96a3; --grid:#2e3034; }
   }
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-.wrap { max-width: 1080px; margin: 0 auto; padding: 24px 16px 56px; }
-h1 { font-size: 1.55rem; line-height: 1.2; margin: 0 0 8px; }
-h2 { font-size: 1.15rem; margin: 0 0 4px; }
-h3 { font-size: 1rem; margin: 0 0 2px; }
-p { margin: 0 0 10px; }
-.muted, .hint { color: var(--muted); }
-.hint { font-size: .875rem; }
-a { color: var(--focus); }
-.status { font-size: .875rem; color: var(--muted); margin: 6px 0 20px; }
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
-.msg { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 12px 14px; margin-bottom: 18px; }
-.key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .875rem; color: var(--muted); margin: 8px 0 0; }
-.key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
-.key .gl::before { width: 0; height: 12px; border-left: 2px dashed var(--mark); background: none; border-radius: 0; }
-table.sum { width: 100%; border-collapse: collapse; font-size: .9375rem; }
-table.sum th, table.sum td { padding: 8px 8px; text-align: right; border-bottom: 1px solid var(--line); vertical-align: middle; font-variant-numeric: tabular-nums; }
-table.sum th:first-child, table.sum td:first-child { text-align: left; }
-table.sum th { font-size: .8125rem; color: var(--muted); font-weight: 600; }
-table.sum tr.total td { font-weight: 650; border-bottom: 0; }
-td.ratecell { min-width: 150px; }
-.rate { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
-.rate .track { flex: 1; max-width: 110px; height: 10px; }
-.rate .fill { height: 10px; background: var(--bar2); border-radius: 0 4px 4px 0; min-width: 2px; }
-@media (max-width: 600px) {
-  .rate .track { display: none; }
-  td.ratecell { min-width: 0; }
-  table.sum { font-size: .875rem; }
-  table.sum th, table.sum td { padding: 7px 4px; }
-}
-.scroll { overflow-x: auto; }
-.hubs { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 12px; margin-top: 12px; }
-@media (max-width: 480px) { .hubs { grid-template-columns: 1fr; } }
-.hub .facts { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .875rem; color: var(--muted); margin: 4px 0 8px; }
-.hub .facts b { color: var(--text); font-variant-numeric: tabular-nums; }
-.chart { position: relative; }
-.chart svg { display: block; width: 100%; }
-.chart text { fill: var(--muted); font-size: 11px; font-family: inherit; }
-.chart .ttl { fill: var(--text); font-size: 12px; font-weight: 600; }
-.tip { position: absolute; pointer-events: none; background: var(--text); color: var(--surface); font-size: .8125rem; padding: 6px 9px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -100%); display: none; z-index: 2; }
-details { margin-top: 8px; font-size: .875rem; }
-details summary { cursor: pointer; color: var(--muted); }
-details table { border-collapse: collapse; margin-top: 8px; width: 100%; }
-details th, details td { text-align: right; padding: 3px 6px; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--grid); }
-details th:first-child, details td:first-child { text-align: left; }
-details ul { margin: 6px 0 0; padding-left: 18px; }
-.notes { margin-top: 26px; }
-.notes h2 { margin-bottom: 8px; }
-.notes li { margin-bottom: 6px; }
-.notes ul { padding-left: 20px; margin: 0 0 12px; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 1.6rem; line-height:1.25; margin: 0 0 6px; }
+  h2 { font-size: 1.15rem; margin: 30px 0 10px; }
+  p { margin: 0 0 10px; }
+  p, li, .finding { max-width: 58ch; text-wrap: pretty; }
+  .muted { color: var(--muted); }
+  .small { font-size:.88rem; }
+  a { color: var(--accent); }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  summary:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px 18px; }
+  .callout { border:1px solid var(--warn); border-radius:10px; padding:12px 16px; margin: 12px 0; background: color-mix(in srgb, var(--warn) 9%, var(--panel)); }
+  .callout strong { color: var(--warn); }
+  .finding { font-size:1.12rem; line-height:1.5; margin: 18px 0 14px; }
+  .finding .ln { display:block; margin-bottom: 4px; }
+  .hidden { display:none; }
+
+  /* one row per hub; open a row for its charts */
+  details.hub { border-bottom:1px solid var(--line); }
+  details.hub:last-child { border-bottom:none; }
+  details.hub.total { border-top:2px solid var(--line); }
+  details.hub > summary { list-style:none; cursor:pointer; display:grid; grid-template-columns: 1.1em minmax(8.5em, 1.3fr) minmax(4em, 2fr) 3.6em; gap: 10px; align-items:center; padding: 11px 0; }
+  details.hub > summary::-webkit-details-marker { display:none; }
+  details.hub > summary .chev { width:.55em; height:.55em; border-right:2px solid var(--muted); border-bottom:2px solid var(--muted); transform: rotate(-45deg); justify-self:center; transition: transform .15s; }
+  details.hub[open] > summary .chev { transform: rotate(45deg); }
+  details.hub > summary .n { font-weight:600; }
+  details.hub.total > summary .n { font-weight:700; }
+  details.hub > summary .track { height: 10px; }
+  details.hub > summary .fill { height: 10px; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; }
+  details.hub > summary .v { text-align:right; font-weight:700; font-variant-numeric: tabular-nums; }
+  .body { padding: 0 0 14px calc(1.1em + 10px); }
+  .chart { position: relative; margin-top: 6px; }
+  .chart svg { display:block; width:100%; }
+  .chart text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+  .chart .ttl { fill: var(--ink); font-size: 12px; font-weight: 600; }
+  .tip { position:absolute; pointer-events:none; background: var(--ink); color: var(--panel); font-size:.8rem; padding: 5px 8px; border-radius: 6px; white-space: nowrap; transform: translate(-50%, -100%); display:none; z-index: 2; }
+  .key { display:flex; align-items:center; gap:8px; }
+  .key::before { content:""; display:inline-block; width:0; height:13px; border-left: 2px dashed var(--warn); }
+  .colhead { display:grid; grid-template-columns: 1.1em minmax(8.5em, 1.3fr) minmax(4em, 2fr) 3.6em; gap:10px; padding: 12px 0 2px; color: var(--muted); font-size:.82rem; font-weight:600; }
+  .colhead .r { grid-column: 3 / 5; text-align:right; }
+
+  details.more > summary { cursor:pointer; font-weight:600; color:var(--accent); padding: 10px 0; }
+  details.more[open] > summary { margin-bottom: 4px; }
+  details.sub { margin-top: 10px; }
+  details.sub > summary { cursor:pointer; color: var(--accent); font-size:.9rem; }
+  details.labs { margin-top: 10px; }
+  details.labs > summary { cursor:pointer; }
+  ul.notes { padding-left: 1.1em; margin: 6px 0; }
+  ul.notes li { margin-bottom: 5px; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin: 4px 0 12px; }
+  a.button { display:inline-block; text-decoration:none; padding: 8px 14px; border-radius: 8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }
+
+  .scroll { overflow-x:auto; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
+  table { border-collapse: collapse; width:100%; font-size:.93rem; font-variant-numeric: tabular-nums; }
+  th, td { padding: 7px 10px; text-align:right; border-bottom:1px solid var(--line); vertical-align: top; }
+  th { font-weight:600; color:var(--muted); font-size:.82rem; vertical-align: bottom; line-height:1.25; }
+  th:first-child, td:first-child { text-align:left; }
+  tr.tot td { font-weight:600; background: var(--zebra); }
+  td.t, th.t { text-align:left; }
+  table.q { font-size:.86rem; margin-top: 6px; }
+  table.q th, table.q td { padding: 4px 8px; }
+  table.q td:first-child { white-space: nowrap; }
+  .foot { margin-top: 40px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+
+  /* phones: the summary and lab tables become one card per row */
+  @media (max-width: 40rem) {
+    main { padding: 20px 16px 48px; }
+    h1 { font-size: 1.4rem; }
+    .panel { padding: 2px 14px; }
+    details.hub > summary, .colhead { grid-template-columns: 1em minmax(0, 1fr) 4.5em 3.2em; gap: 8px; }
+    .body { padding-left: 0; }
+    table.cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    table.cards, table.cards tbody, table.cards td { display: block; width: 100%; }
+    table.cards tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    table.cards tr:last-child { border-bottom: none; }
+    table.cards td { border: none; padding: 0; text-align: left; background: none !important; overflow-wrap: anywhere; }
+    table.cards td.lead { grid-column: 1 / -1; font-weight: 600; font-size: 1.05rem; }
+    table.cards td[data-label] { font-weight: 600; }
+    table.cards td[data-label]::before { content: attr(data-label); display: block; font-size: .8rem; color: var(--muted); font-weight: 400; line-height: 1.3; }
+    table.q th, table.q td { padding: 4px 5px; }
+    table.cards tr.tot { background: var(--zebra); }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 </style>
 </head>
 <body>
-<main class="wrap">
-  <h1>NHS genomic labs: sharing variants with ClinVar</h1>
-  <p>Rare and inherited disease tests reported by each of England's seven NHS Genomic Laboratory Hubs, set against the new variant records their labs added to ClinVar, quarter by quarter since April 2023. Since February 2024, ACGS guidance has made submitting variants to ClinVar a requirement for NHS laboratories in England.</p>
-  <p class="status" id="status">Loading…</p>
-  <div class="msg" id="msg" hidden></div>
+<main>
+  <h1>NHS hub ClinVar scorecard</h1>
+  <p class="muted">ClinVar is a free public database where labs share what they know about genetic variants. NHS labs in England have had to share their variants there since February 2024. See how much each NHS Genomic Laboratory Hub shares for the testing it does.</p>
+  <noscript><div class="callout"><strong>This page is not running.</strong> Open it in Chrome, Edge, Safari or Firefox instead.</div></noscript>
+  <div class="callout hidden" id="msg" role="alert"><strong>The figures didn't load.</strong> Refresh the page to try again.</div>
 
-  <section class="card" id="summary">
-    <h2>Since April 2024</h2>
-    <p class="hint">The first full quarter after the requirement, to the latest month NHS England has published. Sorted by new records per 1,000 tests.</p>
-    <div class="scroll"><table class="sum" id="sum-table"></table></div>
-    <p class="hint" style="margin-top:10px">Not a percentage of tests shared: many tests find nothing to share, and one ClinVar record can cover every family with that variant. It shows how much each hub adds to ClinVar for the testing it does.</p>
-    <p class="hint">In October 2026 The BMJ reported, from Freedom of Information answers, that the South East, South West and North East and Yorkshire hubs were not routinely submitting to ClinVar at the start of 2026.</p>
-  </section>
+  <p class="finding" id="finding"></p>
 
-  <div class="key" aria-hidden="true">
-    <span style="--c: var(--bar)">Rare and inherited disease tests reported</span>
-    <span style="--c: var(--bar2)">New ClinVar records</span>
-    <span class="gl">ACGS requirement, February 2024</span>
+  <h2>By hub</h2>
+  <div class="panel">
+    <div class="colhead" aria-hidden="true"><span></span><span>Hub</span><span class="r">New records per 1,000 tests</span></div>
+    <div id="hubs"></div>
   </div>
-  <div class="hubs" id="hubs"></div>
+  <p class="muted small" style="margin-top:8px">Open a hub to see its tests and new records, quarter by quarter.</p>
 
-  <section class="notes">
-    <h2>How this is worked out</h2>
-    <ul>
-      <li><b>Tests</b> are NHS England's monthly counts of rare and inherited disease test reports for each hub (including inherited cancer tests, not tumour tests). NHS England rounds each hub's figures to the nearest 5.</li>
-      <li><b>New ClinVar records</b> are germline submissions first added to ClinVar in that quarter by the hub's labs. Each record is one lab's classification of one variant for one condition, however many people carry it. Tumour-only submissions are left out.</li>
-      <li><b>Labs counted</b> for each hub are listed under its chart. They include member labs that submit under their own names, such as Oxford, Salisbury, Newcastle, St George's and Manchester's older name.</li>
-      <li>A lab that uploads a backlog shows a spike in the quarter it did so. Records updated rather than added are listed separately in each hub's figures.</li>
-      <li>Only England is covered: NHS England's test figures are for the seven English hubs.</li>
-      <li>ClinVar's figures come from its weekly release. NHS England publishes test figures each quarter, so the latest quarter shows ClinVar records before its tests are published.</li>
+  <details class="more">
+    <summary>See more detail</summary>
+    <div class="toolbar"><a class="button" href="scorecard.csv" download>Download the figures (CSV)</a></div>
+    <div class="scroll" role="region" aria-label="Summary table" tabindex="0"><table id="summary" class="cards"></table></div>
+    <p class="muted small" style="margin-top:10px">In October 2026 <a href="https://doi.org/10.1136/bmj-2026-101004">The BMJ</a> reported, from Freedom of Information answers, that the South East, South West and North East and Yorkshire hubs were not routinely sharing with ClinVar at the start of 2026.</p>
+  </details>
+
+  <details class="more">
+    <summary>What the numbers mean</summary>
+    <ul class="notes">
+      <li>Per 1,000 tests is the number of new ClinVar records for every 1,000 rare and inherited disease tests a hub reported. It isn't a percentage of tests shared: many tests find nothing to share, and one record covers every family with that variant.</li>
+      <li>A new record is one lab's classification of one variant for one condition, added to ClinVar for the first time. Updates to older records are counted separately.</li>
+      <li>A lab that uploads a backlog shows a spike in the quarter it did so.</li>
+      <li>Tests are NHS England's figures for each hub, rounded to the nearest 5. They include inherited cancer tests but not tumour tests.</li>
+      <li>Results from tests on tumours alone are left out.</li>
+      <li>England only: NHS England's test figures cover the seven English hubs.</li>
+      <li id="dates"></li>
+      <li id="sources"></li>
     </ul>
-    <h2>Sources</h2>
-    <ul id="sources"></ul>
-  </section>
+    <details class="labs">
+      <summary id="labshead">The labs counted for each hub</summary>
+      <div class="scroll" role="region" aria-label="Labs counted" tabindex="0" style="margin-top:8px"><table id="labs" class="cards"></table></div>
+    </details>
+  </details>
+
+  <footer class="foot">Built by rare disease charity leaders working together, for the families we support.</footer>
 </main>
 <script>
 (function () {
   var nf = new Intl.NumberFormat("en-GB"), $ = function (id) { return document.getElementById(id); };
-  var BMJ = "https://doi.org/10.1136/bmj-2026-101004";
   function el(tag, attrs, text) { var e = document.createElement(tag); if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; }
-  function fmtMonth(iso, long) { var d = new Date(iso + "T12:00:00Z"); return d.toLocaleDateString("en-GB", { month: long ? "long" : "short", year: "numeric", timeZone: "UTC" }); }
-  function fmtDay(iso) { var d = new Date(iso + "T12:00:00Z"); return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); }
+  function add(parent, kids) { kids.forEach(function (k) { parent.appendChild(typeof k === "string" ? document.createTextNode(k) : k); }); return parent; }
+  function fmtMonth(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }); }
+  function fmtDay(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); }
   function rate(v) { return v == null ? "–" : v.toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
-  function tick(v) { return v >= 1000 ? nf.format(Math.round(v / 100) / 10) + "k" : nf.format(Math.round(v)); }
   // A rate that rounds to 0.0 though records were added shows as "under 0.1".
   function rateOf(p) { return p.per_1000 === 0 && p.new_records > 0 ? "<0.1" : rate(p.per_1000); }
+  function tick(v) { return v >= 1000 ? nf.format(Math.round(v / 100) / 10) + "k" : nf.format(Math.round(v)); }
   function niceMax(v) { if (v <= 4) return 4; var p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p; return (m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
+  function nameOf(h) { return h.hub === "National" ? "England" : h.hub; }
+  function b(text) { return el("strong", null, text); }
 
-  function summary(data) {
-    var t = $("sum-table"), hubs = data.hubs.filter(function (h) { return h.hub !== "National"; }), nat = data.hubs.filter(function (h) { return h.hub === "National"; })[0];
-    hubs.sort(function (a, b) { return (b.since.per_1000 || 0) - (a.since.per_1000 || 0); });
-    var max = Math.max.apply(null, hubs.map(function (h) { return h.since.per_1000 || 0; })) || 1;
-    var head = el("tr");
-    ["Hub", "Tests", "New ClinVar records", "Per 1,000 tests", "Year before (per 1,000)"].forEach(function (c) { head.appendChild(el("th", { scope: "col" }, c)); });
-    t.appendChild(head);
-    hubs.concat([nat]).forEach(function (h) {
-      var tr = el("tr", h.hub === "National" ? { "class": "total" } : null);
-      tr.appendChild(el("td", null, h.hub === "National" ? "England" : h.hub));
-      tr.appendChild(el("td", null, nf.format(h.since.tests)));
-      tr.appendChild(el("td", null, nf.format(h.since.new_records)));
-      var rc = el("td", { "class": "ratecell" }), box = el("div", { "class": "rate" });
-      if (h.hub !== "National") { var tr2 = el("div", { "class": "track", "aria-hidden": "true" }), f = el("div", { "class": "fill" }); f.style.width = ((h.since.per_1000 || 0) / max * 100) + "%"; tr2.appendChild(f); box.appendChild(tr2); }
-      box.appendChild(el("span", null, rateOf(h.since))); rc.appendChild(box); tr.appendChild(rc);
-      tr.appendChild(el("td", null, rateOf(h.year_before)));
-      t.appendChild(tr);
-    });
+  function finding(data, hubs, nat) {
+    var f = $("finding"), top = hubs[0], low = hubs[hubs.length - 1];
+    f.appendChild(add(el("span", { "class": "ln" }), ["From " + fmtMonth(nat.since.from) + " to " + fmtMonth(data.nhs.last_month) + ", England's seven NHS hubs added ", b(nf.format(nat.since.new_records)), " new records to ClinVar. That's ", b(rateOf(nat.since)), " for every 1,000 rare disease tests."]));
+    f.appendChild(add(el("span", { "class": "ln" }), ["In the year before sharing became a requirement, it was ", b(rateOf(nat.year_before)), "."]));
+    f.appendChild(add(el("span", { "class": "ln" }), [b(top.hub), " shared the most for the testing it does, and ", b(low.hub), " the least."]));
   }
 
-  function barChart(box, rows, key, title, colour, max, markIdx, tip) {
-    var NS = "http://www.w3.org/2000/svg", W = Math.max(260, box.clientWidth), H = 128, L = 44, R = 6, T = 22, B = 20;
+  function barChart(box, rows, key, title, colour, markIdx, tip) {
+    var max = niceMax(Math.max.apply(null, rows.map(function (r) { return r[key] || 0; })));
+    var NS = "http://www.w3.org/2000/svg", W = Math.max(260, box.clientWidth), H = 124, L = 40, R = 6, T = 22, B = 20;
     var svg = document.createElementNS(NS, "svg"), plotW = W - L - R, plotH = H - T - B, n = rows.length, step = plotW / n, gap = Math.max(2, step * 0.18), bw = step - gap;
     function mk(tag, a, txt) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; }
     svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("height", H); svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", title + " by quarter; the figures are listed in the table below.");
+    svg.setAttribute("aria-label", title + " by quarter. The figures are under Figures by quarter.");
     svg.appendChild(mk("text", { x: 0, y: 13, "class": "ttl" }, title));
     [0, 0.5, 1].forEach(function (f) {
       var y = T + plotH - f * plotH;
       svg.appendChild(mk("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: "var(--grid)", "stroke-width": 1 }));
       svg.appendChild(mk("text", { x: L - 6, y: y + 4, "text-anchor": "end" }, tick(max * f)));
     });
-    if (markIdx >= 0) { var mx = L + markIdx * step + step * (1.6 / 3); svg.appendChild(mk("line", { x1: mx, x2: mx, y1: T - 4, y2: T + plotH, stroke: "var(--mark)", "stroke-width": 2, "stroke-dasharray": "4 3" })); }
+    if (markIdx >= 0) { var mx = L + markIdx * step + step * (1.6 / 3); svg.appendChild(mk("line", { x1: mx, x2: mx, y1: T - 4, y2: T + plotH, stroke: "var(--warn)", "stroke-width": 2, "stroke-dasharray": "4 3" })); }
     rows.forEach(function (r, i) {
       var v = r[key], x = L + i * step + gap / 2;
       if (v != null && v > 0) {
@@ -161,60 +184,79 @@ details ul { margin: 6px 0 0; padding-left: 18px; }
       if (i % 4 === 0) svg.appendChild(mk("text", { x: x + bw / 2, y: H - 5, "text-anchor": "middle" }, r.q.slice(0, 4)));
       var hit = mk("rect", { x: L + i * step, y: T, width: step, height: plotH, fill: "transparent" });
       hit.addEventListener("mouseenter", function () {
-        tip.textContent = r.label + ": " + (v == null ? "not yet published" : nf.format(v));
+        tip.textContent = r.label + ": " + (v == null ? "not published yet" : nf.format(v));
         tip.style.left = Math.min(Math.max(L + i * step + step / 2, 80), W - 80) + "px"; tip.style.top = (box.offsetTop + T + 2) + "px"; tip.style.display = "block";
       });
       hit.addEventListener("mouseleave", function () { tip.style.display = "none"; });
       svg.appendChild(hit);
     });
-    box.appendChild(svg);
+    box.textContent = ""; box.appendChild(svg);
   }
 
-  function hubCards(data) {
-    var wrap = $("hubs"); wrap.textContent = "";
-    var draws = [];
-    var markQ = data.guideline.date.slice(0, 4) + "-01-01";
-    data.hubs.forEach(function (h) {
-      var card = el("section", { "class": "card hub", id: "hub-" + h.hub.toLowerCase().replace(/[^a-z]+/g, "-") });
-      card.appendChild(el("h2", null, h.hub === "National" ? "England, all seven hubs" : h.hub));
-      var facts = el("div", { "class": "facts" });
-      [["Since April 2024: ", rateOf(h.since) + " new records per 1,000 tests"], ["All-time germline records: ", nf.format(h.records_all_time)]].forEach(function (p) { var s = el("span", null, p[0]); s.appendChild(el("b", null, p[1])); facts.appendChild(s); });
-      card.appendChild(facts);
-      var chart = el("div", { "class": "chart" }), tip = el("div", { "class": "tip" }), c1 = el("div"), c2 = el("div");
-      chart.appendChild(c1); chart.appendChild(c2); chart.appendChild(tip); card.appendChild(chart); wrap.appendChild(card);
-      var rows = h.quarters, mi = rows.map(function (r) { return r.q; }).indexOf(markQ);
-      // Drawn once every card is in place, so each chart is measured at its final width.
-      draws.push(function () {
-        barChart(c1, rows, "tests", "Tests reported", "var(--bar)", niceMax(Math.max.apply(null, rows.map(function (r) { return r.tests || 0; }))), mi, tip);
-        barChart(c2, rows, "new_records", "New ClinVar records", "var(--bar2)", niceMax(Math.max.apply(null, rows.map(function (r) { return r.new_records || 0; }))), mi, tip);
+  var drawn = [];
+  function hubRow(h, max, markQ) {
+    var d = el("details", { "class": "hub" + (h.hub === "National" ? " total" : "") }), s = el("summary");
+    var track = el("span", { "class": "track", "aria-hidden": "true" }), fill = el("span", { "class": "fill" });
+    fill.style.display = "block"; fill.style.width = ((h.since.per_1000 || 0) / max * 100) + "%"; track.appendChild(fill);
+    add(s, [el("span", { "class": "chev", "aria-hidden": "true" }), el("span", { "class": "n" }, nameOf(h)), track, el("span", { "class": "v" }, rateOf(h.since))]);
+    d.appendChild(s);
+    var body = el("div", { "class": "body" });
+    body.appendChild(el("p", { "class": "small muted" }, nf.format(h.since.new_records) + " new records from " + nf.format(h.since.tests) + " tests since " + fmtMonth(h.since.from) + ". In the year before: " + rateOf(h.year_before) + " per 1,000."));
+    var chart = el("div", { "class": "chart" }), c1 = el("div"), c2 = el("div"), tip = el("div", { "class": "tip" });
+    add(chart, [c1, c2, tip]); body.appendChild(chart);
+    body.appendChild(el("p", { "class": "small muted key" }, "February 2024: sharing became a requirement"));
+    var sub = el("details", { "class": "sub" }); sub.appendChild(el("summary", null, "Figures by quarter"));
+    var t = el("table", { "class": "q" }), hr = el("tr");
+    ["Quarter", "Tests", "New", "Updated", "Per 1,000"].forEach(function (c, i) { hr.appendChild(el("th", { scope: "col", "class": i ? "" : "t" }, c)); }); t.appendChild(hr);
+    h.quarters.forEach(function (r) { var tr = el("tr"); [r.label, r.tests == null ? "not yet" : nf.format(r.tests), nf.format(r.new_records), nf.format(r.updated_records), rateOf(r)].forEach(function (c) { tr.appendChild(el("td", null, c)); }); t.appendChild(tr); });
+    sub.appendChild(el("div", { "class": "scroll", style: "border:none" })).appendChild(t);
+    body.appendChild(sub); d.appendChild(body);
+    var mi = h.quarters.map(function (r) { return r.q; }).indexOf(markQ);
+    var draw = function () { barChart(c1, h.quarters, "tests", "Tests reported", "var(--tests)", mi, tip); barChart(c2, h.quarters, "new_records", "New ClinVar records", "var(--accent)", mi, tip); };
+    d.addEventListener("toggle", function () { if (d.open) draw(); });
+    drawn.push(function () { if (d.open) draw(); });
+    return d;
+  }
+
+  function summaryTable(hubs, nat) {
+    var t = $("summary"), head = el("thead"), hr = el("tr"), body = el("tbody");
+    var cols = ["Hub", "Tests", "New records", "Per 1,000 tests", "Year before (per 1,000)", "All-time records"];
+    cols.forEach(function (c) { hr.appendChild(el("th", { scope: "col" }, c)); }); head.appendChild(hr); t.appendChild(head);
+    hubs.concat([nat]).forEach(function (h) {
+      var tr = el("tr", h.hub === "National" ? { "class": "tot" } : null);
+      [nameOf(h), nf.format(h.since.tests), nf.format(h.since.new_records), rateOf(h.since), rateOf(h.year_before), nf.format(h.records_all_time)].forEach(function (v, i) {
+        tr.appendChild(el("td", i ? { "data-label": cols[i] } : { "class": "lead" }, v));
       });
-      var det = el("details"); det.appendChild(el("summary", null, "Figures by quarter, and the labs counted"));
-      var tb = el("table"), hr = el("tr");
-      ["Quarter", "Tests", "New records", "Updated records", "Per 1,000 tests"].forEach(function (c) { hr.appendChild(el("th", { scope: "col" }, c)); }); tb.appendChild(hr);
-      rows.forEach(function (r) { var tr = el("tr"); [r.label, r.tests == null ? "not yet" : nf.format(r.tests), nf.format(r.new_records), nf.format(r.updated_records), rateOf(r)].forEach(function (c) { tr.appendChild(el("td", null, c)); }); tb.appendChild(tr); });
-      det.appendChild(tb);
-      det.appendChild(el("p", { "class": "hint", style: "margin-top:8px" }, nf.format(h.records_before_april_2023) + " of its records were added before April 2023. Tumour-only submissions left out: " + nf.format(h.tumour_only_left_out) + "."));
-      if (h.hub !== "National") { var ul = el("ul"); h.labs.forEach(function (l) { ul.appendChild(el("li", null, l.name)); }); det.appendChild(el("p", { "class": "hint" }, "Labs counted:")); det.appendChild(ul); }
-      card.appendChild(det);
+      body.appendChild(tr);
     });
-    draws.forEach(function (d) { d(); });
+    t.appendChild(body);
   }
 
-  function sources(data) {
-    var ul = $("sources");
-    [[data.nhs.source, "NHS England, Genomic Testing activity (figures to " + fmtMonth(data.nhs.last_month, true) + ")"],
-     [data.clinvar.source, "ClinVar weekly release of " + fmtDay(data.clinvar.release)],
-     [data.guideline.url, data.guideline.name + " (ratified " + fmtDay(data.guideline.date) + ")"],
-     [BMJ, "The BMJ's investigation of NHS labs' variant sharing, October 2026"],
-     ["scorecard.csv", "Download these figures (CSV)"]].forEach(function (s) { var li = el("li"), a = el("a", { href: s[0] }, s[1]); li.appendChild(a); ul.appendChild(li); });
+  function notes(data, hubs) {
+    $("dates").textContent = "Tests run to " + fmtMonth(data.nhs.last_month) + ", the latest NHS England has published. ClinVar records run to its weekly release of " + fmtDay(data.clinvar.release) + ".";
+    var s = $("sources");
+    add(s, ["Sources: ", el("a", { href: data.nhs.source }, "NHS England, Genomic Testing activity"), "; ", el("a", { href: data.clinvar.source }, "ClinVar's weekly release"), "; ", el("a", { href: data.guideline.url }, "ACGS variant classification guidelines 2024"), " (ratified " + fmtDay(data.guideline.date) + "); ", el("a", { href: "https://doi.org/10.1136/bmj-2026-101004" }, "The BMJ, October 2026"), "."]);
+    var t = $("labs"), head = el("thead"), hr = el("tr"), body = el("tbody"), n = 0;
+    ["Hub", "Lab"].forEach(function (c) { hr.appendChild(el("th", { scope: "col", "class": "t" }, c)); }); head.appendChild(hr); t.appendChild(head);
+    hubs.slice().sort(function (a, b) { return a.hub.localeCompare(b.hub); }).forEach(function (h) {
+      h.labs.forEach(function (l) { var tr = el("tr"); tr.appendChild(el("td", { "class": "t", "data-label": "Hub" }, h.hub)); tr.appendChild(el("td", { "class": "t lead" }, l.name)); body.appendChild(tr); n++; });
+    });
+    t.appendChild(body);
+    $("labshead").textContent = "The " + n + " labs counted for each hub";
   }
 
-  fetch("data.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (data) {
-    $("status").textContent = "Tests to " + fmtMonth(data.nhs.last_month, true) + " · ClinVar records to " + fmtDay(data.clinvar.release);
-    summary(data); hubCards(data); sources(data);
+  fetch("data.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (data) {
+    var hubs = data.hubs.filter(function (h) { return h.hub !== "National"; }), nat = data.hubs.filter(function (h) { return h.hub === "National"; })[0];
+    hubs.sort(function (a, b) { return (b.since.per_1000 || 0) - (a.since.per_1000 || 0) || b.since.new_records - a.since.new_records; });
+    finding(data, hubs, nat);
+    var max = Math.max.apply(null, data.hubs.map(function (h) { return h.since.per_1000 || 0; })) || 1, markQ = data.guideline.date.slice(0, 4) + "-01-01";
+    var wrap = $("hubs");
+    hubs.concat([nat]).forEach(function (h) { wrap.appendChild(hubRow(h, max, markQ)); });
+    summaryTable(hubs, nat);
+    notes(data, hubs);
     var rt, lastW = window.innerWidth;
-    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (window.innerWidth !== lastW) { lastW = window.innerWidth; hubCards(data); } }, 200); });
-  }).catch(function () { var m = $("msg"); m.hidden = false; m.textContent = "Couldn't load the figures. Try again in a minute."; $("status").textContent = ""; });
+    window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (window.innerWidth !== lastW) { lastW = window.innerWidth; drawn.forEach(function (f) { f(); }); } }, 200); });
+  }).catch(function () { $("msg").classList.remove("hidden"); });
 })();
 </script>
 </body>
