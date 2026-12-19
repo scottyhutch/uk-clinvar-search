@@ -215,7 +215,7 @@
       <p class="muted small">The c. name is the most exact. It describes the change in the DNA itself. The p. name describes the likely effect on the protein, and sometimes two different variants share the same p. name.</p>
       <div id="vres" role="status" aria-live="polite"></div>
     </div>
-    <div class="panel check hidden" id="notlisted">
+    <div class="panel check" id="notlisted">
       <h3>If your variant isn't here</h3>
       <p>Ask your clinical geneticist to get your variant shared with ClinVar. If you don't have one, ask your genetic counsellor or the doctor who arranged your test. They can ask the lab that did your test to submit it. Families can't add variants themselves.</p>
       <p>Have your genetic report to hand, so you can give them the gene and the c. name.</p>
@@ -453,7 +453,7 @@ async function run() {
   stopFlag = false; $("run").disabled = true; $("stop").classList.remove("hidden"); $("results").classList.add("hidden");
   const prog = $("prog"); prog.classList.remove("hidden"); prog.max = genes.length * 2 + 1; prog.value = 0;
   const world = {}, hits = {}, failed = {}, recsOf = {}, recScv = {}, recTitle = {}, recCls = {}, wfail = {};
-  $("vres").textContent = ""; $("v").value = ""; vChecked = false; lastCheck = null; $("notlisted").classList.add("hidden");
+  $("vres").textContent = ""; $("v").value = ""; vChecked = false; lastCheck = null;
   let pending = new Set(), show = null;
   $("cantreach").classList.add("hidden");
   try {
@@ -645,7 +645,6 @@ function vmatch(name, q) {            // 2: the whole change matches, 1: only th
 function checkVariant(auto) {
   const box = $("vres"), raw = $("v").value.trim();
   fillMsg();
-  if (auto !== true) $("notlisted").classList.toggle("hidden", !raw);
   if (auto !== true) vChecked = true;
   if (!lastCheck) return;
   box.textContent = "";
