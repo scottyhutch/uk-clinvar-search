@@ -188,7 +188,6 @@
   <div class="panel">
     <label for="q" class="lbl" id="qlabel">Gene name</label>
     <input type="search" id="q" class="q" placeholder="e.g. CHAMP1" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-controls="hits">
-    <p class="muted small" id="examples" style="margin-top:6px">For example: <button type="button" class="link ex">CHAMP1</button>, <button type="button" class="link ex">KAT6A</button> or <button type="button" class="link ex">CACNA1A</button></p>
     <div id="hits" class="hits" role="region" aria-label="Suggestions" aria-live="polite"></div>
     <p class="small" style="margin-top:10px"><button type="button" class="link" id="mode">Don't know your gene? Search by condition name instead</button></p>
   </div>
@@ -354,8 +353,7 @@ function setMode(m) {
   MODE = m; const gene = m === "gene";
   $("pickhead").textContent = gene ? "Find your gene" : "Find your condition";
   $("qlabel").textContent = gene ? "Gene name" : "Condition name";
-  $("q").placeholder = gene ? "e.g. CHAMP1" : "e.g. Timothy syndrome";
-  $("examples").classList.toggle("hidden", !gene);
+  fitHint();
   $("q").setAttribute("autocapitalize", gene ? "characters" : "sentences");
   $("mode").textContent = gene ? "Don't know your gene? Search by condition name instead" : "Know your gene? Search by gene name instead";
   $("q").value = ""; renderHits(); $("q").focus();
@@ -649,7 +647,15 @@ async function canReach() {
 }
 let qTimer;
 $("q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(renderHits, 120); });
-document.querySelectorAll("#examples .ex").forEach(b => b.addEventListener("click", () => { pickGene(b.textContent); $("run").focus(); }));
+// the box's hint text: the longest set of example genes that fits the box
+function fitHint() {
+  const q = $("q"), cs = getComputedStyle(q), c = document.createElement("canvas").getContext("2d");
+  c.font = cs.fontSize + " " + cs.fontFamily;
+  const room = q.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4;
+  const opts = MODE === "gene" ? ["e.g. CHAMP1, KAT6A or CACNA1A", "e.g. CHAMP1 or KAT6A", "e.g. CHAMP1"] : ["e.g. Timothy syndrome"];
+  q.placeholder = opts.find(o => c.measureText(o).width <= room) || opts[opts.length - 1];
+}
+addEventListener("resize", fitHint);
 $("mode").addEventListener("click", () => setMode(MODE === "gene" ? "condition" : "gene"));
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(qTimer); searchNow(); } });
 $("run").addEventListener("click", searchNow);
@@ -658,7 +664,7 @@ $("vgo").addEventListener("click", checkVariant);
 $("v").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); checkVariant(); } });
 $("csv1").addEventListener("click", () => download("uk_clinvar_summary.csv", lastSummary));
 $("csv2").addEventListener("click", () => download("uk_clinvar_uk_submissions.csv", lastDetail));
-renderHits(); buildOrgs();
+renderHits(); buildOrgs(); fitHint();
 </script>
 </body>
 </html>
