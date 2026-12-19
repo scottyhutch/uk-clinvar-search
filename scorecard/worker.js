@@ -1,0 +1,50 @@
+// Hub scorecard at scorecard.raredisease.tools. The page and its figures are built into the Worker.
+// Behind the same login as stats.raredisease.tools: this Worker asks raredisease-stats to check it.
+// Set the PUBLIC variable to "true" to open the page to everyone.
+import PAGE from "./index.html";
+import DATA from "./data.json";
+import CSV from "./scorecard.csv";
+
+const SECURITY = {
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+};
+const DATA_TEXT = JSON.stringify(DATA);
+const FILES = {
+  "/": [PAGE, "text/html; charset=utf-8"],
+  "/data.json": [DATA_TEXT, "application/json; charset=utf-8"],
+  "/scorecard.csv": [CSV, "text/csv; charset=utf-8", { "Content-Disposition": 'attachment; filename="nhs-hub-clinvar-scorecard.csv"' }]
+};
+
+function respond(body, status, type, isPublic, extra) {
+  const h = new Headers(SECURITY);
+  h.set("Content-Type", type);
+  h.set("Cache-Control", isPublic ? "public, max-age=300" : "private, no-store");
+  if (!isPublic) h.set("X-Robots-Tag", "noindex, nofollow");
+  if (extra) for (const k in extra) h.set(k, extra[k]);
+  return new Response(body, { status: status, headers: h });
+}
+
+// Same usernames and password as the usage page: whoever may open stats.raredisease.tools may open this.
+async function allowed(request, env) {
+  if (env.PUBLIC === "true") return true;
+  const auth = request.headers.get("Authorization");
+  if (!auth || !env.STATS) return false;
+  const res = await env.STATS.fetch(new Request("https://stats.raredisease.tools/", { method: "HEAD", headers: { Authorization: auth } }));
+  if (res.body) await res.body.cancel();
+  return res.status === 200;
+}
+
+export default {
+  async fetch(request, env) {
+    const isPublic = env.PUBLIC === "true";
+    if (request.method !== "GET" && request.method !== "HEAD") return respond("Not allowed.", 405, "text/plain; charset=utf-8", isPublic, { Allow: "GET, HEAD" });
+    if (!(await allowed(request, env))) {
+      return respond("Password needed.", 401, "text/plain; charset=utf-8", false, { "WWW-Authenticate": 'Basic realm="raredisease.tools stats", charset="UTF-8"' });
+    }
+    const f = FILES[new URL(request.url).pathname];
+    if (!f) return respond("Not found.", 404, "text/plain; charset=utf-8", isPublic);
+    return respond(request.method === "HEAD" ? null : f[0], 200, f[1], isPublic, f[2]);
+  }
+};

@@ -1,0 +1,14 @@
+{
+	// Hub scorecard at scorecard.raredisease.tools. The page (index.html) and the figures that
+	// build_data.py writes (data.json, scorecard.csv) are built into the Worker.
+	// The login is the usage page's: this Worker asks raredisease-stats whether the login opens it.
+	"name": "raredisease-scorecard",
+	"main": "worker.js",
+	"compatibility_date": "2026-12-19",
+	"workers_dev": false,
+	"preview_urls": false,
+	"rules": [{ "type": "Text", "globs": ["**/*.html", "**/*.csv"], "fallthrough": true }],
+	"services": [{ "binding": "STATS", "service": "raredisease-stats" }],
+	"vars": { "PUBLIC": "false" },
+	"routes": [{ "pattern": "scorecard.raredisease.tools", "custom_domain": true }]
+}

@@ -41,3 +41,13 @@ The page is hosted on Cloudflare (a Worker with static assets, named `uk-clinvar
 ## Usage page
 
 `stats/` holds a small Cloudflare Worker (`raredisease-stats`) that serves a usage page at https://stats.raredisease.tools, behind a username and password. It reads GoatCounter's API on the server, so the GoatCounter key never reaches the browser, and counts from 5pm on 19 December 2026, when the page moved to Cloudflare. It is deployed through the Cloudflare API, not by the Workers Build above. The GoatCounter key (`GOATCOUNTER_KEY`) and the password (`STATS_PASSWORD`) are secrets added in the Cloudflare dashboard and are not in this repository.
+
+## Hub scorecard
+
+`scorecard/` builds a page at https://scorecard.raredisease.tools comparing each of England's seven NHS Genomic Laboratory Hubs' rare and inherited disease tests with the new germline records their labs add to ClinVar, quarter by quarter from April 2023. It uses the usage page's login (it asks the `raredisease-stats` Worker whether the login opens that page) until the `PUBLIC` variable is set to `true`.
+
+- `hub_labs.csv`: the ClinVar labs counted for each hub.
+- `scan_clinvar.awk`: pulls those labs' submissions out of ClinVar's full weekly XML release.
+- `build_data.py`: reads NHS England's Genomic Testing activity workbooks (Tab 5) and the scan, and writes `data.json` and `scorecard.csv`.
+- `index.html` and `worker.js`: the page, with the figures built into the Worker.
+- `.github/workflows/scorecard-refresh.yml`: reruns the scan and the build and commits the new figures. It runs by hand while the page is in review; its weekly schedule goes back in when the page goes public.
