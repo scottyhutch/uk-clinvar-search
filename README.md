@@ -37,3 +37,7 @@ The page is hosted on Cloudflare (a Worker with static assets, named `uk-clinvar
 - `raredisease.tools` and `www.raredisease.tools`: a Cloudflare redirect rule sends visitors to clinvar.raredisease.tools (a temporary redirect, until raredisease.tools has its own home page).
 - `clinvar.rarecommunity.tools`: a Cloudflare redirect rule sends visitors straight to clinvar.raredisease.tools.
 - `rarecommunity.tools` and any other address under it: a Cloudflare redirect rule forwards visitors to raredisease.tools.
+
+## Usage page
+
+`stats/` holds a small Cloudflare Worker (`raredisease-stats`) that serves a usage page at https://stats.raredisease.tools, behind a username and password. It reads GoatCounter's API on the server, so the GoatCounter key never reaches the browser, and counts from 5pm on 19 December 2026, when the page moved to Cloudflare. It is deployed through the Cloudflare API, not by the Workers Build above. The GoatCounter key (`GOATCOUNTER_KEY`) and the password (`STATS_PASSWORD`) are secrets added in the Cloudflare dashboard and are not in this repository.

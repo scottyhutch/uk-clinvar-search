@@ -1,0 +1,11 @@
+{
+	// Usage page for the UK ClinVar record search, at stats.raredisease.tools.
+	// Deployed through the Cloudflare API. Secrets GOATCOUNTER_KEY and STATS_PASSWORD
+	// are added in the Cloudflare dashboard and are kept when the code is updated.
+	"name": "raredisease-stats",
+	"main": "worker.js",
+	"compatibility_date": "2026-12-19",
+	"workers_dev": false,
+	"vars": { "GC_SITE": "ukclinvarsearch", "STATS_USERS": "SMuir,SHutchings" },
+	"routes": [{ "pattern": "stats.raredisease.tools", "custom_domain": true }]
+}

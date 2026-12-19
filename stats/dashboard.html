@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>UK ClinVar record search: usage</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface: #ffffff; --line: #e4e4e0; --grid: #ececea;
+  --text: #191919; --muted: #666666; --bar: #257de0; --bar-soft: #d7e7fa; --focus: #0b57d0; --warn-bg: #fff4e5; --warn: #8a4b00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #111111; --surface: #191919; --line: #2c2c2c; --grid: #262626;
+    --text: #efefef; --muted: #9c9c9c; --bar: #338ced; --bar-soft: #1d3550; --focus: #8ab4f8; --warn-bg: #3a2a12; --warn: #f2c27b;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 6px; }
+h2 { font-size: 1.05rem; margin: 0 0 2px; }
+.sub, .note, .hint { color: var(--muted); }
+.sub { margin: 0 0 18px; }
+.hint { font-size: .875rem; margin: 0 0 12px; }
+.bar-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 18px; }
+.seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg button { font: inherit; font-size: .9375rem; border: 0; background: none; color: var(--text); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--text); color: var(--surface); }
+button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.status { color: var(--muted); font-size: .875rem; }
+.status button { font: inherit; color: var(--focus); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.msg { background: var(--warn-bg); color: var(--warn); border-radius: 10px; padding: 12px 14px; margin-bottom: 18px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.tile, .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.tile { padding: 14px 16px; }
+.tile .label { color: var(--muted); font-size: .875rem; }
+.tile .value { font-size: 2rem; font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.tile .extra { color: var(--muted); font-size: .8125rem; margin-top: 2px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.card { padding: 16px; min-width: 0; }
+.card.wide { grid-column: 1 / -1; margin-bottom: 12px; }
+table.rank { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+table.rank td { padding: 5px 0; vertical-align: middle; }
+table.rank td.name { width: 52%; padding-right: 10px; overflow-wrap: anywhere; }
+table.rank td.barcell { width: 36%; }
+table.rank td.num { width: 12%; text-align: right; font-variant-numeric: tabular-nums; padding-left: 10px; }
+.track { height: 12px; }
+.fill { height: 12px; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; }
+.fill.zero { background: transparent; }
+.empty { color: var(--muted); font-size: .9375rem; margin: 6px 0 0; }
+.more { color: var(--muted); font-size: .8125rem; margin-top: 8px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; }
+.chart text { fill: var(--muted); font-size: 12px; font-family: inherit; }
+.tip { position: absolute; pointer-events: none; background: var(--text); color: var(--surface); font-size: .8125rem; padding: 6px 9px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, -100%); display: none; }
+details { margin-top: 10px; font-size: .875rem; }
+details summary { cursor: pointer; color: var(--muted); }
+details table { border-collapse: collapse; margin-top: 8px; }
+details th, details td { text-align: left; padding: 3px 14px 3px 0; font-variant-numeric: tabular-nums; }
+.notes { margin-top: 22px; font-size: .875rem; color: var(--muted); }
+.notes p { margin: 0 0 6px; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>UK ClinVar record search: usage</h1>
+  <p class="sub">How families are using <a href="https://clinvar.raredisease.tools/">clinvar.raredisease.tools</a>. Counted from 5pm on 19 December 2026, when it moved to its new address; earlier test visits are left out.</p>
+
+  <div class="bar-row">
+    <div class="seg" role="group" aria-label="Time period">
+      <button type="button" data-range="today" aria-pressed="false">Today</button>
+      <button type="button" data-range="7d" aria-pressed="false">Last 7 days</button>
+      <button type="button" data-range="all" aria-pressed="true">Since launch</button>
+    </div>
+    <div class="status" id="status" aria-live="polite">Loading…</div>
+  </div>
+
+  <div class="msg" id="msg" hidden></div>
+
+  <section class="tiles" aria-label="Totals">
+    <div class="tile"><div class="label">Visitors</div><div class="value" id="t-visitors">–</div><div class="extra">people who opened the page</div></div>
+    <div class="tile"><div class="label">Searches</div><div class="value" id="t-searches">–</div><div class="extra" id="t-searches-x">genes and conditions</div></div>
+    <div class="tile"><div class="label">Variant checks</div><div class="value" id="t-checks">–</div><div class="extra" id="t-checks-x">&nbsp;</div></div>
+    <div class="tile"><div class="label">Messages copied</div><div class="value" id="t-copied">–</div><div class="extra">to send to a geneticist</div></div>
+  </section>
+
+  <section class="card wide" id="c-time">
+    <h2 id="time-title">Visitors per day</h2>
+    <p class="hint" id="time-hint">Point at a bar to see its number.</p>
+    <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
+    <details><summary>Show as a table</summary><table id="time-table"></table></details>
+  </section>
+
+  <div class="grid">
+    <section class="card" id="c-genes"><h2>Genes searched</h2><p class="hint">Visitors who searched each gene.</p><div id="genes"></div></section>
+    <section class="card" id="c-checks"><h2>Variant check results</h2><p class="hint">What families were told when they checked their variant.</p><div id="checks"></div></section>
+    <section class="card" id="c-conditions"><h2>Conditions searched</h2><p class="hint">Searches by condition name instead of gene.</p><div id="conditions"></div></section>
+    <section class="card" id="c-refs"><h2>Where visitors came from</h2><p class="hint">The site that sent them, where the browser says.</p><div id="refs"></div></section>
+    <section class="card" id="c-countries"><h2>Countries</h2><p class="hint">Worked out from the visitor's internet connection.</p><div id="countries"></div></section>
+    <section class="card" id="c-regions"><h2>Parts of the UK</h2><p class="hint">England, Scotland, Wales and Northern Ireland.</p><div id="regions"></div></section>
+    <section class="card" id="c-devices"><h2>Screen size</h2><p class="hint">Phone, tablet or computer.</p><div id="devices"></div></section>
+  </div>
+
+  <div class="notes">
+    <p>Figures come from GoatCounter, which records no names and no variants. It counts visitors: if one person searches the same gene three times in a visit, that counts once.</p>
+    <p>Visits from browsers where counting has been switched off in GoatCounter aren't included. Some ad blockers also stop counting, so the real numbers may be a little higher.</p>
+  </div>
+</main>
+
+<script>
+(function () {
+  var state = { range: "all", data: null };
+  var nf = new Intl.NumberFormat("en-GB");
+  var $ = function (id) { return document.getElementById(id); };
+
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function rankTable(target, rows, opts) {
+    var box = $(target); box.textContent = "";
+    opts = opts || {};
+    var shown = rows.filter(function (r) { return opts.keepZero || r.count > 0; });
+    if (!shown.length || shown.every(function (r) { return r.count === 0; })) { box.appendChild(el("p", { "class": "empty" }, opts.empty || "Nothing yet.")); return; }
+    var limit = opts.limit || 12, max = Math.max.apply(null, shown.map(function (r) { return r.count; })) || 1;
+    var t = el("table", { "class": "rank" }), tb = el("tbody");
+    shown.slice(0, limit).forEach(function (r) {
+      var tr = el("tr");
+      tr.appendChild(el("td", { "class": "name" }, opts.label ? opts.label(r) : r.name));
+      var bc = el("td", { "class": "barcell", "aria-hidden": "true" }), track = el("div", { "class": "track" });
+      var f = el("div", { "class": "fill" + (r.count ? "" : " zero") }); f.style.width = (r.count / max * 100) + "%";
+      track.appendChild(f); bc.appendChild(track); tr.appendChild(bc);
+      tr.appendChild(el("td", { "class": "num" }, nf.format(r.count)));
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); box.appendChild(t);
+    if (shown.length > limit) box.appendChild(el("p", { "class": "more" }, (shown.length - limit) + " more not shown."));
+  }
+
+  function dayLabel(iso) {
+    var d = new Date(iso + "T12:00:00Z");
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  }
+
+  function timeRows(data) {
+    if (data.range === "today") {
+      var todayKey = new Date(data.generatedAt).toISOString().slice(0, 10);
+      var today = data.series.filter(function (s) { return s.day === todayKey; })[0] || null;
+      var nowHour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "UTC" }).format(new Date(data.generatedAt)));
+      var rows = [];
+      for (var h = 0; h <= nowHour; h++) rows.push({ label: (h < 10 ? "0" : "") + h + ":00", value: today ? today.hourly[h] : 0 });
+      return rows;
+    }
+    var rowsD = [], byDay = {};
+    data.series.forEach(function (s) { byDay[s.day] = s.visits; });
+    var d = new Date(data.start); d.setUTCHours(0, 0, 0, 0);
+    var end = new Date(data.generatedAt);
+    while (d <= end) { var k = d.toISOString().slice(0, 10); rowsD.push({ label: dayLabel(k), value: byDay[k] || 0 }); d.setUTCDate(d.getUTCDate() + 1); }
+    return rowsD;
+  }
+
+  function niceMax(v) { if (v <= 4) return 4; var p = Math.pow(10, Math.floor(Math.log10(v))); var m = v / p; return (m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
+
+  function drawChart(rows, unit) {
+    var box = $("chart"), tip = $("tip");
+    Array.prototype.slice.call(box.querySelectorAll("svg")).forEach(function (s) { s.remove(); });
+    var W = Math.max(280, box.clientWidth), H = 220, L = 34, R = 8, T = 10, B = 28;
+    var NS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("height", H);
+    svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Bar chart of " + unit + "; the table below lists the same figures.");
+    var max = niceMax(Math.max.apply(null, rows.map(function (r) { return r.value; }).concat([1])));
+    var plotW = W - L - R, plotH = H - T - B, n = rows.length, step = plotW / n, gap = Math.min(2, step * 0.2), bw = Math.max(1, Math.min(step - gap, 56));
+    function mk(tag, a) { var e = document.createElementNS(NS, tag); for (var k in a) e.setAttribute(k, a[k]); return e; }
+    [0, 0.5, 1].forEach(function (f) {
+      var y = T + plotH - f * plotH;
+      svg.appendChild(mk("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: "var(--grid)", "stroke-width": 1 }));
+      var tx = mk("text", { x: L - 6, y: y + 4, "text-anchor": "end" }); tx.textContent = nf.format(Math.round(max * f)); svg.appendChild(tx);
+    });
+    var every = Math.ceil(n / Math.max(1, Math.floor(plotW / 56)));
+    rows.forEach(function (r, i) {
+      var x = L + i * step + (step - bw) / 2, h = r.value / max * plotH, y = T + plotH - h;
+      if (r.value > 0) {
+        var rad = Math.min(4, bw / 2, h);
+        var d = "M" + x + "," + (T + plotH) + "V" + (y + rad) + "Q" + x + "," + y + " " + (x + rad) + "," + y + "H" + (x + bw - rad) + "Q" + (x + bw) + "," + y + " " + (x + bw) + "," + (y + rad) + "V" + (T + plotH) + "Z";
+        svg.appendChild(mk("path", { d: d, fill: "var(--bar)" }));
+      }
+      if (i % every === 0 || n <= 8) { var lt = mk("text", { x: x + bw / 2, y: H - 8, "text-anchor": "middle" }); lt.textContent = r.label; svg.appendChild(lt); }
+      var hit = mk("rect", { x: L + i * step, y: T, width: step, height: plotH, fill: "transparent" });
+      hit.addEventListener("mouseenter", function () {
+        tip.textContent = r.label + ": " + nf.format(r.value) + " " + (r.value === 1 ? unit.replace(/s$/, "") : unit);
+        tip.style.left = Math.min(Math.max(x + bw / 2, 70), W - 70) + "px"; tip.style.top = Math.max(y - 6, 24) + "px"; tip.style.display = "block";
+      });
+      hit.addEventListener("mouseleave", function () { tip.style.display = "none"; });
+      svg.appendChild(hit);
+    });
+    box.insertBefore(svg, tip);
+    var tt = $("time-table"); tt.textContent = "";
+    var hr = el("tr"); hr.appendChild(el("th", null, state.data.range === "today" ? "Hour" : "Day")); hr.appendChild(el("th", null, "Visitors")); tt.appendChild(hr);
+    rows.forEach(function (r) { var tr = el("tr"); tr.appendChild(el("td", null, r.label)); tr.appendChild(el("td", null, nf.format(r.value))); tt.appendChild(tr); });
+  }
+
+  function render() {
+    var d = state.data; if (!d) return;
+    var searches = d.genes.concat(d.conditions).reduce(function (a, r) { return a + r.count; }, 0);
+    var checks = d.checks.reduce(function (a, r) { return a + r.count; }, 0);
+    var inUk = (d.checks.filter(function (r) { return r.key === "included"; })[0] || { count: 0 }).count;
+    $("t-visitors").textContent = nf.format(d.visitors);
+    $("t-searches").textContent = nf.format(searches);
+    $("t-searches-x").textContent = d.genes.length + (d.genes.length === 1 ? " gene, " : " genes, ") + d.conditions.length + (d.conditions.length === 1 ? " condition" : " conditions");
+    $("t-checks").textContent = nf.format(checks);
+    $("t-checks-x").textContent = checks ? nf.format(inUk) + " found from a UK lab" : "\u00a0";
+    $("t-copied").textContent = nf.format(d.copied);
+    var today = d.range === "today";
+    $("time-title").textContent = today ? "Visitors per hour today" : "Visitors per day";
+    drawChart(timeRows(d), "visitors");
+    rankTable("genes", d.genes, { empty: "No gene searches yet.", limit: 15 });
+    rankTable("checks", d.checks, { empty: "No variant checks yet.", keepZero: true });
+    rankTable("conditions", d.conditions, { empty: "No condition searches yet." });
+    rankTable("refs", d.refs, { empty: "Nothing yet.", label: function (r) { return /^\(.*\)$/.test(r.name) || !r.name ? "Typed in, a saved link or an app" : r.name; } });
+    rankTable("countries", d.countries, { empty: "Nothing yet." });
+    rankTable("regions", d.regions, { empty: "None recorded yet. They appear once UK regions are switched on in GoatCounter's settings." });
+    rankTable("devices", d.devices, { empty: "Nothing yet." });
+    var when = new Date(d.generatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+    var st = $("status"); st.textContent = "Figures from " + when + " (UK time). ";
+    var b = el("button", { type: "button" }, "Refresh"); b.addEventListener("click", function () { load(true); }); st.appendChild(b);
+    var m = $("msg"); m.hidden = !d.truncated; if (d.truncated) m.textContent = "More than 100 different searches in this period: the least common ones aren't counted here.";
+  }
+
+  function load(fresh) {
+    $("status").textContent = "Loading…";
+    fetch("api/stats?range=" + state.range + (fresh ? "&fresh=1" : ""), { credentials: "same-origin" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var m = $("msg");
+        if (d.error) { m.hidden = false; m.textContent = d.message; $("status").textContent = ""; return; }
+        m.hidden = true; state.data = d; render();
+      })
+      .catch(function () { var m = $("msg"); m.hidden = false; m.textContent = "Couldn't load the figures. Check your connection and try again."; $("status").textContent = ""; });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function (b) {
+    b.addEventListener("click", function () {
+      state.range = b.getAttribute("data-range");
+      Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+      load(false);
+    });
+  });
+  var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { if (state.data) drawChart(timeRows(state.data), "visitors"); }, 150); });
+  load(false);
+})();
+</script>
+</body>
+</html>

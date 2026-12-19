@@ -1,0 +1,164 @@
+// Usage page for the UK ClinVar record search: stats.raredisease.tools
+// Reads the GoatCounter API server-side with a key kept as a Cloudflare secret,
+// so the key never reaches the browser. Everything sits behind one password.
+// Secrets (added in the Cloudflare dashboard, never in this file):
+//   GOATCOUNTER_KEY  - GoatCounter API key with "Read statistics" permission
+//   STATS_PASSWORD   - the password Scott shares with Sophie
+// Plain variables: GC_SITE (GoatCounter site code), STATS_USERS (usernames allowed in,
+// comma-separated, not case-sensitive), GC_BASE (optional, for local testing).
+import PAGE from "./dashboard.html";
+
+const LAUNCH = Date.parse("2026-12-19T17:00:00Z"); // first full hour on Cloudflare
+const CACHE_SECONDS = 300;
+const HOUR = 3600000;
+
+const CHECK_LABELS = {
+  "included": "Shared by a UK lab",
+  "outside-uk-only": "Only shared by labs outside the UK",
+  "close-matches": "Not found, close matches shown",
+  "several-p-names": "Several variants share that p. name",
+  "not-found": "Not in ClinVar",
+  "worldwide-not-counted": "Answered before worldwide figures were ready"
+};
+
+const SECURITY = {
+  "Cache-Control": "no-store",
+  "X-Robots-Tag": "noindex, nofollow",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+};
+
+function respond(body, status, type, extra) {
+  const h = new Headers(SECURITY);
+  h.set("Content-Type", type);
+  if (extra) for (const k in extra) h.set(k, extra[k]);
+  return new Response(body, { status: status, headers: h });
+}
+const json = (obj, status) => respond(JSON.stringify(obj), status || 200, "application/json; charset=utf-8");
+
+async function passwordOk(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  if (!auth.startsWith("Basic ")) return false;
+  let decoded = "";
+  try { decoded = new TextDecoder().decode(Uint8Array.from(atob(auth.slice(6)), c => c.charCodeAt(0))); } catch (e) { return false; }
+  const cut = decoded.indexOf(":");
+  if (cut < 0) return false;
+  const user = decoded.slice(0, cut).trim().toLowerCase();
+  const allowed = (env.STATS_USERS || "").split(",").map(u => u.trim().toLowerCase()).filter(Boolean);
+  if (!allowed.includes(user)) return false;
+  const given = decoded.slice(cut + 1);
+  const enc = new TextEncoder();
+  const a = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(given)));
+  const b = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(env.STATS_PASSWORD)));
+  return crypto.subtle.timingSafeEqual(a, b);
+}
+
+// Midnight in the UK, as a UTC time, for "Today".
+function londonMidnight(now) {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now));
+  const h = Number(parts.find(p => p.type === "hour").value), m = Number(parts.find(p => p.type === "minute").value);
+  return Math.floor((now - (h * 60 + m) * 60000) / HOUR) * HOUR;
+}
+
+function rangeTimes(range, now) {
+  let start = LAUNCH;
+  if (range === "today") start = Math.max(LAUNCH, londonMidnight(now));
+  if (range === "7d") start = Math.max(LAUNCH, Math.floor((now - 7 * 24 * HOUR) / HOUR) * HOUR);
+  const end = Math.ceil((now + 1) / HOUR) * HOUR;
+  return { start: start, end: Math.max(end, start + HOUR) };
+}
+
+async function gc(env, path, params) {
+  const base = env.GC_BASE || ("https://" + env.GC_SITE + ".goatcounter.com");
+  const url = new URL(base + "/api/v0" + path);
+  for (const k in params) url.searchParams.set(k, params[k]);
+  const res = await fetch(url.toString(), { headers: { "Authorization": "Bearer " + env.GOATCOUNTER_KEY, "Content-Type": "application/json" } });
+  if (!res.ok) { const err = new Error("GoatCounter " + res.status); err.status = res.status; throw err; }
+  return res.json();
+}
+
+function list(stats, n) {
+  return (stats || []).filter(s => s.count > 0).slice(0, n).map(s => ({ id: s.id, name: s.name || "(unknown)", count: s.count }));
+}
+
+async function buildStats(env, range, now) {
+  const t = rangeTimes(range, now);
+  const q = { start: new Date(t.start).toISOString().replace(".000", ""), end: new Date(t.end).toISOString().replace(".000", "") };
+  const lim = (n) => Object.assign({ limit: String(n) }, q);
+  const [hits, refs, countries, sizes] = await Promise.all([
+    gc(env, "/stats/hits", lim(100)),
+    gc(env, "/stats/toprefs", lim(10)),
+    gc(env, "/stats/locations", lim(10)),
+    gc(env, "/stats/sizes", lim(10))
+  ]);
+  let regions = [];
+  const gb = (countries.stats || []).find(s => s.id === "GB");
+  if (gb) { try { regions = list((await gc(env, "/stats/locations/GB", lim(15))).stats, 15); } catch (e) { regions = []; } }
+
+  const out = { range: range, start: t.start, end: t.end, launch: LAUNCH, generatedAt: now,
+    visitors: 0, genes: [], conditions: [], checks: [], copied: 0, other: [], truncated: !!hits.more,
+    series: [], refs: list(refs.stats, 10), countries: list(countries.stats, 10), regions: regions, devices: list(sizes.stats, 10) };
+  const byDay = {};
+  const bump = (day, key, n) => { byDay[day] = byDay[day] || { visits: 0, searches: 0, hourly: new Array(24).fill(0) }; byDay[day][key] += n; };
+  const checks = {};
+  for (const h of hits.hits || []) {
+    const p = (h.path || "").replace(/^\//, "");
+    if (!h.event) {
+      out.visitors += h.count;
+      for (const s of h.stats || []) {
+        bump(s.day, "visits", s.daily || 0);
+        (s.hourly || []).forEach((v, i) => { byDay[s.day].hourly[i] += v || 0; });
+      }
+    } else if (p.startsWith("search/condition/")) {
+      out.conditions.push({ name: decodeURIComponent(p.slice(17)), count: h.count });
+      for (const s of h.stats || []) bump(s.day, "searches", s.daily || 0);
+    } else if (p.startsWith("search/")) {
+      out.genes.push({ name: decodeURIComponent(p.slice(7)), count: h.count });
+      for (const s of h.stats || []) bump(s.day, "searches", s.daily || 0);
+    } else if (p.startsWith("variant-check/")) {
+      const k = p.slice(14);
+      checks[k] = (checks[k] || 0) + h.count;
+    } else if (p === "copied-message") {
+      out.copied += h.count;
+    } else {
+      out.other.push({ name: p, count: h.count });
+    }
+  }
+  const byCount = (a, b) => b.count - a.count || a.name.localeCompare(b.name);
+  out.genes.sort(byCount); out.conditions.sort(byCount); out.other.sort(byCount);
+  out.checks = Object.keys(CHECK_LABELS).map(k => ({ key: k, name: CHECK_LABELS[k], count: checks[k] || 0 }));
+  for (const k in checks) if (!CHECK_LABELS[k]) out.checks.push({ key: k, name: k, count: checks[k] });
+  out.series = Object.keys(byDay).sort().map(d => ({ day: d, visits: byDay[d].visits, searches: byDay[d].searches, hourly: byDay[d].hourly }));
+  return out;
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (!env.STATS_PASSWORD) return respond("This page isn't set up yet: its password hasn't been added in Cloudflare.", 503, "text/plain; charset=utf-8");
+    if (!(await passwordOk(request, env))) {
+      return respond("Password needed.", 401, "text/plain; charset=utf-8", { "WWW-Authenticate": 'Basic realm="raredisease.tools stats", charset="UTF-8"' });
+    }
+    if (url.pathname === "/" ) return respond(PAGE, 200, "text/html; charset=utf-8");
+    if (url.pathname !== "/api/stats") return respond("Not found.", 404, "text/plain; charset=utf-8");
+    if (!env.GOATCOUNTER_KEY) return json({ error: "setup", message: "The GoatCounter key hasn't been added in Cloudflare yet." }, 503);
+
+    const range = ["today", "7d", "all"].includes(url.searchParams.get("range")) ? url.searchParams.get("range") : "all";
+    const cacheKey = new Request("https://stats-cache.invalid/" + range);
+    const cache = caches.default;
+    const fresh = url.searchParams.get("fresh") === "1";
+    if (!fresh) { const hit = await cache.match(cacheKey); if (hit) return json(await hit.json()); }
+    try {
+      const data = await buildStats(env, range, Date.now());
+      ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(data), { headers: { "Cache-Control": "max-age=" + CACHE_SECONDS, "Content-Type": "application/json" } })));
+      return json(data);
+    } catch (e) {
+      const s = e.status || 0;
+      const message = s === 401 || s === 403 ? "GoatCounter refused the key. Check the key in Cloudflare has the \"Read statistics\" permission."
+        : s === 429 ? "GoatCounter is busy. Try again in a minute."
+        : "Couldn't reach GoatCounter just now. Try again in a minute.";
+      return json({ error: "goatcounter", message: message }, 502);
+    }
+  }
+};
