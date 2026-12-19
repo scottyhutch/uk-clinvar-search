@@ -33,10 +33,11 @@
   .cond button.more { padding: 0 8px; font-size:.82rem; border-radius: 6px; margin-left:auto; }
   #status { min-height: 1.5em; margin: 10px 0 0; }
   progress { width: 100%; height: 10px; margin-top: 6px; }
-  .tiles { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 6px 0 16px; }
-  .tile { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding: 12px 14px; }
-  .tile .n { font-size: 1.7rem; font-weight: 700; line-height:1.1; }
-  .tile .l { color:var(--muted); font-size:.9rem; }
+  .finding { font-size:1.12rem; line-height:1.5; margin: 4px 0 14px; }
+  .finding strong { font-weight:700; }
+  p, li, .callout, .finding { max-width: 70ch; }
+  table { font-variant-numeric: tabular-nums; }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
   .scroll { overflow-x:auto; border:1px solid var(--line); border-radius:10px; background:var(--panel); }
   table { border-collapse: collapse; width:100%; font-size:.93rem; }
   th, td { padding: 7px 10px; text-align:right; border-bottom:1px solid var(--line); vertical-align: top; }
@@ -56,7 +57,7 @@
   ul.notes li { margin-bottom: 5px; }
   details.orgs { margin-top: 10px; }
   details.orgs summary { cursor:pointer; }
-  .callout { border:1px solid var(--warn); border-left-width:5px; border-radius:10px; padding:12px 16px; margin: 12px 0; background:var(--panel); }
+  .callout { border:1px solid var(--warn); border-radius:10px; padding:12px 16px; margin: 12px 0; background: color-mix(in srgb, var(--warn) 9%, var(--panel)); }
   .callout strong { color: var(--warn); }
   ol.steps { padding-left: 1.3em; margin: 6px 0 12px; }
   ol.steps li { margin-bottom: 8px; }
@@ -72,7 +73,7 @@
   .small { font-size:.88rem; margin-top:6px; }
   input.q { width:100%; font-size:1.05rem; padding:10px 12px; }
   .hits { max-height: 30em; overflow:auto; margin-top: 4px; }
-  .hits h3 { font-size:.85rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin: 12px 0 4px; }
+  .hits h3 { font-size:.95rem; font-weight:600; color:var(--muted); margin: 14px 0 4px; }
   .hit { border-bottom:1px solid var(--line); padding: 7px 0; }
   .hit .top { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
   .hit .top label { font-weight:600; cursor:pointer; }
@@ -85,7 +86,8 @@
   .sel .group .gh { display:flex; gap:10px; align-items:baseline; }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:5px; }
   .chip { display:inline-flex; align-items:center; border:1px solid var(--line); border-radius:999px; padding:1px 2px 1px 10px; font-style:italic; font-size:.92rem; background:var(--zebra); }
-  .chip button { border:none; background:none; padding:0 7px; font-style:normal; color:var(--muted); }
+  .chip button { border:none; background:none; padding:3px 7px; color:var(--muted); display:inline-flex; align-items:center; }
+  .chip button svg { width:10px; height:10px; stroke:currentColor; stroke-width:2; fill:none; }
   .hidden { display:none; }
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -94,11 +96,11 @@
 <main>
   <h1>UK submissions to ClinVar: live search</h1>
   <p class="muted">Pick conditions or single genes, then search. The page asks ClinVar directly from your browser and shows how many variant classifications UK organisations have submitted for each gene, by classification and by who submitted them.</p>
-  <p class="muted">Open this page in a web browser on a computer (Chrome, Edge, Safari or Firefox). If it was sent to you as a file, save it first and then open the saved file: it cannot search from inside a WhatsApp, email or phone preview.</p>
-  <noscript><div class="callout"><strong>This page is not running.</strong> It has been opened somewhere that does not run it, such as a message or file preview. Save the file and open it in Chrome, Edge, Safari or Firefox on a computer.</div></noscript>
+  <p class="muted" id="where">Works best on a computer, as the results tables are wide.</p>
+  <noscript><div class="callout"><strong>This page is not running.</strong> It has been opened somewhere that does not run it, such as a message or file preview. Open <a href="https://scottyhutch.github.io/uk-clinvar-search/">scottyhutch.github.io/uk-clinvar-search</a> in Chrome, Edge, Safari or Firefox instead.</div></noscript>
   <div class="callout hidden" id="cantreach" role="alert"><strong>This page could not reach ClinVar.</strong> Nothing is wrong with your search. The usual reasons are: the page is open inside a preview (WhatsApp, email, a phone's file viewer, Google Drive or a chat app) instead of a web browser; you are offline; or a work or hospital network is blocking <span style="white-space:nowrap">eutils.ncbi.nlm.nih.gov</span>. Save the file, open it in Chrome, Edge, Safari or Firefox on a computer, and try again, on a home connection if you can.</div>
 
-  <h2>1. Choose genes</h2>
+  <h2>Choose genes</h2>
   <div class="panel">
     <label for="q" class="lbl">Type a condition or a gene</label>
     <input type="search" id="q" class="q" placeholder="e.g. White-Sutton, Usher, CACNA1C, ZNF828 or an OMIM number" autocomplete="off" spellcheck="false" aria-describedby="qhelp">
@@ -120,8 +122,8 @@
   <progress id="prog" class="hidden" value="0" max="1"></progress>
 
   <section id="results" class="hidden">
-    <h2>2. Results <span class="muted" id="when" style="font-weight:400;font-size:.9rem"></span></h2>
-    <div class="tiles" id="tiles"></div>
+    <h2>Results <span class="muted" id="when" style="font-weight:400;font-size:.9rem"></span></h2>
+    <p class="finding" id="finding"></p>
     <div class="toolbar">
       <button type="button" id="csv1">Download this table (CSV)</button>
       <button type="button" id="csv2">Download the UK submissions (CSV)</button>
@@ -138,7 +140,7 @@
     <div class="scroll"><table id="detail"></table></div>
   </section>
 
-  <h2>3. Not on the list? How to ask for your variant to be added</h2>
+  <h2>Not on the list? How to ask for your variant to be added</h2>
   <p>ClinVar does not take submissions from patients or families. The classification has to be sent by the laboratory that did the test, or by a clinician, research group or registry. So the request goes to them. <span class="muted">(<a href="https://www.ncbi.nlm.nih.gov/clinvar/docs/submit/" target="_blank" rel="noopener">ClinVar: who can submit</a>)</span></p>
   <p>In England there is something to point to. The professional guidelines NHS labs work to (ACGS Best Practice Guidelines for Variant Classification in Rare Disease 2024, introduction) say that submitting variants to ClinVar is now required for NHS laboratories in England, once the information governance review is complete. A BMJ investigation in October 2026 found that four of the seven hubs were submitting routinely and three were not. The guidelines as we read them cover England; labs in Scotland, Wales and Northern Ireland can still be asked. <span class="muted">(<a href="https://www.genomicseducation.hee.nhs.uk/wp-content/uploads/2024/08/ACGS-2024_UK-practice-guidelines-for-variant-classification.pdf" target="_blank" rel="noopener">ACGS 2024</a>; <a href="https://www.bmj.com/content/395/bmj-2026-101004" target="_blank" rel="noopener">BMJ 2026</a>)</span></p>
   <p><strong>Check first.</strong> A lab submits each variant once, however many people have it, so you are looking for your variant from your lab, not for yourself. Search the gene above, then type part of the variant (for example <em>c.1192</em>) in the Find box. The variant and the lab's name are both on your genetic test report.</p>
@@ -174,7 +176,7 @@
   </div>
 
   <h2>Laboratory contacts</h2>
-  <p class="muted">Contact details as published on each service's own pages, read on 18 December 2026. They change, so check the lab's page if an address bounces. Your test may have been done by a lab outside your own region: go by the lab named on the report.</p>
+  <p class="muted">Contact details as published on each service's own pages, read on 19 December 2026. They change, so check the lab's page if an address bounces. Your test may have been done by a lab outside your own region: go by the lab named on the report.</p>
   <div class="scroll"><table id="labs"></table></div>
   <p class="muted" style="margin-top:8px">This page gives general information, not medical advice. Questions about a result belong with the clinical team looking after you.</p>
 
@@ -182,7 +184,7 @@
   <ul class="notes">
     <li><strong>A submission is one organisation's classification of one variant.</strong> It is not a person: a lab submits a variant once however many people it has seen it in.</li>
     <li><strong>Searching by gene</strong> returns every ClinVar record that lists the gene, including large deletions and duplications that span it and many other genes. It also covers every condition that gene causes, not only the one named here.</li>
-    <li><strong>UK</strong> means 101 organisations: the 94 that ClinVar listed with a UK address on 18 December 2026, plus seven that it lists with no country but that are plainly UK by name. All 151 organisations with no country were checked by hand. One of the seven, EVA, is run by EMBL-EBI, an international organisation based in Cambridgeshire. ClinVar's live service gives no country, so the list is carried inside this page. A UK organisation that first submits after that date will not be found until the list is updated.</li>
+    <li><strong>UK</strong> means 101 organisations: the 94 that ClinVar listed with a UK address on 19 December 2026, plus seven that it lists with no country but that are plainly UK by name. All 151 organisations with no country were checked by hand. One of the seven, EVA, is run by EMBL-EBI, an international organisation based in Cambridgeshire. ClinVar's live service gives no country, so the list is carried inside this page. A UK organisation that first submits after that date will not be found until the list is updated.</li>
     <li><strong>The condition and gene lists</strong> come from ClinVar's own file linking genes to conditions (15 December 2026 release, 7,908 conditions) and NCBI Gene's names (18 December 2026). A condition's gene list in ClinVar can be wider or narrower than a clinic would use.</li>
     <li><strong>NHS hubs</strong> are the seven NHS Genomic Laboratory Hubs, counted only where the organisation's ClinVar entry names the hub. Other NHS labs, universities, databases and companies are "other sources".</li>
     <li><strong>Worldwide submissions</strong> counts every laboratory's classification of every variant for the gene, from all submitters in the world, so it compares like for like with the UK submissions. <strong>UK share</strong> is the UK submissions as a percentage of it. The worldwide count includes tumour (somatic) submissions, which the UK count leaves out, so for cancer genes the share is slightly understated.</li>
@@ -207,6 +209,10 @@ const UK = Object.fromEntries(UK_ORGS.map(o => [o.id, o]));
 const SUB_CLAUSE = "(" + UK_ORGS.map(o => '"' + o.name.replace(/"/g, "") + '"[Submitter]').join(" OR ") + ")";
 const $ = id => document.getElementById(id);
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v); } for (const k of kids) e.append(k); return e; };
+if (location.protocol === "file:") {
+  const w = $("where"); w.textContent = "This is a saved copy. The online version, which is always the latest, is at ";
+  w.append(el("a", { href: "https://scottyhutch.github.io/uk-clinvar-search/", text: "scottyhutch.github.io/uk-clinvar-search" }), ". A saved copy only searches when it is opened in a web browser on a computer, not inside a WhatsApp, email or phone preview.");
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fmt = n => Number(n).toLocaleString("en-GB");
 let stopFlag = false, lastSummary = [], lastDetail = [];
@@ -320,7 +326,8 @@ function refreshSel() {
     const rm = el("button", { type: "button", class: "link", text: "remove" }); rm.addEventListener("click", () => { SEL.delete(label); refreshSel(); });
     const chips = el("div", { class: "chips" });
     for (const g of set) {
-      const x = el("button", { type: "button", "aria-label": "Remove " + g + " from " + label, text: "×" });
+      const x = el("button", { type: "button", "aria-label": "Remove " + g + " from " + label });
+      x.innerHTML = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg>';
       x.addEventListener("click", () => removeGenes(label, [g]));
       chips.append(el("span", { class: "chip" }, g, x));
     }
@@ -437,9 +444,6 @@ function render(sel, world, hits, rows, failed) {
   const rowsFor = genes => { const ids = new Set(genes.flatMap(g => hits[g] || [])); return [...ids].flatMap(i => byVid[i] || []); };
   const allGenes = [...new Set(Object.values(sel).flat())];
   const total = tally(rowsFor(allGenes));
-  const tiles = $("tiles"); tiles.textContent = "";
-  for (const [n, l] of [[total.uk, "UK submissions"], [total.hub, "from NHS hubs"], [total.src, "from other UK sources"], [total.plp, "pathogenic or likely pathogenic"], [allGenes.length, "genes searched"]])
-    tiles.append(el("div", { class: "tile" }, el("div", { class: "n", text: fmt(n) }), el("div", { class: "l", text: l })));
   const cols = [["uk", "UK submissions"], ["plp", "Pathogenic or likely"], ["vus", "Uncertain"], ["blb", "Benign or likely"], ["other", "Other or not classified"], ["hub", "NHS hubs"], ["src", "Other sources"]];
   const tbl = $("summary"); tbl.textContent = "";
   const wcols = ["Worldwide submissions", "UK share of submissions", "Worldwide variant records"];
@@ -472,6 +476,13 @@ function render(sel, world, hits, rows, failed) {
   const wall = wfor(allGenes);
   line("c", "All selected genes", total, wall, null);
   rec("All selected genes", "", total, wall);
+  const pl = (n, one, many) => fmt(n) + " " + (n === 1 ? one : many);
+  const fnd = $("finding"); fnd.textContent = "";
+  if (total.uk) {
+    fnd.append(el("strong", { text: pl(total.uk, "UK submission", "UK submissions") }), " across " + pl(allGenes.length, "gene", "genes") + ": " + fmt(total.hub) + " from NHS hubs and " + fmt(total.src) + " from other UK sources. " +
+      fmt(total.plp) + " of them classify the variant as pathogenic or likely pathogenic.");
+  } else fnd.append(el("strong", { text: "No UK submissions" }), " for the " + pl(allGenes.length, "gene", "genes") + " searched.");
+  if (wall && wall.subs) fnd.append(" Worldwide there are " + pl(wall.subs, "submission", "submissions") + " for " + (allGenes.length === 1 ? "this gene" : "these genes") + (total.uk ? ", so the UK share is " + share(total.uk, wall) + "." : "."));
   // detail
   const gOf = {}; for (const [g, ids] of Object.entries(hits)) for (const i of ids) (gOf[i] = gOf[i] || new Set()).add(g);
   const cOf = g => Object.entries(sel).filter(([, gs]) => gs.includes(g)).map(([c]) => c);
