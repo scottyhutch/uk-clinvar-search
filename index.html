@@ -127,7 +127,6 @@
       <button type="button" id="csv2">Download the UK submissions (CSV)</button>
     </div>
     <div class="scroll"><table id="summary"></table></div>
-    <p class="muted small" id="wwnote">* <strong>Worldwide variant records</strong> is how many different variants ClinVar holds for that gene, from every submitter in the world. Each variant is counted once, however many laboratories have classified it and however many people have it. It is not a count of people, or of submissions. The UK columns count something different: submissions, where one submission is one laboratory's classification of one variant. So the two can't be compared directly, and the UK figure is not a share of the worldwide one.</p>
 
     <h2>UK submissions found</h2>
     <p class="muted">Every UK submission behind the figures above, with the variant and who submitted it. Type part of a variant or a submitter's name to check whether yours is there.</p>
@@ -186,7 +185,8 @@
     <li><strong>UK</strong> means 101 organisations: the 94 that ClinVar listed with a UK address on 18 December 2026, plus seven that it lists with no country but that are plainly UK by name. All 151 organisations with no country were checked by hand. One of the seven, EVA, is run by EMBL-EBI, an international organisation based in Cambridgeshire. ClinVar's live service gives no country, so the list is carried inside this page. A UK organisation that first submits after that date will not be found until the list is updated.</li>
     <li><strong>The condition and gene lists</strong> come from ClinVar's own file linking genes to conditions (15 December 2026 release, 7,908 conditions) and NCBI Gene's names (18 December 2026). A condition's gene list in ClinVar can be wider or narrower than a clinic would use.</li>
     <li><strong>NHS hubs</strong> are the seven NHS Genomic Laboratory Hubs, counted only where the organisation's ClinVar entry names the hub. Other NHS labs, universities, databases and companies are "other sources".</li>
-    <li><strong>Worldwide variant records*</strong> is the number of different variants ClinVar holds for the gene, from all submitters. Each variant counts once however many laboratories submitted it. It counts neither people nor submissions, so it is not directly comparable with the UK submission count.</li>
+    <li><strong>Worldwide submissions</strong> counts every laboratory's classification of every variant for the gene, from all submitters in the world, so it compares like for like with the UK submissions. <strong>UK share</strong> is the UK submissions as a percentage of it. The worldwide count includes tumour (somatic) submissions, which the UK count leaves out, so for cancer genes the share is slightly understated.</li>
+    <li><strong>Worldwide variant records</strong> is how many different variants ClinVar holds for the gene. Each variant counts once, however many laboratories classified it and however many people have it.</li>
     <li>Submissions whose origin is tumour (somatic) only are left out.</li>
     <li><strong>Where the data comes from:</strong> every search is answered live by ClinVar's own public service, NCBI E-utilities (<span style="white-space:nowrap">eutils.ncbi.nlm.nih.gov/entrez/eutils/</span>): <em>esearch</em> finds the records for a gene and <em>efetch</em> reads who submitted each one. No figures are stored in this page.</li>
     <li>Your browser sends the gene names and the list of UK organisation names to ClinVar at the US National Library of Medicine (eutils.ncbi.nlm.nih.gov). Nothing is sent anywhere else and nothing is saved.</li>
@@ -331,8 +331,7 @@ function refreshSel() {
 function picked() { const out = {}; for (const [label, set] of SEL) if (set.size) out[label] = [...set]; return out; }
 function countPicked() {
   const p = picked(), genes = new Set(Object.values(p).flat()), n = genes.size;
-  const secs = Math.round(n * 1.6 + 4);
-  $("picked").textContent = n ? n + " gene" + (n === 1 ? "" : "s") + " in " + Object.keys(p).length + " group" + (Object.keys(p).length === 1 ? "" : "s") + " · the search will take about " + (secs < 90 ? secs + " seconds" : Math.round(secs / 60) + " minutes") : "Nothing selected yet";
+  $("picked").textContent = n ? n + " gene" + (n === 1 ? "" : "s") + " in " + Object.keys(p).length + " group" + (Object.keys(p).length === 1 ? "" : "s") + " · about 10 seconds a gene, up to a few minutes for genes with many ClinVar records" : "Nothing selected yet";
 }
 
 // ---------- ClinVar calls ----------
@@ -386,7 +385,7 @@ async function run() {
   if (!genes.length) { $("status").textContent = "Pick at least one condition or gene first: type in the box above."; return; }
   stopFlag = false; $("run").disabled = true; $("stop").classList.remove("hidden"); $("results").classList.add("hidden");
   const prog = $("prog"); prog.classList.remove("hidden"); prog.max = genes.length * 2 + 1; prog.value = 0;
-  const world = {}, hits = {}, failed = {};
+  const world = {}, hits = {}, failed = {}, recsOf = {}, recScv = {};
   $("cantreach").classList.add("hidden");
   try {
     $("status").textContent = "Contacting ClinVar";
@@ -394,20 +393,35 @@ async function run() {
     for (const g of genes) {
       $("status").textContent = "Asking ClinVar about " + g + " (" + (Object.keys(hits).length + 1) + " of " + genes.length + ")";
       try {
-        const a = (await eutils("esearch.fcgi", { db: "clinvar", term: g + "[gene]", retmax: "0", retmode: "json" })).esearchresult; prog.value++;
-        world[g] = Number(a.count || 0);
+        const a = (await eutils("esearch.fcgi", { db: "clinvar", term: g + "[gene]", retmax: "0", usehistory: "y", retmode: "json" })).esearchresult; prog.value++;
+        world[g] = { n: Number(a.count || 0), we: a.webenv, qk: a.querykey };
         const b = (await eutils("esearch.fcgi", { db: "clinvar", term: g + "[gene] AND " + SUB_CLAUSE, retmax: "5000", retmode: "json" })).esearchresult; prog.value++;
         hits[g] = b.idlist || [];
       } catch (e) { if (stopFlag) throw e; failed[g] = e.message; hits[g] = []; prog.value += 2; }
     }
     const ids = [...new Set(Object.values(hits).flat())];
-    let rows = []; prog.max = genes.length * 2 + Math.max(1, Math.ceil(ids.length / 40)); 
+    const BATCH = 250;
+    prog.max = prog.value + genes.reduce((a, g) => a + (world[g] && !failed[g] ? Math.ceil(world[g].n / BATCH) : 0), 0) + Math.max(1, Math.ceil(ids.length / 40));
+    for (const g of genes) {
+      if (failed[g] || !world[g]) continue;
+      recsOf[g] = []; let start = 0, batch = BATCH;
+      while (start < world[g].n) {
+        $("status").textContent = "Counting worldwide submissions for " + g + " (records " + fmt(start + 1) + " to " + fmt(Math.min(start + batch, world[g].n)) + " of " + fmt(world[g].n) + ")";
+        let r;
+        try { r = await eutils("esummary.fcgi", { db: "clinvar", query_key: world[g].qk, WebEnv: world[g].we, retstart: String(start), retmax: String(batch), retmode: "json" }); }
+        catch (e) { if (stopFlag) throw e; failed[g] = e.message; break; }
+        if (!r || !r.result) { if (batch > 25) { batch = Math.floor(batch / 2); continue; } failed[g] = "ClinVar could not send the record summaries"; break; }
+        for (const uid of r.result.uids || []) { recsOf[g].push(uid); recScv[uid] = (((r.result[uid] || {}).supporting_submissions || {}).scv || []).length; }
+        start += batch; prog.value++;
+      }
+    }
+    let rows = []; 
     for (let i = 0; i < ids.length; i += 40) {
       $("status").textContent = "Reading the UK records (" + Math.min(i + 40, ids.length) + " of " + ids.length + ")";
       const xml = await eutils("efetch.fcgi", { db: "clinvar", rettype: "vcv", is_variationid: "", id: ids.slice(i, i + 40).join(","), retmode: "xml" }, true);
       rows = rows.concat(parseVcv(xml)); prog.value++;
     }
-    render(sel, world, hits, rows, failed);
+    render(sel, { recsOf, recScv }, hits, rows, failed);
     $("status").textContent = "Done." + (Object.keys(failed).length ? " ClinVar did not answer for: " + Object.keys(failed).join(", ") + ". Search again to retry." : "");
   } catch (e) {
     $("status").textContent = stopFlag ? "Stopped." : "The search could not finish: " + e.message + ". Check your connection and try again.";
@@ -428,23 +442,36 @@ function render(sel, world, hits, rows, failed) {
     tiles.append(el("div", { class: "tile" }, el("div", { class: "n", text: fmt(n) }), el("div", { class: "l", text: l })));
   const cols = [["uk", "UK submissions"], ["plp", "Pathogenic or likely"], ["vus", "Uncertain"], ["blb", "Benign or likely"], ["other", "Other or not classified"], ["hub", "NHS hubs"], ["src", "Other sources"]];
   const tbl = $("summary"); tbl.textContent = "";
-  const hr = el("tr", {}, el("th", { scope: "col", text: "Condition and gene" })); cols.forEach(c => hr.append(el("th", { scope: "col", text: c[1] }))); hr.append(el("th", { scope: "col", text: "Worldwide variant records*" }));
+  const wcols = ["Worldwide submissions", "UK share of submissions", "Worldwide variant records"];
+  const hr = el("tr", {}, el("th", { scope: "col", text: "Condition and gene" })); cols.concat(wcols.map(w => [null, w])).forEach(c => hr.append(el("th", { scope: "col", text: c[1] })));
   tbl.append(el("thead", {}, hr)); const tb = el("tbody"); tbl.append(tb); lastSummary = [];
+  // worldwide figures for a set of genes, each ClinVar record counted once
+  const wfor = genes => {
+    if (genes.some(g => !world.recsOf[g])) return null;
+    const recs = new Set(genes.flatMap(g => world.recsOf[g]));
+    let subs = 0; recs.forEach(r => { subs += world.recScv[r] || 0; });
+    return { subs, recs: recs.size };
+  };
+  const share = (uk, w) => !w || !w.subs ? "" : (uk / w.subs * 100 < 0.1 && uk > 0 ? "<0.1%" : (uk / w.subs * 100).toFixed(1) + "%");
   const line = (cls, label, t, w, err) => {
     const tr = el("tr", { class: cls }, el("td", { text: label }));
-    if (err) { tr.append(el("td", { class: "err", colspan: String(cols.length + 1), text: "ClinVar did not answer: " + err })); }
-    else { cols.forEach(c => tr.append(el("td", { class: t[c[0]] ? "" : "z", text: fmt(t[c[0]]) }))); tr.append(el("td", { text: w === null ? "" : fmt(w) })); }
+    if (err) { tr.append(el("td", { class: "err", colspan: String(cols.length + wcols.length), text: "ClinVar did not answer: " + err })); }
+    else {
+      cols.forEach(c => tr.append(el("td", { class: t[c[0]] ? "" : "z", text: fmt(t[c[0]]) })));
+      tr.append(el("td", { text: w ? fmt(w.subs) : "" }), el("td", { text: share(t.uk, w) }), el("td", { text: w ? fmt(w.recs) : "" }));
+    }
     tb.append(tr);
   };
+  const rec = (condition, gene, t, w) => lastSummary.push({ condition, gene, ...t, worldwide_submissions: w ? w.subs : "", uk_share_pct: w && w.subs ? +(t.uk / w.subs * 100).toFixed(2) : "", worldwide_variant_records: w ? w.recs : "" });
   for (const [cond, genes] of Object.entries(sel)) {
-    const t = tally(rowsFor(genes)); const w = genes.reduce((a, g) => a + (world[g] || 0), 0);
-    const single = genes.length === 1;
-    line("c", single ? cond + " (" + genes[0] + ")" : cond, t, single ? w : null, single ? failed[genes[0]] : null);
-    lastSummary.push({ condition: cond, gene: single ? genes[0] : "all selected", ...t, worldwide_variant_records: single ? w : "" });
-    if (!single) for (const g of genes) { const tg = tally(rowsFor([g])); line("g", g, tg, world[g] || 0, failed[g]); lastSummary.push({ condition: cond, gene: g, ...tg, worldwide_variant_records: world[g] || 0 }); }
+    const t = tally(rowsFor(genes)), w = wfor(genes), single = genes.length === 1;
+    line("c", single ? cond + " (" + genes[0] + ")" : cond, t, w, single ? failed[genes[0]] : null);
+    rec(cond, single ? genes[0] : "all selected", t, w);
+    if (!single) for (const g of genes) { const tg = tally(rowsFor([g])), wg = wfor([g]); line("g", g, tg, wg, failed[g]); rec(cond, g, tg, wg); }
   }
-  line("c", "All selected genes", total, null, null);
-  lastSummary.push({ condition: "All selected genes", gene: "", ...total, worldwide_variant_records: "" });
+  const wall = wfor(allGenes);
+  line("c", "All selected genes", total, wall, null);
+  rec("All selected genes", "", total, wall);
   // detail
   const gOf = {}; for (const [g, ids] of Object.entries(hits)) for (const i of ids) (gOf[i] = gOf[i] || new Set()).add(g);
   const cOf = g => Object.entries(sel).filter(([, gs]) => gs.includes(g)).map(([c]) => c);
