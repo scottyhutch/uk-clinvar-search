@@ -22,6 +22,8 @@
   button.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600; }
   button:disabled { opacity:.55; cursor:default; }
   button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  input[type=search] { -webkit-appearance: none; appearance: none; font: inherit; padding: 7px 10px; border-radius: 8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }
+  input[type=search]::-webkit-search-decoration { -webkit-appearance: none; }
   input[type=text] { font: inherit; padding: 7px 10px; border-radius: 8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); width: 11em; }
   .conds { display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 4px 18px; }
   .cond { border-bottom:1px solid var(--line); padding: 5px 0; }
@@ -186,6 +188,7 @@
   <div class="panel">
     <label for="q" class="lbl" id="qlabel">Gene name</label>
     <input type="search" id="q" class="q" placeholder="e.g. CHAMP1" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-controls="hits">
+    <p class="muted small" id="examples" style="margin-top:6px">For example: <button type="button" class="link ex">CHAMP1</button>, <button type="button" class="link ex">KAT6A</button> or <button type="button" class="link ex">CACNA1A</button></p>
     <div id="hits" class="hits" role="region" aria-label="Suggestions" aria-live="polite"></div>
     <p class="small" style="margin-top:10px"><button type="button" class="link" id="mode">Don't know your gene? Search by condition name instead</button></p>
   </div>
@@ -198,7 +201,7 @@
   <progress id="prog" class="hidden" value="0" max="1"></progress>
 
   <section id="results" class="hidden">
-    <h2><span id="rtitle">Results</span> <span class="muted" id="when" style="font-weight:400;font-size:.9rem"></span></h2>
+    <h2><span id="rtitle">Results</span></h2>
     <p class="finding" id="finding"></p>
     <div class="panel check">
       <h3>Is your variant included?</h3>
@@ -352,6 +355,7 @@ function setMode(m) {
   $("pickhead").textContent = gene ? "Find your gene" : "Find your condition";
   $("qlabel").textContent = gene ? "Gene name" : "Condition name";
   $("q").placeholder = gene ? "e.g. CHAMP1" : "e.g. Timothy syndrome";
+  $("examples").classList.toggle("hidden", !gene);
   $("q").setAttribute("autocapitalize", gene ? "characters" : "sentences");
   $("mode").textContent = gene ? "Don't know your gene? Search by condition name instead" : "Know your gene? Search by gene name instead";
   $("q").value = ""; renderHits(); $("q").focus();
@@ -436,7 +440,7 @@ async function run() {
     $("status").textContent = "Contacting ClinVar";
     if (!(await canReach())) { $("cantreach").classList.remove("hidden"); $("cantreach").scrollIntoView({ block: "nearest" }); $("status").textContent = "The search did not run: this page could not reach ClinVar. See the note at the top of the page."; return; }
     for (const g of genes) {
-      $("status").textContent = "Asking ClinVar about " + g + " (" + (Object.keys(hits).length + 1) + " of " + genes.length + ")";
+      $("status").textContent = "Asking ClinVar about " + (genes.length === 1 ? g : "your genes") + ": " + Math.round(Object.keys(hits).length / genes.length * 100) + "%";
       try {
         const a = (await eutils("esearch.fcgi", { db: "clinvar", term: g + "[gene]", retmax: "0", usehistory: "y", retmode: "json" })).esearchresult; prog.value++;
         world[g] = { n: Number(a.count || 0), we: a.webenv, qk: a.querykey };
@@ -449,7 +453,7 @@ async function run() {
     prog.max = prog.value + Math.max(1, Math.ceil(ids.length / 40)) + genes.reduce((a, g) => a + (world[g] && !failed[g] ? Math.ceil(world[g].n / BATCH) : 0), 0);
     let rows = [];
     for (let i = 0; i < ids.length; i += 40) {
-      $("status").textContent = "Reading the UK records (" + Math.min(i + 40, ids.length) + " of " + ids.length + ")";
+      $("status").textContent = "Reading the UK records: " + Math.round(i / ids.length * 100) + "%";
       const xml = await eutils("efetch.fcgi", { db: "clinvar", rettype: "vcv", is_variationid: "", id: ids.slice(i, i + 40).join(","), retmode: "xml" }, true);
       rows = rows.concat(parseVcv(xml)); prog.value++;
     }
@@ -457,11 +461,12 @@ async function run() {
     pending = new Set(genes.filter(g => world[g] && !failed[g]));
     show = () => render(sel, { recsOf, recScv, recTitle, pending, wfail }, hits, rows, failed);
     show();
+    const wTotal = [...pending].reduce((a, g) => a + world[g].n, 0) || 1; let wDone = 0;
     for (const g of genes) {
       if (!pending.has(g)) continue;
       const got = []; let start = 0, batch = BATCH;
       while (start < world[g].n) {
-        $("status").textContent = "UK figures are ready. Now counting worldwide submissions for " + g + " (records " + fmt(start + 1) + " to " + fmt(Math.min(start + batch, world[g].n)) + " of " + fmt(world[g].n) + ")";
+        $("status").textContent = "UK figures are ready. Counting worldwide submissions: " + Math.min(99, Math.round((wDone + start) / wTotal * 100)) + "%";
         let r;
         try { r = await eutils("esummary.fcgi", { db: "clinvar", query_key: world[g].qk, WebEnv: world[g].we, retstart: String(start), retmax: String(batch), retmode: "json" }); }
         catch (e) { if (stopFlag) throw e; wfail[g] = e.message; break; }
@@ -469,6 +474,7 @@ async function run() {
         for (const uid of r.result.uids || []) { const d = r.result[uid] || {}; got.push(uid); recScv[uid] = ((d.supporting_submissions || {}).scv || []).length; recTitle[uid] = d.title || ""; }
         start += batch; prog.value++;
       }
+      wDone += world[g].n;
       if (!wfail[g]) recsOf[g] = got;
       pending.delete(g); show();
     }
@@ -565,7 +571,6 @@ function render(sel, world, hits, rows, failed) {
     db.append(el("tr", {}, el("td", { "data-label": "Condition", text: d.condition }), el("td", { class: "t", "data-label": "Gene", text: d.genes }), el("td", { class: "t", "data-label": "Submitted by", text: d.submitter }),
       el("td", { class: "t", "data-label": "Type", text: d.source }), el("td", { class: "t lead" }, a), el("td", { class: "t", "data-label": "Classification", text: d.classification }), el("td", { class: "t d", "data-label": "First submitted", text: d.created })));
   }
-  $("when").textContent = "searched " + new Date().toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
   $("shown").textContent = lastDetail.length ? "Each of the " + pl(lastDetail.length, "UK submission", "UK submissions") + " behind the figures above, with the variant and who submitted it." : "";
   $("results").classList.remove("hidden");
   lastCheck = { uk: ukList, world, genes: allGenes };
@@ -644,6 +649,7 @@ async function canReach() {
 }
 let qTimer;
 $("q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(renderHits, 120); });
+document.querySelectorAll("#examples .ex").forEach(b => b.addEventListener("click", () => { pickGene(b.textContent); $("run").focus(); }));
 $("mode").addEventListener("click", () => setMode(MODE === "gene" ? "condition" : "gene"));
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(qTimer); searchNow(); } });
 $("run").addEventListener("click", searchNow);
