@@ -1,4 +1,4 @@
-# UK submissions to ClinVar: live search
+# UK ClinVar record search
 
 A single web page that shows how many different variants UK laboratories have shared with ClinVar for a gene, and lets a family check whether their own variant is one of them. It also gives the figures by classification (pathogenic, uncertain, benign) and by who submitted them (NHS Genomic Laboratory Hubs and other sources), and lists every UK submission it found.
 
