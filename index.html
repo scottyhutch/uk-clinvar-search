@@ -539,7 +539,7 @@ function render(sel, world, hits, rows, failed) {
     tb.append(tr);
   };
   const rec = (condition, gene, t, w) => { const ok = w && w !== "wait", v = x => w === "wait" ? "still counting" : ok ? x() : "not counted";
-    lastSummary.push({ condition, gene, ...t, worldwide_submissions: v(() => w.subs), uk_share_pct: v(() => w.subs ? +(t.uk / w.subs * 100).toFixed(2) : ""), worldwide_variant_records: v(() => w.recs) }); };
+    lastSummary.push({ condition: condition === SINGLE ? "" : condition, gene, ...t, worldwide_submissions: v(() => w.subs), uk_share_pct: v(() => w.subs ? +(t.uk / w.subs * 100).toFixed(2) : ""), worldwide_variant_records: v(() => w.recs) }); };
   for (const [cond, genes] of Object.entries(sel)) {
     const t = tally(rowsFor(genes)), w = wfor(genes), single = genes.length === 1;
     line("c", single ? (cond === SINGLE ? genes[0] : cond + " (" + genes[0] + ")") : cond, t, w, single ? failed[genes[0]] : null);
@@ -568,20 +568,23 @@ function render(sel, world, hits, rows, failed) {
   $("rtitle").textContent = "Results for " + (named ? labels[0] + (one ? " (" + allGenes[0] + ")" : "") : one ? allGenes[0] : allGenes.length + " genes");
   // detail
   const gOf = {}; for (const [g, ids] of Object.entries(hits)) for (const i of ids) (gOf[i] = gOf[i] || new Set()).add(g);
-  const cOf = g => Object.entries(sel).filter(([, gs]) => gs.includes(g)).map(([c]) => c);
+  const cOf = g => Object.entries(sel).filter(([c, gs]) => c !== SINGLE && gs.includes(g)).map(([c]) => c);
   const seen = new Set(), ukList = []; lastDetail = [];
   for (const r of rows) { if (r.somaticOnly || seen.has(r.scv)) continue; seen.add(r.scv);
     ukList.push({ vid: r.vid, variant: r.variant || r.type, submitter: r.submitter, source: r.cat.startsWith(HUB_CAT) ? "NHS hub: " + r.hub : r.cat, classification: r.classification || "not given", created: r.created });
     const gs = [...(gOf[r.vid] || [])]; lastDetail.push({ condition: [...new Set(gs.flatMap(cOf))].join("; "), genes: gs.join("; "), submitter: r.submitter, source: r.cat.startsWith(HUB_CAT) ? "NHS hub: " + r.hub : r.cat,
       variant: r.variant || r.type, classification: r.classification || "not given", created: r.created, scv: r.scv, clinvar_record: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + r.vid + "/" }); }
   lastDetail.sort((a, b) => (a.condition + a.genes + a.submitter).localeCompare(b.condition + b.genes + b.submitter));
+  const showCond = lastDetail.some(d => d.condition);
+  if (!showCond) lastDetail.forEach(d => delete d.condition);
+  if (!lastSummary.some(r => r.condition)) lastSummary.forEach(r => delete r.condition);
   const dt = $("detail"); dt.textContent = "";
-  const dh = el("tr"); ["Condition", "Gene", "Submitted by", "Type of submitter", "Variant", "Classification", "First submitted"].forEach(h => dh.append(el("th", { class: "t", scope: "col", text: h })));
+  const dh = el("tr"); (showCond ? ["Condition"] : []).concat(["Gene", "Submitted by", "Type of submitter", "Variant", "Classification", "First submitted"]).forEach(h => dh.append(el("th", { class: "t", scope: "col", text: h })));
   dt.append(el("thead", {}, dh)); const db = el("tbody"); dt.append(db);
-  if (!lastDetail.length) db.append(el("tr", {}, el("td", { class: "t muted", colspan: "7", text: "No UK submissions found for the genes selected." })));
+  if (!lastDetail.length) db.append(el("tr", {}, el("td", { class: "t muted", colspan: showCond ? "7" : "6", text: "No UK submissions found for the genes selected." })));
   for (const d of lastDetail) {
     const a = el("a", { href: d.clinvar_record, target: "_blank", rel: "noopener", text: d.variant });
-    db.append(el("tr", {}, el("td", { "data-label": "Condition", text: d.condition }), el("td", { class: "t", "data-label": "Gene", text: d.genes }), el("td", { class: "t", "data-label": "Submitted by", text: d.submitter }),
+    db.append(el("tr", {}, ...(showCond ? [el("td", { class: "t", "data-label": "Condition", text: d.condition })] : []), el("td", { class: "t", "data-label": "Gene", text: d.genes }), el("td", { class: "t", "data-label": "Submitted by", text: d.submitter }),
       el("td", { class: "t", "data-label": "Type", text: d.source }), el("td", { class: "t lead" }, a), el("td", { class: "t", "data-label": "Classification", text: d.classification }), el("td", { class: "t d", "data-label": "First submitted", text: d.created })));
   }
   $("shown").textContent = lastDetail.length ? "Each of the " + pl(lastDetail.length, "UK submission", "UK submissions") + " behind the figures above, with the variant and who submitted it." : "";
