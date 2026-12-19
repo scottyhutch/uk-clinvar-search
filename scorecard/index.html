@@ -64,8 +64,14 @@
   .badge.top { background: var(--good-bg); color: var(--good); }
   .badge.bottom { background: var(--bad-bg); color: var(--bad); }
   .zonehead { border-top: 2px dashed var(--bad); color: var(--bad); font-size:.78rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding: 6px 0 0; margin: 0 -8px; padding-left: 8px; background: color-mix(in srgb, var(--bad) 7%, var(--panel)); }
-  .legend { display:flex; flex-wrap:wrap; gap: 6px 14px; align-items:center; margin-top: 8px; }
-  .legend .pill { margin-right: 4px; }
+  .legend { margin-top: 10px; }
+  .legend p { margin: 0 0 4px; }
+  .legend strong { color: var(--ink); font-weight: 600; }
+  .legend .ck { white-space: nowrap; margin-right: 8px; }
+  .sw { display:inline-block; width:.85em; height:.85em; border-radius:3px; vertical-align:-1px; margin-right:4px; }
+  .sw.none { background: var(--bad-bg); border: 2px solid var(--bad); }
+  .sw.low { background: var(--low-bg); border: 2px solid var(--low); }
+  .sw.good { background: var(--good-bg); border: 2px solid var(--good); }
   .body { padding: 0 0 14px calc(1.8em + 10px); }
   .chart { position: relative; margin-top: 6px; }
   .chart svg { display:block; width:100%; }
@@ -145,7 +151,10 @@
     <div class="colhead lt" aria-hidden="true"><span></span><span class="h">Hub</span><span class="r">New records per 1,000 tests</span><span class="f" id="formhead">This quarter so far, then earlier quarters</span><span class="g">Against England average</span></div>
     <div id="hubs"></div>
   </div>
-  <div class="legend muted small" aria-hidden="true"><span id="formkey">This quarter: new records so far, as NHS England hasn't published its tests yet. Earlier quarters: new records per 1,000 tests.</span><span><span class="pill none">0</span>nothing new</span><span><span class="pill low">2.5</span>under 5</span><span><span class="pill good">12</span>5 or more</span></div>
+  <div class="legend muted small">
+    <p><strong>This quarter</strong> is the number of new records so far. NHS England hasn't published this quarter's tests yet.</p>
+    <p><strong>The earlier quarters</strong> are new records for every 1,000 tests, coloured: <span class="ck"><i class="sw none"></i>none</span> <span class="ck"><i class="sw low"></i>under 5</span> <span class="ck"><i class="sw good"></i>5 or more</span></p>
+  </div>
   <p class="muted small" style="margin-top:6px">Open a hub to see its tests and new records, quarter by quarter.</p>
 
   <h2>England overall</h2>
