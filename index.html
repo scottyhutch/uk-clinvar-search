@@ -208,7 +208,7 @@
       <p>If you had genetic testing through the NHS in England, the consent form said your results may be compared with other patients' results in the UK and around the world, without naming you. ClinVar doesn't hold names, dates of birth or anything else that identifies a person. A submission records the variant and how the laboratory classified it, not who had the test.</p>
       <label for="v" class="lbl">Your variant, as written on the genetic report</label>
       <div class="vrow"><input type="search" id="v" placeholder="e.g. c.1192C>T" autocomplete="off" spellcheck="false" aria-describedby="vhelp"><button type="button" class="primary" id="vgo">Check</button></div>
-      <p class="muted small" id="vhelp">Usually starts with c. and sits next to the gene name on the report. If your report shows a code starting NM_ next to it, keep that to hand too. The p. version works too, for example p.Arg398Ter.</p>
+      <p class="muted small" id="vhelp">Usually starts with c. and sits next to the gene name on the report. If your report shows a code starting NM_ next to it, keep that to hand too. The p. version also works, for example p.Arg398Ter.</p>
       <p class="small" id="vtx"></p>
       <p class="muted small">The c. name is the most exact. It describes the change in the DNA itself. The p. name describes the likely effect on the protein, and sometimes two different variants share the same p. name.</p>
       <div id="vres" role="status" aria-live="polite"></div>
@@ -593,7 +593,8 @@ function mainTx(L) {
 }
 function showTx() {
   const box = $("vtx"); box.textContent = "";
-  if (!lastCheck || lastCheck.genes.length !== 1) return;
+  if (!lastCheck) return;
+  if (lastCheck.genes.length > 1) { box.append("ClinVar names most variants in each gene on one main NM_ code. If the NM_ code on your report is different, its c. name may be numbered differently, so the same change can look different here. Ask your genetics team if you're unsure."); return; }
   const tx = mainTx(lastCheck), g = lastCheck.genes[0]; if (!tx) return;
   box.append("ClinVar names most " + g + " variants on ", el("strong", { text: tx }), ". If the NM_ code on your report is different, its c. name may be numbered differently, so the same change can look different here. Ask your genetics team if you're unsure.");
 }
