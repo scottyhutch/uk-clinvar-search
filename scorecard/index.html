@@ -31,7 +31,7 @@
   /* league table: one row per hub; open a row for its charts */
   details.hub { border-bottom:1px solid var(--line); }
   details.hub:last-child { border-bottom:none; }
-  details.hub.total { border-top:2px solid var(--line); }
+  details.hub.total { border-top:none; }
   details.hub.zone > summary { background: color-mix(in srgb, var(--bad) 7%, var(--panel)); }
   .lt { display:grid; grid-template-columns: 1.8em minmax(12.5em, 1.3fr) minmax(2em, 1.3fr) 3.4em 22.5em 8.5em 1em; grid-template-areas: "pos name bar v form gap chev"; gap: 10px; align-items:center; }
   details.hub > summary { list-style:none; cursor:pointer; padding: 11px 8px; margin: 0 -8px; }
@@ -148,6 +148,9 @@
   <div class="legend muted small" aria-hidden="true"><span id="formkey">This quarter: new records so far, as NHS England hasn't published its tests yet. Earlier quarters: new records per 1,000 tests.</span><span><span class="pill none">0</span>nothing new</span><span><span class="pill low">2.5</span>under 5</span><span><span class="pill good">12</span>5 or more</span></div>
   <p class="muted small" style="margin-top:6px">Open a hub to see its tests and new records, quarter by quarter.</p>
 
+  <h2>England overall</h2>
+  <div class="panel"><div id="england"></div></div>
+
   <details class="more">
     <summary>See more detail</summary>
     <div class="toolbar"><a class="button" href="scorecard.csv" download>Download the figures (CSV)</a></div>
@@ -239,7 +242,7 @@
     var d = el("details", { "class": "hub" + (total ? " total" : "") + (zone ? " zone" : "") }), s = el("summary", { "class": "lt" });
     var track = el("span", { "class": "track", "aria-hidden": "true" }), fill = el("span", { "class": "fill" });
     fill.style.width = ((h.since.per_1000 || 0) / max * 100) + "%"; track.appendChild(fill);
-    var name = el("span", { "class": "n" }, nameOf(h));
+    var name = el("span", { "class": "n" }, total ? "All seven hubs" : nameOf(h));
     if (pos === 1) name.appendChild(el("span", { "class": "badge top" }, "Top sharer"));
     if (pos === n) name.appendChild(el("span", { "class": "badge bottom" }, "Bottom"));
     var form = el("span", { "class": "form" });
@@ -320,7 +323,7 @@
       if (i === n - 3) wrap.appendChild(el("div", { "class": "zonehead" }, "Relegation zone"));
       wrap.appendChild(hubRow(h, i + 1, max, markQ, avg, n));
     });
-    wrap.appendChild(hubRow(nat, 0, max, markQ, avg, n));
+    $("england").appendChild(hubRow(nat, 0, max, markQ, avg, n));
     summaryTable(hubs, nat);
     notes(data, hubs);
     var rt, lastW = window.innerWidth;
