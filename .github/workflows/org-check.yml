@@ -1,0 +1,51 @@
+name: Weekly ClinVar organisation check
+
+# Compares the ClinVar page's organisation list with ClinVar's own list of submitters and opens an
+# issue when something needs a person to look at it. It never changes the page.
+on:
+  schedule:
+    # Tuesdays at 07:23 UTC: after ClinVar's weekly release (Sunday night into Monday), and 02:23 in
+    # US Eastern time, inside NCBI's window for runs of more than 100 requests
+    - cron: "23 7 * * 2"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/org-check.yml
+      - monitor/check_orgs.py
+
+permissions:
+  contents: write   # to save this week's snapshot
+  issues: write     # to open an issue when something needs looking at
+
+concurrency:
+  group: org-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the organisation list against ClinVar
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: python3 monitor/check_orgs.py
+
+      # Saving the snapshot each week also counts as repository activity, so GitHub doesn't switch this
+      # scheduled job off after 60 quiet days
+      - name: Save this week's snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add monitor/state.json
+          if git diff --cached --quiet; then
+            echo "No change to the snapshot."
+          else
+            git commit -m "Weekly ClinVar organisation check: snapshot"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

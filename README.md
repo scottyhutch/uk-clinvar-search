@@ -51,3 +51,14 @@ The page is hosted on Cloudflare (a Worker with static assets, named `uk-clinvar
 - `build_data.py`: reads NHS England's Genomic Testing activity workbooks (Tab 5) and the scan, and writes `data.json` and `scorecard.csv`.
 - `index.html` and `worker.js`: the page, with the figures built into the Worker.
 - `.github/workflows/scorecard-refresh.yml`: reruns the scan and the build and commits the new figures. It runs by hand while the page is in review; its weekly schedule goes back in when the page goes public.
+
+## Weekly organisation check
+
+Every Tuesday morning a GitHub job (`.github/workflows/org-check.yml`, script `monitor/check_orgs.py`) compares the page's organisation list with ClinVar's own list of submitters. It never changes the page. When something needs a person to look at it, it opens a GitHub issue, which GitHub emails to the repository's watchers. It flags:
+
+- an organisation on the list that ClinVar no longer has, or that has a new name or country;
+- a name on the list that no longer finds anything in ClinVar's search (the page searches ClinVar by organisation name, because ClinVar's search has no organisation-ID field, so a rename would make that organisation's records drop out quietly);
+- a jump of 250 or more submissions in a week from a UK university, company, database or research programme on the list;
+- a new organisation that ClinVar lists under the UK, with no country, or under another country but with UK markers (as Genomics England was listed under the United States).
+
+Each finding is raised once. Organisations already checked and found not to be UK are in `monitor/ignored_ids.json`; add an ID there to stop it being flagged again. Last week's state is in `monitor/state.json`, which the job commits back each week.
