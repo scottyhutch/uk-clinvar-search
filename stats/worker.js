@@ -107,7 +107,7 @@ async function buildStats(env, range, now) {
   if (gb) { try { regions = list((await gc(env, "/stats/locations/GB", daily(15))).stats, 15); } catch (e) { regions = []; } }
 
   const out = { range: range, start: t.start, end: t.end, launch: LAUNCH, generatedAt: now, dailyFrom: dailyFrom,
-    visitors: 0, genes: [], conditions: [], checks: [], copied: 0, other: [], truncated: !!hits.more,
+    visitors: 0, why: 0, genes: [], conditions: [], checks: [], copied: 0, other: [], truncated: !!hits.more,
     series: [], refs: list(refs.stats, 10), countries: list(countries.stats, 10), regions: regions, devices: list(sizes.stats, 10) };
   const byDay = {};
   const bump = (day, key, n) => { byDay[day] = byDay[day] || { visits: 0, searches: 0, hourly: new Array(24).fill(0) }; byDay[day][key] += n; };
@@ -131,6 +131,8 @@ async function buildStats(env, range, now) {
       checks[k] = (checks[k] || 0) + h.count;
     } else if (p === "copied-message") {
       out.copied += h.count;
+    } else if (p === "arrived-why") {
+      out.why += h.count; // opened at clinvar.raredisease.tools/#why
     } else {
       out.other.push({ name: p, count: h.count });
     }
@@ -155,7 +157,7 @@ export default {
     if (!env.GOATCOUNTER_KEY) return json({ error: "setup", message: "The GoatCounter key hasn't been added in Cloudflare yet." }, 503);
 
     const range = ["today", "7d", "all"].includes(url.searchParams.get("range")) ? url.searchParams.get("range") : "all";
-    const cacheKey = new Request("https://stats-cache.invalid/v2/" + range);
+    const cacheKey = new Request("https://stats-cache.invalid/v3/" + range);
     const cache = caches.default;
     const fresh = url.searchParams.get("fresh") === "1";
     if (!fresh) { const hit = await cache.match(cacheKey); if (hit) return json(await hit.json()); }

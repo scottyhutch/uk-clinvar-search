@@ -255,7 +255,7 @@
       <li>NHS hubs are the seven NHS Genomic Laboratory Hubs.</li>
       <li>Other sources include other NHS labs, research groups, databases and companies.</li>
       <li>Results from tests on tumours alone are left out of the UK figures.</li>
-      <li>Figures come live from ClinVar. We count which genes are searched, whether a variant was found and how often the message is copied, but not who searched or which variant. Your variant never leaves your device.</li>
+      <li>Figures come live from ClinVar. We count which genes are searched, whether a variant was found, how often the message is copied and how many people open the page from a link to Why sharing your variant matters, but not who searched or which variant. Your variant never leaves your device.</li>
     </ul>
     <details class="orgs">
       <summary>The 101 UK organisations this page looks for</summary>
@@ -759,6 +759,8 @@ function showWhy() {
   requestAnimationFrame(() => $("why").scrollIntoView());
 }
 addEventListener("hashchange", showWhy); showWhy();
+// count visits that open the page at #why (a link shared by a group), once, when GoatCounter has loaded
+if (location.hash === "#why") (function countWhy(n) { if (window.goatcounter && window.goatcounter.count) track("arrived-why", "Opened from the #why link"); else if (n < 40) setTimeout(() => countWhy(n + 1), 250); })(0);
 $("tosearch").addEventListener("click", e => { e.preventDefault(); $("pickhead").scrollIntoView({ behavior: "smooth" }); $("q").focus({ preventScroll: true }); });
 </script>
 <script data-goatcounter="https://ukclinvarsearch.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>

@@ -86,6 +86,7 @@ details th, details td { text-align: left; padding: 3px 14px 3px 0; font-variant
     <div class="tile"><div class="label">Searches</div><div class="value" id="t-searches">–</div><div class="extra" id="t-searches-x">genes and conditions</div></div>
     <div class="tile"><div class="label">Variant checks</div><div class="value" id="t-checks">–</div><div class="extra" id="t-checks-x">&nbsp;</div></div>
     <div class="tile"><div class="label">Messages copied</div><div class="value" id="t-copied">–</div><div class="extra">to send to a geneticist</div></div>
+    <div class="tile"><div class="label">From #why links</div><div class="value" id="t-why">–</div><div class="extra">visits that opened at #why</div></div>
   </section>
 
   <section class="card wide" id="c-time">
@@ -218,6 +219,7 @@ details th, details td { text-align: left; padding: 3px 14px 3px 0; font-variant
     $("t-checks").textContent = nf.format(checks);
     $("t-checks-x").textContent = checks ? nf.format(inUk) + " found from a UK lab" : "\u00a0";
     $("t-copied").textContent = nf.format(d.copied);
+    $("t-why").textContent = nf.format(d.why || 0);
     var today = d.range === "today";
     $("time-title").textContent = today ? "Visitors per hour today" : "Visitors per day";
     drawChart(timeRows(d), "visitors");
