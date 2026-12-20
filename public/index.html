@@ -38,6 +38,7 @@
   .finding { font-size:1.12rem; line-height:1.5; margin: 4px 0 14px; }
   .finding strong { font-weight:700; }
   .finding .ln { display:block; margin-bottom: 4px; }
+  .finding .def { font-size:.9rem; color: var(--muted); margin: -2px 0 8px; }
   p, li, .callout, .finding { max-width: 58ch; text-wrap: pretty; }
   table { font-variant-numeric: tabular-nums; }
   ::selection { background: var(--accent); color: var(--accent-ink); }
@@ -122,7 +123,8 @@
   .chosen.hidden { display:none; }
   .check.hidden { display:none; }
   .check { margin: 6px 0 18px; }
-  .msg { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background: var(--zebra); }
+  .msg { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background: var(--zebra); white-space: pre-line; }
+  #results.whyonly > :not(#why) { display:none; }
   details.more > summary { cursor:pointer; font-weight:600; color:var(--accent); padding: 10px 0; }
   details.more[open] > summary { margin-bottom: 4px; }
   .check h3 { font-size: 1.05rem; margin: 0 0 8px; }
@@ -183,7 +185,7 @@
 </defs></svg>
 <main>
   <h1>UK ClinVar record search</h1>
-  <p class="muted">ClinVar is a free public database where labs share what they know about genetic variants. See how many variants in your gene UK labs have shared, and check whether yours is one of them.</p>
+  <p class="muted">ClinVar is a free public database where labs share what they know about genetic variants. There are two checks: first search your gene to see how many variants UK labs have shared, then check whether your own variant is one of them.</p>
   <p class="muted hidden" id="where"></p>
   <noscript><div class="callout"><strong>This page is not running.</strong> It has been opened somewhere that does not run it, such as a message or file preview. Open <a href="https://clinvar.raredisease.tools/">clinvar.raredisease.tools</a> in Chrome, Edge, Safari or Firefox instead.</div></noscript>
   <div class="callout hidden" id="cantreach" role="alert"><strong>This page could not reach ClinVar.</strong> Nothing is wrong with your search. The usual reasons are: the page is open inside a preview (WhatsApp, email, a phone's file viewer, Google Drive or a chat app) instead of a web browser; you are offline; or a work or hospital network is blocking <span style="white-space:nowrap">eutils.ncbi.nlm.nih.gov</span>. Save the file, open it in Chrome, Edge, Safari or Firefox on a computer, and try again, on a home connection if you can.</div>
@@ -208,6 +210,7 @@
     <p class="finding" id="finding"></p>
     <div class="panel check">
       <h3>Is your variant included?</h3>
+      <p>Your gene is the name, such as CACNA1C. Your variant is the exact change in that gene found in your test.</p>
       <p>If you had NHS genetic testing anywhere in the UK, the consent form or discussion usually covers your results being compared with other patients' results, without naming you. ClinVar doesn't hold names, dates of birth or anything else that identifies a person. A submission records the variant and how the laboratory classified it, not who had the test.</p>
       <label for="v" class="lbl">Your variant, as written on the genetic report</label>
       <div class="vrow"><input type="search" id="v" placeholder="e.g. c.1192C>T" autocomplete="off" spellcheck="false" aria-describedby="vhelp"><button type="button" class="primary" id="vgo">Check</button></div>
@@ -216,12 +219,17 @@
       <p class="muted small">The c. name is the most exact. It describes the change in the DNA itself. The p. name describes the likely effect on the protein, and sometimes two different variants share the same p. name.</p>
       <div id="vres" role="status" aria-live="polite"></div>
     </div>
-    <div class="panel check" id="notlisted">
+    <div class="panel check" id="why">
       <h3>Why sharing your variant matters</h3>
       <p>When labs share variants in ClinVar, doctors anywhere can see how a variant has been classified before. That can turn an uncertain result into a clear one, for you and for other families with the same variant. It also helps researchers learn which changes in a gene cause the condition. The more labs share, the clearer the picture becomes.</p>
-      <p>If your variant isn't here, ask your clinical geneticist to get it shared with ClinVar. If you don't have one, ask your genetic counsellor or the doctor who arranged your test. They can ask the lab that did your test to submit it. Families can't add variants themselves.</p>
+      <ol class="steps">
+        <li><a href="#pickhead" id="tosearch">Search your gene</a>.</li>
+        <li>Check your variant.</li>
+        <li>If it isn't there, copy the message below into an email to your genetics team.</li>
+      </ol>
+      <p>If you don't have a geneticist, ask your genetic counsellor or the doctor who arranged your test. They can ask the lab that did your test to submit it. Families can't add variants themselves.</p>
       <p>Have your genetic report to hand, so you can give them the gene and the c. name.</p>
-      <p>You could send them this:</p>
+      <p>Copy this into an email to your geneticist or genetics team.</p>
       <p class="msg" id="gmsg"></p>
       <div class="toolbar"><button type="button" id="gcopy">Copy message</button> <span class="muted" id="gdone" role="status" aria-live="polite"></span></div>
     </div>
@@ -564,13 +572,16 @@ function render(sel, world, hits, rows, failed) {
   const ok = wall && wall !== "wait";
   const wv = f => wall === "wait" ? wait() : ok ? f(wall) : "not counted";
   const ln = (...kids) => fnd.append(el("span", { class: "ln" }, ...kids));
+  const def = () => fnd.append(el("span", { class: "ln def", text: "A submission is one lab's classification of one variant, not one person." }));
   if (total.uk) {
     ln(total.uk === 1 ? "There has been " : "There have been ", el("strong", { text: pl(total.uk, "submission", "submissions") }), " to ClinVar from the UK for " + subject + ".");
+    def();
     ln(fmt(total.hub) + " from NHS hubs and " + fmt(total.src) + " from other UK sources.");
     ln("There " + (ukVars === 1 ? "is 1 variant" : "are " + fmt(ukVars) + " different variants") + " reported in the UK, compared with ", wv(w => fmt(w.recs)), " worldwide.");
     ln("The " + (total.uk === 1 ? "1 UK submission makes" : fmt(total.uk) + " UK submissions make") + " up ", wv(w => { const s = share(total.uk, w); return s === "<0.1%" ? "less than 0.1%" : s; }), " of the ", wv(w => fmt(w.subs)), " global submissions.");
   } else {
     ln("There have been ", el("strong", { text: "no submissions" }), " to ClinVar from the UK for " + subject + " yet.");
+    def();
     ln("ClinVar holds ", wv(w => fmt(w.recs)), " different variants worldwide, from ", wv(w => fmt(w.subs)), " submissions.");
   }
   $("rtitle").textContent = "Results for " + (named ? labels[0] + (one ? " (" + allGenes[0] + ")" : "") : one ? allGenes[0] : allGenes.length + " genes");
@@ -596,7 +607,7 @@ function render(sel, world, hits, rows, failed) {
       el("td", { class: "t", "data-label": "Type", text: d.source }), el("td", { class: "t lead" }, a), el("td", { class: "t", "data-label": "Classification", text: d.classification }), el("td", { class: "t d", "data-label": "First submitted", text: d.created })));
   }
   $("shown").textContent = lastDetail.length ? "Each of the " + pl(lastDetail.length, "UK submission", "UK submissions") + " behind the figures above, with the variant and who submitted it." : "";
-  $("results").classList.remove("hidden");
+  $("results").classList.remove("hidden", "whyonly");
   lastCheck = { uk: ukList, world, genes: allGenes };
   showTx(); fillMsg();
   if (vChecked) checkVariant(true);
@@ -611,7 +622,7 @@ function mainTx(L) {
 function fillMsg() {
   const genes = lastCheck ? lastCheck.genes : [], v = $("v").value.trim();
   const gene = genes.length === 1 ? genes[0] : "[gene]";
-  $("gmsg").textContent = "Please could you ask the lab that did the test to share my variant, " + gene + " " + (v || "[c. name]") + ", with ClinVar?";
+  $("gmsg").textContent = "Dear [name of your geneticist or genetics team]\n\nPlease could you ask the lab that did the test to share my variant, " + gene + " " + (v || "[c. name]") + ", with ClinVar?\n\nThank you, [your name]";
   $("gdone").textContent = "";
 }
 async function copyMsg() {
@@ -660,7 +671,7 @@ function checkVariant(auto) {
   const link = vid => el("p", {}, el("a", { href: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + vid + "/", target: "_blank", rel: "noopener", text: "See it in ClinVar" }));
   const txIn = ((raw.match(/N[MR]_\d+/i) || [""])[0]).toUpperCase();
   const txWarn = name => { const m = txOf(name); return txIn && m[1] && m[1] !== txIn ? el("p", {}, el("strong", { text: "Check the NM_ code. " }), "Your report uses " + txIn + ", but ClinVar names this variant on " + m[0] + ". The same c. name on a different NM_ code can be a different change, so ask your genetics team to confirm it's yours.") : null; };
-  const toDo = () => { const a = el("a", { href: "#notlisted", text: "Why sharing your variant matters" }); return el("p", {}, "To get it shared from the UK, see ", a, " below."); };
+  const toDo = () => { const a = el("a", { href: "#why", text: "Why sharing your variant matters" }); return el("p", {}, "To get it shared from the UK, see ", a, " below."); };
   const pNames = q.startsWith("p.") ? [...new Set([...ukExact.map(r => r.variant), ...wExact.map(u => w.recTitle[u])])] : [];
   if (pNames.length > 1) {
     box.append(el("span", { class: "ans", text: "More than one variant has this p. name." }), el("p", { text: "Check the c. name on the report and pick yours, or type the c. name instead:" }), alts(pNames));
@@ -739,7 +750,16 @@ $("v").addEventListener("input", fillMsg);
 $("v").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); checkVariant(); } });
 $("csv1").addEventListener("click", () => download("uk_clinvar_summary.csv", lastSummary));
 $("csv2").addEventListener("click", () => download("uk_clinvar_uk_submissions.csv", lastDetail));
-renderHits(); buildOrgs(); fitHint();
+renderHits(); buildOrgs(); fitHint(); fillMsg();
+// clinvar.raredisease.tools/#why: show "Why sharing your variant matters" on its own until a search is run
+function showWhy() {
+  if (location.hash !== "#why") return;
+  const r = $("results");
+  if (r.classList.contains("hidden") && $("run").disabled === false) { r.classList.add("whyonly"); r.classList.remove("hidden"); }
+  requestAnimationFrame(() => $("why").scrollIntoView());
+}
+addEventListener("hashchange", showWhy); showWhy();
+$("tosearch").addEventListener("click", e => { e.preventDefault(); $("pickhead").scrollIntoView({ behavior: "smooth" }); $("q").focus({ preventScroll: true }); });
 </script>
 <script data-goatcounter="https://ukclinvarsearch.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
