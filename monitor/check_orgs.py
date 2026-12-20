@@ -84,16 +84,32 @@ def page_list():
 
 
 def search_count(name):
+    """How many ClinVar records the page's search name finds, or None if ClinVar gave no usable answer.
+
+    A throttled request (HTTP 429), a server error, a timeout, an answer that isn't JSON, or JSON that
+    carries an error or no count is retried, and in the end returns None: it is never read as 0.
+    """
     body = urllib.parse.urlencode({"db": "clinvar", "term": '"%s"[Submitter]' % name.replace('"', ""), "retmax": "0",
                                    "retmode": "json", "tool": TOOL, "email": EMAIL}).encode()
-    for attempt in range(4):
+    for attempt in range(5):
         try:
             req = urllib.request.Request(EUTILS, data=body, headers=UA)
             with urllib.request.urlopen(req, timeout=60) as r:
-                return int(json.load(r)["esearchresult"]["count"])
+                data = json.load(r)
+            res = data.get("esearchresult") if isinstance(data, dict) else None
+            if not isinstance(res, dict) or "error" in data or "ERROR" in res or not str(res.get("count", "")).isdigit():
+                raise ValueError("no usable count")
+            return int(res["count"])
         except Exception:
-            time.sleep(2 + attempt * 3)
-    return None    # ClinVar didn't answer; not counted as a failure of the name
+            time.sleep(3 + attempt * 4)      # 3, 7, 11, 15, 19 seconds: rides out throttling and brief outages
+    return None
+
+
+def confirmed_count(name, first):
+    """A zero or a sharp drop is asked again after a pause, so a one-off glitch isn't reported."""
+    time.sleep(15)
+    again = search_count(name)
+    return None if again is None else max(first, again)
 
 
 def load(path, default):
@@ -154,20 +170,32 @@ def main():
         if was and not o["cat"].startswith(HUB_OR_NHS) and o["cat"] != INTL_CAT and now["n"] - was["n"] >= JUMP_MIN:
             findings.append(("On the page's list", "%s jumped from %d to %d submissions in a week. Check it is still a UK lab or programme, not an international database." % (label, was["n"], now["n"])))
 
-    search_counts = {}
+    search_counts, search_findings, unanswered = {}, [], 0
     if not os.environ.get("NO_SEARCH"):
         for i, o in listed.items():
+            prev = searches_before.get(i)
             c = search_count(o["name"])
             time.sleep(0.4)          # NCBI asks for no more than 3 requests a second
-            if c is None:
-                search_counts[i] = searches_before.get(i)
+            dropped = lambda n: n == 0 and (prev is None or prev > 0) or bool(prev and prev >= 10 and n < prev * SEARCH_DROP)
+            if c is not None and dropped(c):
+                c = confirmed_count(o["name"], c)
+            if c is None:            # no usable answer: keep last week's figure, flag nothing
+                search_counts[i] = prev
+                unanswered += 1
                 continue
             search_counts[i] = c
-            prev = searches_before.get(i)
             if c == 0 and (prev is None or prev > 0):
-                findings.append(("Search names", "The page searches ClinVar for \"%s\" (%s), and that now finds nothing%s. Its records will be missing from the page until the name is updated." % (o["name"], i, "" if prev is None else " (it found %d last week)" % prev)))
+                search_findings.append((i, ("Search names", "The page searches ClinVar for \"%s\" (%s), and that now finds nothing%s. Its records will be missing from the page until the name is updated." % (o["name"], i, "" if prev is None else " (it found %d last week)" % prev))))
             elif prev and prev >= 10 and c < prev * SEARCH_DROP:
-                findings.append(("Search names", "Searching ClinVar for \"%s\" (%s) now finds %d records, down from %d last week." % (o["name"], i, c, prev)))
+                search_findings.append((i, ("Search names", "Searching ClinVar for \"%s\" (%s) now finds %d records, down from %d last week." % (o["name"], i, c, prev))))
+        # many names failing at once points to a problem at NCBI, not to renames: flag none of them,
+        # keep last week's figures, and look again next week
+        if len(search_findings) > max(5, len(listed) // 10) or unanswered > len(listed) // 4:
+            for i, _ in search_findings:
+                search_counts[i] = searches_before.get(i)
+            print("ClinVar's search looked unwell this week (%d names dropped, %d unanswered); search results not used." % (len(search_findings), unanswered))
+            search_findings = []
+        findings.extend(f for _, f in search_findings)
     else:
         search_counts = searches_before
 
