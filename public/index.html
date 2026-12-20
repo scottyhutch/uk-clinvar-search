@@ -123,6 +123,10 @@
   .chosen.hidden { display:none; }
   .check.hidden { display:none; }
   .check { margin: 6px 0 18px; }
+  fieldset.who { border:0; padding:0; margin: 4px 0 10px; display:flex; flex-wrap:wrap; align-items:center; gap: 4px 14px; }
+  fieldset.who legend { float:left; padding:0; margin-right: 2px; font-weight:600; }
+  fieldset.who label { display:inline-flex; align-items:center; gap:6px; padding: 6px 0; cursor:pointer; }
+  fieldset.who input { width:18px; height:18px; margin:0; accent-color: var(--accent); }
   .msg { border:1px solid var(--line); border-radius:8px; padding:10px 12px; background: var(--zebra); white-space: pre-line; }
   #results.whyonly > :not(#why) { display:none; }
   details.more > summary { cursor:pointer; font-weight:600; color:var(--accent); padding: 10px 0; }
@@ -230,6 +234,10 @@
       <p>If you don't have a geneticist, ask your genetic counsellor or the doctor who arranged your test. They can ask the lab that did your test to submit it. Families can't add variants themselves.</p>
       <p>Have your genetic report to hand, so you can give them the gene and the c. name.</p>
       <p>Copy this into an email to your geneticist or genetics team.</p>
+      <fieldset class="who"><legend>Who had the test?</legend>
+        <label><input type="radio" name="who" value="me" checked> Me</label>
+        <label><input type="radio" name="who" value="child"> My child</label>
+      </fieldset>
       <p class="msg" id="gmsg"></p>
       <div class="toolbar"><button type="button" id="gcopy">Copy message</button> <span class="muted" id="gdone" role="status" aria-live="polite"></span></div>
     </div>
@@ -628,7 +636,8 @@ function mainTx(L) {
 function fillMsg() {
   const genes = lastCheck ? lastCheck.genes : [], v = $("v").value.trim();
   const gene = genes.length === 1 ? genes[0] : "[gene]";
-  $("gmsg").textContent = "Dear [name of your geneticist or genetics team]\n\nPlease could you ask the lab that did my test to share my variant, " + gene + " " + (v || "[c. name]") + ", with ClinVar?\n\nI've checked, and as far as I can tell no UK lab has shared it on ClinVar yet. Sharing it means other labs and doctors can see how it has been classified. That increases knowledge of this variant and may help other families. I'm happy for it to be shared, and I understand UK lab guidelines already recommend this.\n\nThank you, [your name]";
+  const my = document.querySelector('input[name="who"]:checked').value === "child" ? "my child's" : "my";
+  $("gmsg").textContent = "Dear [name of your geneticist or genetics team]\n\nPlease could you ask the lab that did " + my + " test to share " + my + " variant, " + gene + " " + (v || "[c. name]") + ", with ClinVar?\n\nI've checked, and as far as I can tell no UK lab has shared it on ClinVar yet. Sharing it means other labs and doctors can see how it has been classified. That increases knowledge of this variant and may help other families. I'm happy for it to be shared, and I understand UK lab guidelines already recommend this.\n\nThank you, [your name]";
   $("gdone").textContent = "";
 }
 async function copyMsg() {
@@ -757,6 +766,7 @@ $("v").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefa
 $("csv1").addEventListener("click", () => download("uk_clinvar_summary.csv", lastSummary));
 $("csv2").addEventListener("click", () => download("uk_clinvar_uk_submissions.csv", lastDetail));
 renderHits(); buildOrgs(); fitHint(); fillMsg();
+document.querySelectorAll('input[name="who"]').forEach(r => r.addEventListener("change", fillMsg));
 // clinvar.raredisease.tools/#why: show "Why sharing your variant matters" on its own until a search is run
 function showWhy() {
   if (location.hash !== "#why") return;
