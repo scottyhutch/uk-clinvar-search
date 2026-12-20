@@ -89,18 +89,17 @@ async function buildStats(env, range, now) {
   const q = { start: iso(t.start), end: iso(t.end) };
   const lim = (n) => Object.assign({ limit: String(n) }, q);
   const hits = await gc(env, "/stats/hits", lim(100));
-  // Where-from, country, region and screen-size figures count the page itself only, not
-  // each search or check. GoatCounter keeps countries, regions and screen sizes as whole
+  // Where-from, country and region figures count the page itself only, not
+  // each search or check. GoatCounter keeps countries and regions as whole
   // UTC days, so those start at the first whole day in the period.
   const pageIds = (hits.hits || []).filter(h => !h.event).map(h => h.path_id).join(",");
   const dailyFrom = t.start % DAY === 0 ? t.start : Math.ceil(t.start / DAY) * DAY;
   const daily = (n) => ({ limit: String(n), start: iso(dailyFrom), end: iso(t.end), include_paths: pageIds });
   const none = { stats: [] };
   const hasDays = pageIds && dailyFrom < t.end;
-  const [refs, countries, sizes] = await Promise.all([
+  const [refs, countries] = await Promise.all([
     pageIds ? gc(env, "/stats/toprefs", Object.assign(lim(10), { include_paths: pageIds })) : none,
-    hasDays ? gc(env, "/stats/locations", daily(10)) : none,
-    hasDays ? gc(env, "/stats/sizes", daily(10)) : none
+    hasDays ? gc(env, "/stats/locations", daily(10)) : none
   ]);
   let regions = [];
   const gb = (countries.stats || []).find(s => s.id === "GB");
@@ -108,7 +107,7 @@ async function buildStats(env, range, now) {
 
   const out = { range: range, start: t.start, end: t.end, launch: LAUNCH, generatedAt: now, dailyFrom: dailyFrom,
     visitors: 0, why: 0, genes: [], conditions: [], checks: [], copied: 0, other: [], truncated: !!hits.more,
-    series: [], refs: list(refs.stats, 10), countries: list(countries.stats, 10), regions: regions, devices: list(sizes.stats, 10) };
+    series: [], refs: list(refs.stats, 10), countries: list(countries.stats, 10), regions: regions };
   const byDay = {};
   const bump = (day, key, n) => { byDay[day] = byDay[day] || { visits: 0, searches: 0, hourly: new Array(24).fill(0) }; byDay[day][key] += n; };
   const checks = {};
@@ -157,7 +156,7 @@ export default {
     if (!env.GOATCOUNTER_KEY) return json({ error: "setup", message: "The GoatCounter key hasn't been added in Cloudflare yet." }, 503);
 
     const range = ["today", "7d", "all"].includes(url.searchParams.get("range")) ? url.searchParams.get("range") : "all";
-    const cacheKey = new Request("https://stats-cache.invalid/v3/" + range);
+    const cacheKey = new Request("https://stats-cache.invalid/v4/" + range);
     const cache = caches.default;
     const fresh = url.searchParams.get("fresh") === "1";
     if (!fresh) { const hit = await cache.match(cacheKey); if (hit) return json(await hit.json()); }
