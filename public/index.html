@@ -284,8 +284,8 @@
 
   <footer class="foot">
     <p>This tool doesn't give medical advice and doesn't change your test result.</p>
-    <p>Data from ClinVar at the National Center for Biotechnology Information (NCBI), US National Library of Medicine<span id="cvdate"></span>. See <a href="https://www.ncbi.nlm.nih.gov/home/about/policies/">NCBI's disclaimer and copyright notice</a>.</p>
     <p>Built by rare disease charity leaders working together, for the families we support.</p>
+    <p id="ncbi" class="hidden">Data from ClinVar at the National Center for Biotechnology Information (NCBI), US National Library of Medicine<span id="cvdate"></span>. See <a href="https://www.ncbi.nlm.nih.gov/home/about/policies/">NCBI's disclaimer and copyright notice</a>.</p>
   </footer>
 </main>
 
@@ -630,6 +630,7 @@ function render(sel, world, hits, rows, failed) {
   }
   $("shown").textContent = lastDetail.length ? "Each of the " + pl(lastDetail.length, "UK submission", "UK submissions") + " behind the figures above, with the variant and who submitted it." : "";
   $("results").classList.remove("hidden", "whyonly");
+  showNcbi();
   lastCheck = { uk: ukList, world, genes: allGenes };
   showTx(); fillMsg();
   if (vChecked) checkVariant(true);
@@ -775,14 +776,20 @@ $("csv1").addEventListener("click", () => download("uk_clinvar_summary.csv", las
 $("csv2").addEventListener("click", () => download("uk_clinvar_uk_submissions.csv", lastDetail));
 renderHits(); buildOrgs(); fitHint(); fillMsg();
 document.querySelectorAll('input[name="who"]').forEach(r => r.addEventListener("change", fillMsg));
-// the date NCBI last updated ClinVar, for the footer; left out if NCBI can't be reached
-fetch(EUTILS + "einfo.fcgi?" + new URLSearchParams({ db: "clinvar", retmode: "json", tool: TOOL, email: EMAIL }))
+// footer credit for ClinVar, shown once a search has brought data in; the date NCBI last updated
+// ClinVar is asked for then, and left out if NCBI can't be reached
+let cvAsked = false;
+function showNcbi() {
+  $("ncbi").classList.remove("hidden");
+  if (cvAsked) return; cvAsked = true;
+  fetch(EUTILS + "einfo.fcgi?" + new URLSearchParams({ db: "clinvar", retmode: "json", tool: TOOL, email: EMAIL }))
   .then(r => r.ok ? r.json() : null).then(j => {
     const m = /^(\d{4})\/(\d{2})\/(\d{2})/.exec(j && j.einforesult && j.einforesult.dbinfo && j.einforesult.dbinfo[0] && j.einforesult.dbinfo[0].lastupdate || "");
     if (!m) return;
     const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
     $("cvdate").textContent = ", last updated " + d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   }).catch(() => {});
+}
 // clinvar.raredisease.tools/#why: show "Why sharing your variant matters" on its own until a search is run
 function showWhy() {
   if (location.hash !== "#why") return;
