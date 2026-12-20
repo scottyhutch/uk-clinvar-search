@@ -637,7 +637,7 @@ function fillMsg() {
   const genes = lastCheck ? lastCheck.genes : [], v = $("v").value.trim();
   const gene = genes.length === 1 ? genes[0] : "[gene]";
   const my = document.querySelector('input[name="who"]:checked').value === "child" ? "my child's" : "my";
-  $("gmsg").textContent = "Dear [name of your geneticist or genetics team]\n\nPlease could you ask the lab that did " + my + " test to share " + my + " variant, " + gene + " " + (v || "[c. name]") + ", with ClinVar?\n\nI've checked, and as far as I can tell no UK lab has shared it on ClinVar yet. Sharing it means other labs and doctors can see how it has been classified. That increases knowledge of this variant and may help other families. I'm happy for it to be shared. I understand UK lab guidelines (ACGS 2024) say it is \"the professional responsibility of the Clinical Genomic community to ensure data is shared responsibly\", and name ClinVar as the place to share rare disease variants.\n\nThank you, [your name]";
+  $("gmsg").textContent = "Dear [name of your geneticist or genetics team],\n\nPlease could you ask the lab that did " + my + " test to share " + my + " variant, " + gene + " " + (v || "[c. name]") + ", with ClinVar?\n\nI've checked, and as far as I can tell no UK lab has shared it on ClinVar yet. Sharing it means other labs and doctors can see how it has been classified. That increases knowledge of this variant and may help other families. I'm happy for it to be shared. I understand the current UK lab guidelines (ACGS 2026) say variant classification data must be shared in public databases, as the professional responsibility of the clinical genomics community.\n\nThank you,\n[your name]";
   $("gdone").textContent = "";
 }
 async function copyMsg() {
