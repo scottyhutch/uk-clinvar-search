@@ -628,7 +628,7 @@ function mainTx(L) {
 function fillMsg() {
   const genes = lastCheck ? lastCheck.genes : [], v = $("v").value.trim();
   const gene = genes.length === 1 ? genes[0] : "[gene]";
-  $("gmsg").textContent = "Dear [name of your geneticist or genetics team]\n\nPlease could you ask the lab that did the test to share my variant, " + gene + " " + (v || "[c. name]") + ", with ClinVar?\n\nThank you, [your name]";
+  $("gmsg").textContent = "Dear [name of your geneticist or genetics team]\n\nPlease could you ask the lab that did my test to share my variant, " + gene + " " + (v || "[c. name]") + ", with ClinVar?\n\nI've checked, and as far as I can tell no UK lab has shared it on ClinVar yet. Sharing it means other labs and doctors can see how it has been classified. That increases knowledge of this variant and may help other families. I'm happy for it to be shared, and I understand UK lab guidelines already recommend this.\n\nThank you, [your name]";
   $("gdone").textContent = "";
 }
 async function copyMsg() {
