@@ -17,7 +17,7 @@ The old address, https://scottyhutch.github.io/uk-clinvar-search/, still works: 
 ## Where the lists in the page come from
 
 - **Conditions and genes:** ClinVar's gene–condition file (`gene_condition_source_id`, 15 December 2026 release) with condition synonyms from MedGen and gene names from NCBI Gene (18 December 2026).
-- **UK organisations (101):** the 94 that ClinVar's organisation summary lists with a UK address on 18 December 2026, plus seven it lists with no country that are plainly UK by name. All 151 organisations with no country were checked by hand. A UK organisation that first submits after that date will not be counted until the list is updated.
+- **UK organisations (103):** the 94 that ClinVar's organisation summary lists with a UK address on 18 December 2026, plus seven it lists with no country that are plainly UK by name. All 151 organisations with no country were checked by hand. On 20 December 2026 two more were added that ClinVar lists under the United States but are plainly UK: Genomics England Pilot Project (508170) and the University of Manchester's Dept. of Evolution and Genomic Sciences (506958). A UK organisation that first submits after that date will not be counted until the list is updated.
 
 ## Notes
 
