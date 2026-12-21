@@ -9,14 +9,14 @@ The old address, https://scottyhutch.github.io/uk-clinvar-search/, still works: 
 ## How it works
 
 - You type your gene, pick it from the list and press Search. If you don't know the gene, a link switches to searching by condition name; picking a condition searches every gene ClinVar links to it.
-- The UK figures appear first, then the worldwide figures fill in as ClinVar's records are counted.
+- This week's figures appear within a couple of seconds, from the weekly ClinVar data that ClinVar by Country also uses (`clinvar-data.raredisease.tools`). The page then reads ClinVar live and replaces the UK figures with live ones; the worldwide figures stay weekly. If the weekly data can't be reached, the page counts worldwide live, as it used to; if ClinVar can't be reached, it shows the weekly figures and says so.
 - "Is your variant included?" takes the c. number (or p. number) from the genetic report and says whether a UK laboratory has shared it, whether it is in ClinVar only from laboratories outside the UK, or whether it is not in ClinVar at all. The check happens in your browser; the variant you type is not sent anywhere.
-- The page asks ClinVar directly from your browser, through NCBI's public E-utilities service (`eutils.ncbi.nlm.nih.gov`). No figures are stored in the page.
+- The page asks ClinVar directly from your browser, through NCBI's public E-utilities service (`eutils.ncbi.nlm.nih.gov`), and reads the weekly data from `clinvar-data.raredisease.tools`. No figures are stored in the page.
 - Usage is counted with GoatCounter (cookie-free): page views, which gene or condition was searched, how variant checks came out and how often the message to the geneticist was copied. The variant someone types is never sent anywhere.
 
 ## Where the lists in the page come from
 
-- **Conditions and genes:** ClinVar's gene–condition file (`gene_condition_source_id`, 15 December 2026 release) with condition synonyms from MedGen and gene names from NCBI Gene (18 December 2026).
+- **Conditions and genes** (`public/lists/genes.json`, loaded with the page, and `public/lists/conditions.json`, loaded only when someone searches by condition; conditions refer to genes by their place in the gene list): ClinVar's gene–condition file (`gene_condition_source_id`, 15 December 2026 release) with condition synonyms from MedGen and gene names from NCBI Gene (18 December 2026).
 - **UK organisations (103, of which 93 count as UK):** the 94 that ClinVar's organisation summary lists with a UK address on 18 December 2026, plus seven it lists with no country that are plainly UK by name. All 151 organisations with no country were checked by hand. On 20 December 2026 two more were added that ClinVar lists under the United States but are plainly UK: Genomics England Pilot Project (508170) and the University of Manchester's Dept. of Evolution and Genomic Sciences (506958). A UK organisation that first submits after that date will not be counted until the list is updated. Ten of the 103 are international databases and consortia that ClinVar files under the UK (CIMBA, InSiGHT, LDLR-LOVD, the TSC1 and TSC2 databases, three osteogenesis imperfecta databases, DECIPHER and EVA). The page still searches them, but shows their submissions on a separate line and leaves them out of the UK totals.
 
 ## Notes
@@ -27,7 +27,7 @@ The old address, https://scottyhutch.github.io/uk-clinvar-search/, still works: 
 
 ## Updating
 
-The page is the single file `public/index.html`. Cloudflare Workers Builds deploys it on every push to `main` (settings in `wrangler.jsonc`), usually within a minute. Browsers check for a new version every time the page is opened, so changes show straight away.
+The page is `public/index.html`, with its gene and condition lists in `public/lists/`. The UK organisation list stays inside the page, where the weekly organisation check reads it. Cloudflare Workers Builds deploys it on every push to `main` (settings in `wrangler.jsonc`), usually within a minute. Browsers check for a new version every time the page is opened, so changes show straight away.
 
 ## Address and hosting
 
