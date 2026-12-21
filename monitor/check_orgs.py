@@ -17,7 +17,7 @@ It never changes the page. When something needs a person to look at it, it opens
 For ClinVar by Country (clinvar.raredisease.tools/world), from organization_summary.txt alone (no searches:
 only the UK page searches ClinVar by organisation name):
   7. A consortium, LSDB, registry, database or other resource, not on the international list, that passes
-     250 submissions: it may need to move to "International databases and registries".
+     250 submissions: it may need to move to "International organisations, such as databases and registries".
   8. An organisation with no country in ClinVar, not covered by an override, that passes 100 submissions.
   9. A change in ClinVar to any organisation in clinvar-data/config/country_overrides.json or
      international_ids.json: a new name, a new country (an override may no longer be needed), or gone.
@@ -184,7 +184,7 @@ def world_checks(orgs):
             continue
         label = "%s (%s), %s, %d submissions" % (o["name"], i, o["country"] or "no country", o["n"])
         if intl_like and o["n"] >= INTL_MIN and (was is None or was < INTL_MIN):
-            findings.append(("ClinVar by Country", "%s: a %s passing %d submissions that isn't on the international list. Decide whether it counts under its country or under \"International databases and registries\" (clinvar-data/config/international_ids.json)." % (label, o["type"] or "organisation", INTL_MIN)))
+            findings.append(("ClinVar by Country", "%s: a %s passing %d submissions that isn't on the international list. Decide whether it counts under its country or under \"International organisations, such as databases and registries\" (clinvar-data/config/international_ids.json)." % (label, o["type"] or "organisation", INTL_MIN)))
         if blank and o["n"] >= BLANK_MIN and (was is None or was < BLANK_MIN):
             findings.append(("ClinVar by Country", "%s: no country in ClinVar and past %d submissions, so it counts under \"Country not given\". Add an override in clinvar-data/config/country_overrides.json if its country is clear." % (label, BLANK_MIN)))
     # 9: upstream changes to the organisations the overrides and international list depend on

@@ -374,7 +374,7 @@
       <li>A gene search also finds large deletions and duplications that include the gene.</li>
       <li>A condition search covers every gene that ClinVar links to the condition. A variant that spans several of those genes is counted once.</li>
       <li>Counted by the lab's country. Some labs test samples sent from other countries. A lab's country is the one ClinVar records for it, corrected by hand where ClinVar has it wrong or blank. Labs with no country in ClinVar are counted under "Country not given".</li>
-      <li>International databases, registries and expert groups, such as GenomeConnect, ClinGen's expert panels, ENIGMA and CFTR2, are counted on their own row, "International databases and registries", not as any one country. Where ClinVar lists one under a country, it is mentioned separately for that country.</li>
+      <li>International databases, registries and expert groups, such as GenomeConnect, ClinGen's expert panels, ENIGMA and CFTR2, have a row of their own and aren't counted under any one country. Where ClinVar lists one under a country, it is mentioned separately for that country.</li>
       <li>Results from tests on tumours alone are left out of all the figures.</li>
       <li>The figures come from ClinVar's weekly release, so a variant shared in the last week or so may not show yet. The "See it in ClinVar" links always open ClinVar's live record.</li>
       <li>We count which country and gene or condition are searched, whether a variant was found and how often the note is copied, but not who searched or which variant. Your variant never leaves your device.</li>
@@ -397,7 +397,7 @@ const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag)
 const fmt = n => Number(n).toLocaleString("en-GB");
 const pl = (n, one, many) => fmt(n) + " " + (n === 1 ? one : many);
 const times = n => n === 1 ? "once" : n === 2 ? "twice" : fmt(n) + " times";
-const NOT_GIVEN = "Country not given", INTL = "International databases and registries", OLD_INTL = "International consortia and global databases";   // OLD_INTL: the label in data built before 22 Dec 2026
+const NOT_GIVEN = "Country not given", INTL = "International organisations, such as databases and registries", OLD_INTL = "International consortia and global databases";   // OLD_INTL: the label in data built before 22 Dec 2026
 const BIG_MB = 20;   // above this (uncompressed) a condition's full download waits for a click
 const HGSVG = '<svg viewBox="0 0 16 20" aria-hidden="true"><g class="glass">' +
   '<rect class="sand top" x="3" y="4.6" width="10" height="5.4" clip-path="url(#hgTop)"/>' +
