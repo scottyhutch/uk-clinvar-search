@@ -195,6 +195,7 @@
   select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .vgene { margin: 4px 0 12px; }
   .gate { margin: 10px 0; }
+  #labs2 td.lead { overflow-wrap:anywhere; }
 </style>
 </head>
 <body>
@@ -848,9 +849,10 @@ async function copyMsg() {
 }
 
 // ---------- downloads ----------
-function download(name, rows) {
-  if (!rows.length) return;
-  const keys = Object.keys(rows[0]); const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+const DETAIL_KEYS = ["searched_for", "search_type", "genes", "country", "submitter", "clinvar_org_id", "variant", "variant_type", "classification", "conditions", "first_submitted", "scv", "clinvar_record", "clinvar_release"];
+function download(name, rows, keys) {
+  keys = rows.length ? Object.keys(rows[0]) : keys;   // no rows: still a file, with just the column names
+  if (!keys) return; const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
   const csv = "\ufeff" + [keys.join(","), ...rows.map(r => keys.map(k => q(r[k])).join(","))].join("\r\n");
   const a = el("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: name }); document.body.append(a); a.click(); a.remove();
 }
@@ -858,7 +860,7 @@ const slug = s => s.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0
 async function csvSubmissions() {
   if (!V) return;
   if (!V.full) { const b = $("csv1"), t = b.textContent; b.disabled = true; b.textContent = "Fetching..."; try { if (isMulti()) { if (!(await loadDetail(country))) return; } else { await full(V); renderDetail(country); } } finally { b.disabled = false; if (b.textContent === "Fetching...") b.textContent = t; } }
-  download("clinvar_" + slug(V.sel.label) + "_" + slug(country) + "_submissions.csv", lastDetail);
+  download("clinvar_" + slug(V.sel.label) + "_" + slug(country) + "_submissions.csv", lastDetail, DETAIL_KEYS);
 }
 function csvOrgs() {
   const rows = Object.entries(SUBM).filter(([, o]) => ckey(o) === country || (o[3] === "i" && o[2] === country))
