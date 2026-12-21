@@ -1,7 +1,9 @@
 name: Weekly ClinVar organisation check
 
 # Compares the ClinVar page's organisation list with ClinVar's own list of submitters and opens an
-# issue when something needs a person to look at it. It never changes the page.
+# issue when something needs a person to look at it. It never changes either page. Searches of ClinVar
+# by name cover only the UK page's 103 organisations; ClinVar by Country's checks read only
+# organization_summary.txt.
 on:
   schedule:
     # Tuesdays at 18:23 UTC. ClinVar's organization_summary.txt was updated at 07:28 GMT on Tuesday
@@ -15,6 +17,7 @@ on:
     paths:
       - .github/workflows/org-check.yml
       - monitor/check_orgs.py
+      - clinvar-data/config/**
 
 permissions:
   contents: write   # to save this week's snapshot
@@ -43,7 +46,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add monitor/state.json
+          git add monitor/state.json monitor/world_state.json
           if git diff --cached --quiet; then
             echo "No change to the snapshot."
           else

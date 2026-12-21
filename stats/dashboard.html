@@ -61,6 +61,7 @@ details { margin-top: 10px; font-size: .875rem; }
 details summary { cursor: pointer; color: var(--muted); }
 details table { border-collapse: collapse; margin-top: 8px; }
 details th, details td { text-align: left; padding: 3px 14px 3px 0; font-variant-numeric: tabular-nums; }
+h2.section { margin: 34px 0 4px; font-size: 1.25rem; }
 .notes { margin-top: 22px; font-size: .875rem; color: var(--muted); }
 .notes p { margin: 0 0 6px; }
 </style>
@@ -103,6 +104,21 @@ details th, details td { text-align: left; padding: 3px 14px 3px 0; font-variant
     <section class="card" id="c-refs"><h2>Where visitors came from</h2><p class="hint">The site that sent them, where the browser says.</p><div id="refs"></div></section>
     <section class="card" id="c-countries"><h2>Countries</h2><p class="hint day-hint">Worked out from the visitor's internet connection.</p><div id="countries"></div></section>
     <section class="card" id="c-regions"><h2>Parts of the UK</h2><p class="hint day-hint">England, Scotland, Wales and Northern Ireland. Phones on mobile data often can't be placed.</p><div id="regions"></div></section>
+  </div>
+
+  <h2 class="section">ClinVar by Country</h2>
+  <p class="sub">Usage of <a href="https://clinvar.raredisease.tools/world/">clinvar.raredisease.tools/world</a>, counted separately from the UK page above.</p>
+  <section class="tiles" aria-label="ClinVar by Country totals">
+    <div class="tile"><div class="label">Visitors</div><div class="value" id="w-visitors">–</div><div class="extra">people who opened /world</div></div>
+    <div class="tile"><div class="label">Searches</div><div class="value" id="w-searches">–</div><div class="extra" id="w-searches-x">&nbsp;</div></div>
+    <div class="tile"><div class="label">Variant checks</div><div class="value" id="w-checks">–</div><div class="extra">&nbsp;</div></div>
+    <div class="tile"><div class="label">Notes copied</div><div class="value" id="w-copied">–</div><div class="extra">asking about sharing</div></div>
+  </section>
+  <div class="grid">
+    <section class="card"><h2>Countries picked</h2><p class="hint">The country chosen for each search.</p><div id="w-countries"></div></section>
+    <section class="card"><h2>Variant check results</h2><p class="hint">What visitors were told, for the country they chose.</p><div id="w-checkres"></div></section>
+    <section class="card"><h2>Genes searched</h2><p class="hint">Searches by gene, any country.</p><div id="w-genes"></div></section>
+    <section class="card"><h2>Conditions searched</h2><p class="hint">Searches by condition name, any country.</p><div id="w-conds"></div></section>
   </div>
 
   <div class="notes">
@@ -235,6 +251,16 @@ details th, details td { text-align: left; padding: 3px 14px 3px 0; font-variant
     var when = new Date(d.generatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
     var st = $("status"); st.textContent = "Figures from " + when + " (UK time). ";
     var b = el("button", { type: "button" }, "Refresh"); b.addEventListener("click", function () { load(true); }); st.appendChild(b);
+    var w = d.world || { visitors: 0, searches: 0, countries: [], genes: [], conditions: [], checks: [], copied: 0 };
+    $("w-visitors").textContent = nf.format(w.visitors);
+    $("w-searches").textContent = nf.format(w.searches);
+    $("w-searches-x").textContent = w.countries.length + (w.countries.length === 1 ? " country" : " countries");
+    $("w-checks").textContent = nf.format(w.checks.reduce(function (a, r) { return a + r.count; }, 0));
+    $("w-copied").textContent = nf.format(w.copied);
+    rankTable("w-countries", w.countries, { empty: "No searches yet." });
+    rankTable("w-checkres", w.checks, { empty: "No variant checks yet.", keepZero: true });
+    rankTable("w-genes", w.genes, { empty: "No gene searches yet.", limit: 15 });
+    rankTable("w-conds", w.conditions, { empty: "No condition searches yet." });
     var m = $("msg"); m.hidden = !d.truncated; if (d.truncated) m.textContent = "More than 100 different searches in this period: the least common ones aren't counted here.";
   }
 

@@ -22,6 +22,21 @@ const CHECK_LABELS = {
   "worldwide-not-counted": "Answered before worldwide figures were ready"
 };
 
+// ClinVar by Country (clinvar.raredisease.tools/world) sends its own events under "world/":
+//   world/search/<gene|condition>/<country>/<gene or condition>
+//   world/variant-check/<gene|condition>/<country>/<outcome>
+//   world/copied-note/<gene|condition>/<country>
+// They are kept apart, so the UK page's figures mean what they always have.
+const WORLD_CHECK_LABELS = {
+  "included": "Shared from the chosen country",
+  "elsewhere-only": "Only shared from other countries",
+  "close-matches": "Not found, close matches shown",
+  "several-p-names": "Several variants share that p. name",
+  "not-found": "Not in ClinVar",
+  "in-clinvar-tumour-only": "In ClinVar only from tumour tests"
+};
+const dec = s => { try { return decodeURIComponent(s); } catch (e) { return s; } };
+
 const SECURITY = {
   "Cache-Control": "no-store",
   "X-Robots-Tag": "noindex, nofollow",
@@ -92,7 +107,8 @@ async function buildStats(env, range, now) {
   // Where-from, country and region figures count the page itself only, not
   // each search or check. GoatCounter keeps countries and regions as whole
   // UTC days, so those start at the first whole day in the period.
-  const pageIds = (hits.hits || []).filter(h => !h.event).map(h => h.path_id).join(",");
+  const isWorld = h => (h.path || "").replace(/^\//, "").startsWith("world");
+  const pageIds = (hits.hits || []).filter(h => !h.event && !isWorld(h)).map(h => h.path_id).join(",");
   const dailyFrom = t.start % DAY === 0 ? t.start : Math.ceil(t.start / DAY) * DAY;
   const daily = (n) => ({ limit: String(n), start: iso(dailyFrom), end: iso(t.end), include_paths: pageIds });
   const none = { stats: [] };
@@ -107,12 +123,26 @@ async function buildStats(env, range, now) {
 
   const out = { range: range, start: t.start, end: t.end, launch: LAUNCH, generatedAt: now, dailyFrom: dailyFrom,
     visitors: 0, why: 0, genes: [], conditions: [], checks: [], copied: 0, other: [], truncated: !!hits.more,
-    series: [], refs: list(refs.stats, 10), countries: list(countries.stats, 10), regions: regions };
+    series: [], refs: list(refs.stats, 10), countries: list(countries.stats, 10), regions: regions,
+    world: { visitors: 0, searches: 0, countries: [], genes: [], conditions: [], checks: [], copied: 0 } };
+  const W = out.world, wCountry = {}, wGene = {}, wCond = {}, wChecks = {};
+  const add = (o, k, n) => { o[k] = (o[k] || 0) + n; };
   const byDay = {};
   const bump = (day, key, n) => { byDay[day] = byDay[day] || { visits: 0, searches: 0, hourly: new Array(24).fill(0) }; byDay[day][key] += n; };
   const checks = {};
   for (const h of hits.hits || []) {
     const p = (h.path || "").replace(/^\//, "");
+    if (p.startsWith("world")) {
+      const parts = p.split("/").map(dec);   // world, kind of event, gene|condition, country, ...
+      if (!h.event) W.visitors += h.count;
+      else if (parts[1] === "search" && parts.length >= 5) {
+        W.searches += h.count; add(wCountry, parts[3], h.count);
+        add(parts[2] === "condition" ? wCond : wGene, parts.slice(4).join("/"), h.count);
+      } else if (parts[1] === "variant-check" && parts.length >= 5) add(wChecks, parts[4], h.count);
+      else if (parts[1] === "copied-note") W.copied += h.count;
+      else out.other.push({ name: p, count: h.count });
+      continue;
+    }
     if (!h.event) {
       out.visitors += h.count;
       for (const s of h.stats || []) {
@@ -140,6 +170,10 @@ async function buildStats(env, range, now) {
   out.genes.sort(byCount); out.conditions.sort(byCount); out.other.sort(byCount);
   out.checks = Object.keys(CHECK_LABELS).map(k => ({ key: k, name: CHECK_LABELS[k], count: checks[k] || 0 }));
   for (const k in checks) if (!CHECK_LABELS[k]) out.checks.push({ key: k, name: k, count: checks[k] });
+  const ranked = o => Object.keys(o).map(k => ({ name: k, count: o[k] })).sort(byCount);
+  W.countries = ranked(wCountry); W.genes = ranked(wGene); W.conditions = ranked(wCond);
+  W.checks = Object.keys(WORLD_CHECK_LABELS).map(k => ({ key: k, name: WORLD_CHECK_LABELS[k], count: wChecks[k] || 0 }));
+  for (const k in wChecks) if (!WORLD_CHECK_LABELS[k]) W.checks.push({ key: k, name: k, count: wChecks[k] });
   out.series = Object.keys(byDay).sort().map(d => ({ day: d, visits: byDay[d].visits, searches: byDay[d].searches, hourly: byDay[d].hourly }));
   return out;
 }

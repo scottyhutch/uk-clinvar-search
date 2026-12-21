@@ -25,8 +25,7 @@ json.dump({"release": rel, "folder": rel, "source_md5": m.get("source_md5", ""),
 
 rules = [
     "/*",
-    "  Access-Control-Allow-Origin: https://clinvar.raredisease.tools",
-    "  Vary: Origin",
+    "  Access-Control-Allow-Origin: *",   # public data; lets branch previews of the page read it too
     "  X-Content-Type-Options: nosniff",
     "/latest.json",
     "  Cache-Control: public, max-age=300",

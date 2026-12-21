@@ -63,6 +63,20 @@ Every Tuesday at 18:23 UTC a GitHub job (`.github/workflows/org-check.yml`, scri
 
 A search that ClinVar throttles, errors on or answers with something unusable is retried and, failing that, skipped for the week; it is never read as zero. A zero or sharp drop is asked again after a pause before it is flagged, and if many names fail at once (a problem at NCBI rather than renames) none of them is flagged. Each finding is raised once. Organisations already checked and found not to be UK are in `monitor/ignored_ids.json`; add an ID there to stop it being flagged again. Last week's state is in `monitor/state.json`, which the job commits back each week.
 
+The same job also checks ClinVar by Country's lists, from `organization_summary.txt` alone (its searches of ClinVar by name stay limited to the UK page's 103 organisations, since only the UK page searches by name). It flags:
+
+- a consortium, LSDB, registry, database or other resource that isn't on the international list and passes 250 submissions;
+- an organisation with no country in ClinVar, and no override, that passes 100 submissions (it counts under "Country not given");
+- a new name, a new country, a new institution type or a disappearance in ClinVar for any of the 24 organisations in `clinvar-data/config/country_overrides.json` or the 82 in `international_ids.json`, including when ClinVar starts to agree with an override, so it can be removed.
+
+Its state is in `monitor/world_state.json`.
+
 ## ClinVar by Country data
 
-`clinvar-data/` builds the data for ClinVar by Country (clinvar.raredisease.tools/world, still to be built) from ClinVar's weekly release: every submission for every gene, with each submitter's country, as static files on the `clinvar-data` Worker at https://clinvar-data.raredisease.tools. It runs weekly from `.github/workflows/clinvar-data.yml` and never touches the UK page. `clinvar-data/README.md` explains the build and the data format.
+## ClinVar by Country
+
+**Page:** https://clinvar.raredisease.tools/world/ (the file `public/world/index.html`, with the gene list in `public/world/genes.json`), deployed with the UK page. It shows, for any country and a gene or condition, how many submissions that country's labs have shared, which labs, how that compares with every other country, and whether a family's variant is among them. It reads the weekly data below from the browser; the variant someone types stays in the browser and never goes into the address or the usage counts. Links of the form `/world/?country=Germany&gene=BRCA1` or `&condition=...` open a search directly. Its usage events go to the same GoatCounter site under `world/`, and the usage page shows them in a section of their own.
+
+### Data
+
+`clinvar-data/` builds the data for ClinVar by Country from ClinVar's weekly release: every submission for every gene, with each submitter's country, as static files on the `clinvar-data` Worker at https://clinvar-data.raredisease.tools. It runs weekly from `.github/workflows/clinvar-data.yml` and never touches the UK page. `clinvar-data/README.md` explains the build and the data format.

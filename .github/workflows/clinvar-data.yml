@@ -28,6 +28,8 @@ concurrency:
 env:
   XML_URL: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/xml/weekly_release/ClinVarVCVRelease_00-latest_weekly.xml.gz
   ORG_URL: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/organization_summary.txt
+  GCS_URL: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/gene_condition_source_id
+  MGCONSO_URL: https://ftp.ncbi.nlm.nih.gov/pub/medgen/MGCONSO.RRF.gz
   DATA_SITE: https://clinvar-data.raredisease.tools
   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -81,8 +83,10 @@ jobs:
         id: previous
         run: |
           set -euo pipefail
-          TAG=$(gh release list --limit 50 --json tagName --jq '[.[].tagName | select(startswith("clinvar-data-"))] | sort | last // ""')
-          if [ -n "$TAG" ] && [ "$TAG" != "clinvar-data-${{ steps.download.outputs.release }}" ]; then
+          # the newest week older than this one: a forced rebuild of the same week never restores its own older archive
+          THIS="clinvar-data-${{ steps.download.outputs.release }}"
+          TAG=$(gh release list --limit 50 --json tagName --jq "[.[].tagName | select(startswith(\"clinvar-data-\") and . < \"$THIS\")] | sort | last // \"\"")
+          if [ -n "$TAG" ]; then
             gh release download "$TAG" --pattern '*.tar.zst' --dir prev_dl
             mkdir -p prev && tar --zstd -xf prev_dl/*.tar.zst -C prev
             echo "dir=prev/${TAG#clinvar-data-}" >> "$GITHUB_OUTPUT"
@@ -97,6 +101,14 @@ jobs:
         env:
           CLINVAR_MD5: ${{ steps.check.outputs.md5 }}
         run: python3 clinvar-data/stage_b.py out organization_summary.txt clinvar-data/config pub
+
+      - name: Conditions and their genes
+        if: steps.check.outputs.new == 'true'
+        run: |
+          set -euo pipefail
+          curl -sS --fail --retry 5 -o gene_condition_source_id "$GCS_URL"
+          curl -sS --fail --retry 5 -o MGCONSO.RRF.gz "$MGCONSO_URL"
+          python3 clinvar-data/make_conditions.py "pub/${{ steps.download.outputs.release }}" gene_condition_source_id MGCONSO.RRF.gz
 
       - name: Check the build
         if: steps.check.outputs.new == 'true'
@@ -119,10 +131,14 @@ jobs:
           set -euo pipefail
           REL="${{ steps.download.outputs.release }}"
           tar --zstd -cf "clinvar-data-$REL.tar.zst" -C pub "$REL"
-          gh release delete "clinvar-data-$REL" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "clinvar-data-$REL" "clinvar-data-$REL.tar.zst" --latest=false \
-            --title "ClinVar by Country data, ClinVar release $REL" \
-            --notes "Built by the weekly workflow. Used by next week's run to keep this week's files published."
+          if gh release view "clinvar-data-$REL" >/dev/null 2>&1; then
+            # a forced rebuild of the same week: replace the archive in place, so next week inherits this build
+            gh release upload "clinvar-data-$REL" "clinvar-data-$REL.tar.zst" --clobber
+          else
+            gh release create "clinvar-data-$REL" "clinvar-data-$REL.tar.zst" --latest=false \
+              --title "ClinVar by Country data, ClinVar release $REL" \
+              --notes "Built by the weekly workflow. Used by next week's run to keep this week's files published."
+          fi
           # keep the newest four weeks
           gh release list --limit 50 --json tagName --jq '[.[].tagName | select(startswith("clinvar-data-"))] | sort | reverse | .[4:] | .[]' |
             while read -r OLD; do gh release delete "$OLD" --yes --cleanup-tag; done
