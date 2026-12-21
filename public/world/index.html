@@ -376,7 +376,7 @@
       <li>Pathogenic or likely pathogenic means the evidence shows, or strongly suggests, that the variant causes the condition. Uncertain means there isn't enough evidence yet to say. Benign or likely benign means the evidence shows, or strongly suggests, that the variant does not cause the condition.</li>
       <li>A gene search also finds large deletions and duplications that include the gene.</li>
       <li>A condition search covers every gene that ClinVar links to the condition. A variant that spans several of those genes is counted once.</li>
-      <li>Countries are where the labs are, not necessarily where families live. Some countries send tests to labs abroad, so a family's result can be counted under another country. A lab's country is the one ClinVar records for it, corrected by hand where ClinVar has it wrong or blank. Labs with no country in ClinVar are counted under "Country not given".</li>
+      <li>Counted by the lab's country. Some labs test samples sent from other countries. A lab's country is the one ClinVar records for it, corrected by hand where ClinVar has it wrong or blank. Labs with no country in ClinVar are counted under "Country not given".</li>
       <li>International databases and consortia, such as ClinGen's expert panels, ENIGMA and CFTR2, are counted on their own row, not as any one country. Where ClinVar lists one under a country, it is mentioned separately for that country.</li>
       <li>Results from tests on tumours alone are left out of all the figures.</li>
       <li>The figures come from ClinVar's weekly release, so a variant shared in the last week or so may not show yet. The "See it in ClinVar" links always open ClinVar's live record.</li>
@@ -728,7 +728,7 @@ function render(c) {
   tile("", "Labs sharing", el("div", { class: "num", text: fmt(t.orgs) }), el("div", { class: "of", text: "in " + (c === NOT_GIVEN ? "no recorded country" : theC(c)) }));
   tile("", "Different variants", el("div", { class: "num", id: "vline" }, loading("")), el("div", { class: "of", id: "vworld", text: "\u00a0" }));
   tile("", "Share of worldwide", el("div", { class: "num", text: t.n ? (share(t.n, T.world) === "<0.1%" ? "<0.1%" : share(t.n, T.world)) : "0%" }), el("div", { class: "of", text: "of " + fmt(T.world) + " global " + (T.world === 1 ? "submission" : "submissions") }));
-  fnd.append(dl, el("p", { class: "foot1", text: "A submission is one lab's classification of one variant, not one person. Countries are where the labs are, not necessarily where families live." }));
+  fnd.append(dl, el("p", { class: "foot1", text: "A submission is one lab's classification of one variant, not one person. Counted by the lab's country. Some labs test samples sent from other countries." }));
   const list = (T.intlHosted[c] || []).sort((a, b) => b.n - a.n);
   if (list.length) {   // international bodies ClinVar files under this country: on their own line, as on the UK page
     const n = list.reduce((a, o) => a + o.n, 0), names = list.map(o => shortName(o.name));
