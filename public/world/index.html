@@ -189,12 +189,9 @@
   .vh { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   .loading { display:inline-flex; align-items:center; gap:6px; color: var(--muted); font-size:.9rem; }
 
-  /* header: title, one sentence, release badge */
+  /* header: title and one sentence */
   .top { display:flex; flex-wrap:wrap; align-items:baseline; gap: 6px 16px; margin-bottom: 4px; }
   .top h1 { font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.3rem); letter-spacing: -0.015em; line-height: 1.1; margin: 0; }
-  .badge { display:inline-flex; align-items:center; gap:7px; font-size:.84rem; color: var(--muted); border:1px solid var(--line); border-radius: 999px; padding: 3px 11px; background: var(--panel); }
-  .badge::before { content:""; width:7px; height:7px; border-radius:50%; background: var(--blb); }
-  .badge:empty { display:none; }
   .lede { color: var(--muted); margin: 6px 0 18px; max-width: 62ch; }
 
   /* search card: country, gene or condition, and the button on one row */
@@ -280,7 +277,7 @@
 </defs></svg>
 <main>
   <header>
-    <div class="top"><h1>ClinVar by Country</h1><span class="badge" id="fresh"></span></div>
+    <div class="top"><h1>ClinVar by Country</h1></div>
     <p class="lede">See how many genetic variants labs in any country have shared with ClinVar, the free public database, and whether yours is one of them.</p>
   </header>
   <noscript><div class="callout"><strong>This page is not running.</strong> It has been opened somewhere that does not run it, such as a message or file preview. Open <a href="https://clinvar.raredisease.tools/world/">clinvar.raredisease.tools/world</a> in Chrome, Edge, Safari or Firefox instead.</div></noscript>
@@ -734,6 +731,7 @@ function render(c) {
     const n = list.reduce((a, o) => a + o.n, 0), names = list.map(o => shortName(o.name));
     fnd.append(el("p", { class: "foot1", text: "Not counted above: " + pl(n, "submission", "submissions") + " from " + (list.length === 1 ? "an international database" : "international databases") + " listed under " + theC(c) + " (" + (names.length <= 3 ? listGenes(names, 3) : "such as " + names.slice(0, 2).join(" and ")) + ")." }));
   }
+  fnd.append(el("p", { class: "foot1", text: "Figures from ClinVar's weekly release of " + relDate() + "." }));
   if (isMulti()) renderVariantsLine(c);
   renderLabs(c); renderCountries(c);
   setupVariantGene(); setupDetail(c);
@@ -997,8 +995,6 @@ async function boot() {
     $("cantreach").classList.remove("hidden"); $("status").textContent = "The page could not load its data (" + e.message + ").";
     return;
   }
-  $("fresh").textContent = "Updated weekly, last on " + new Date(REL.release + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  $("fresh").title = "Figures from ClinVar's weekly release of " + relDate() + ". A variant shared in the last week or so may not show yet.";
   $("cvdate").textContent = ", release of " + relDate();
   try {
     const gj = await getJSON("/world/genes.json");
