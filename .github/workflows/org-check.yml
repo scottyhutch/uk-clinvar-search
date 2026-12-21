@@ -4,9 +4,11 @@ name: Weekly ClinVar organisation check
 # issue when something needs a person to look at it. It never changes the page.
 on:
   schedule:
-    # Tuesdays at 07:23 UTC: after ClinVar's weekly release (Sunday night into Monday), and 02:23 in
-    # US Eastern time, inside NCBI's window for runs of more than 100 requests
-    - cron: "23 7 * * 2"
+    # Tuesdays at 18:23 UTC. ClinVar's organization_summary.txt was updated at 07:28 GMT on Tuesday
+    # 15 December 2026, five minutes after the old 07:23 run, so that run read the week before's file.
+    # 18:23 UTC is 13:23 US Eastern, outside NCBI's preferred window for runs of more than 100
+    # requests, but the check sends about 110, paced well under NCBI's limit of 3 a second.
+    - cron: "23 18 * * 2"
   workflow_dispatch:
   push:
     branches: [main]

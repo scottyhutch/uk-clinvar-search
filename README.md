@@ -54,7 +54,7 @@ The page is hosted on Cloudflare (a Worker with static assets, named `uk-clinvar
 
 ## Weekly organisation check
 
-Every Tuesday morning a GitHub job (`.github/workflows/org-check.yml`, script `monitor/check_orgs.py`) compares the page's organisation list with ClinVar's own list of submitters. It never changes the page. When something needs a person to look at it, it opens a GitHub issue, which GitHub emails to the repository's watchers. It flags:
+Every Tuesday at 18:23 UTC a GitHub job (`.github/workflows/org-check.yml`, script `monitor/check_orgs.py`) compares the page's organisation list with ClinVar's own list of submitters. It never changes the page. When something needs a person to look at it, it opens a GitHub issue, which GitHub emails to the repository's watchers. It flags:
 
 - an organisation on the list that ClinVar no longer has, or that has a new name or country;
 - a name on the list that no longer finds anything in ClinVar's search (the page searches ClinVar by organisation name, because ClinVar's search has no organisation-ID field, so a rename would make that organisation's records drop out quietly);
@@ -62,3 +62,7 @@ Every Tuesday morning a GitHub job (`.github/workflows/org-check.yml`, script `m
 - a new organisation that ClinVar lists under the UK, with no country, or under another country but with UK markers (as Genomics England was listed under the United States).
 
 A search that ClinVar throttles, errors on or answers with something unusable is retried and, failing that, skipped for the week; it is never read as zero. A zero or sharp drop is asked again after a pause before it is flagged, and if many names fail at once (a problem at NCBI rather than renames) none of them is flagged. Each finding is raised once. Organisations already checked and found not to be UK are in `monitor/ignored_ids.json`; add an ID there to stop it being flagged again. Last week's state is in `monitor/state.json`, which the job commits back each week.
+
+## ClinVar by Country data
+
+`clinvar-data/` builds the data for ClinVar by Country (clinvar.raredisease.tools/world, still to be built) from ClinVar's weekly release: every submission for every gene, with each submitter's country, as static files on the `clinvar-data` Worker at https://clinvar-data.raredisease.tools. It runs weekly from `.github/workflows/clinvar-data.yml` and never touches the UK page. `clinvar-data/README.md` explains the build and the data format.

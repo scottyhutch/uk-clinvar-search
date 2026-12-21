@@ -1,0 +1,99 @@
+{
+ "508170": {
+  "country": "United Kingdom",
+  "why": "Genomics England, filed as London, United States"
+ },
+ "506958": {
+  "country": "United Kingdom",
+  "why": "Dept. of Evolution and Genomic Sciences, University of Manchester, filed as Oxford Road, Manchester, United States"
+ },
+ "505453": {
+  "country": "United Kingdom",
+  "why": "Leeds Vision Research Group, University of Leeds, no country"
+ },
+ "505685": {
+  "country": "United Kingdom",
+  "why": "Molecular and Medical Genetics Group, King's College London, no country"
+ },
+ "506020": {
+  "country": "United Kingdom",
+  "why": "Human Development and Health, University of Southampton, no country"
+ },
+ "500163": {
+  "country": "United Kingdom",
+  "why": "Cardiovascular Biomedical Research Unit, NHS South East Genomic Laboratory Hub, no country"
+ },
+ "505068": {
+  "country": "United Kingdom",
+  "why": "Medical Molecular Genetics, University of Birmingham, no country"
+ },
+ "505637": {
+  "country": "United Kingdom",
+  "why": "UCL Genetics Institute, UCL, no country"
+ },
+ "25969": {
+  "country": "United States",
+  "why": "ARUP Laboratories, Molecular Genetics and Genomics; ARUP Laboratories, no country in ClinVar; Phase 2 sign-off, 21 Dec 2026"
+ },
+ "505832": {
+  "country": "Germany",
+  "why": "Institute of Human Genetics, Univ. Regensburg; Univ. Regensburg, no country in ClinVar; Phase 2 sign-off, 21 Dec 2026"
+ },
+ "505698": {
+  "country": "United States",
+  "why": "Center for Pediatric Genomic Medicine; Children's Mercy Hospital and Clinics, no country in ClinVar; Phase 2 sign-off, 21 Dec 2026"
+ },
+ "319864": {
+  "country": "United States",
+  "why": "ARUP Laboratories, Cytogenetics and Genomic Microarray; ARUP Laboratories, no country in ClinVar; Phase 2 sign-off, 21 Dec 2026"
+ },
+ "505219": {
+  "country": "United States",
+  "why": "Clinical Genomics Laboratory; Washington University in St. Louis, no country in ClinVar; Phase 2 sign-off, 21 Dec 2026"
+ },
+ "505304": {
+  "country": "Belgium",
+  "why": "Center for Medical Genetics Ghent; Ghent University, Ghent University Hospital, no country in ClinVar; Phase 2 sign-off, 21 Dec 2026"
+ },
+ "505486": {
+  "country": "Belgium",
+  "why": "Centre of Medical Genetics; University of Antwerp, no country in ClinVar; Phase 2 sign-off, 21 Dec 2026"
+ },
+ "505336": {
+  "country": "Germany",
+  "why": "Center for Human Genetics and Genomic Medicine; Uniklinik Rwth Aachen, no country in ClinVar; Phase 2 sign-off, 21 Dec 2026"
+ },
+ "505765": {
+  "country": "South Korea",
+  "why": "Soonchunhyang University Bucheon Hospital; Soonchunhyang University Hospital, no country in ClinVar; Phase 2 sign-off, 21 Dec 2026"
+ },
+ "505696": {
+  "country": "United States",
+  "why": "Next Generation Diagnostics; Novartis Institutes for BioMedical Research, Inc., no country in ClinVar; Phase 2 sign-off, 21 Dec 2026"
+ },
+ "509054": {
+  "country": "United States",
+  "why": "Cohesion Phenomics, no country in ClinVar; Phase 2 sign-off, 21 Dec 2026"
+ },
+ "242449": {
+  "country": "United States",
+  "why": "Elsea Laboratory; Baylor College Of Medicine, no country in ClinVar; Phase 2 sign-off, 21 Dec 2026"
+ },
+ "505702": {
+  "country": "Estonia",
+  "why": "Department of Biotechnology; Institute of Molecular and Cell Biology, University of Tartu, no country in ClinVar; Phase 2 sign-off, 21 Dec 2026"
+ },
+ "505382": {
+  "country": "Switzerland",
+  "why": "University Children's Hospital; University of Zurich, no country in ClinVar; Phase 2 sign-off, 21 Dec 2026"
+ },
+ "505483": {
+  "country": "France",
+  "why": "Génétique et pathophysiologie de maladies neurodéveloppementales et épileptogènes; Institut de génétique et de biologie moléculaire et cellulaire (IGBMC), no country in ClinVar; Phase 2 sign-off, 21 Dec 2026"
+ },
+ "505973": {
+  "country": "China",
+  "name": "Shenzhen Key Laboratory of Neurogenomics, BGI-Shenzhen",
+  "why": "In the weekly XML but not in organization_summary.txt; Shenzhen 518083, China. Decided 21 Dec 2026"
+ }
+}

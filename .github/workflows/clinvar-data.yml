@@ -1,0 +1,134 @@
+name: ClinVar by Country data
+
+# Builds ClinVar by Country's data from ClinVar's weekly release and publishes it to the clinvar-data
+# Worker (clinvar-data.raredisease.tools). It never touches the UK page.
+#
+# ClinVar's weekly XML has been arriving on Wednesdays. The job runs on Thursday, and again on Friday
+# in case a holiday delays the release. Each run first compares ClinVar's small .md5 file with the
+# release already published, and stops within seconds if nothing new is out.
+on:
+  schedule:
+    - cron: "41 6 * * 4"   # Thursdays 06:41 UTC
+    - cron: "41 6 * * 5"   # Fridays 06:41 UTC: stops at once if Thursday already published
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild and publish even if this release is already live"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # to keep each week's data as a GitHub Release, for next week's run
+  issues: write     # to open an issue when a run fails
+
+concurrency:
+  group: clinvar-data
+  cancel-in-progress: false
+
+env:
+  XML_URL: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/xml/weekly_release/ClinVarVCVRelease_00-latest_weekly.xml.gz
+  ORG_URL: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/organization_summary.txt
+  DATA_SITE: https://clinvar-data.raredisease.tools
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is there a new release?
+        id: check
+        run: |
+          set -euo pipefail
+          REMOTE=$(curl -sS --fail --retry 5 --retry-delay 20 "$XML_URL.md5" | cut -d' ' -f1)
+          LIVE=$(curl -sS --retry 3 "$DATA_SITE/latest.json" | python3 -c "import sys, json; print(json.load(sys.stdin).get('source_md5', ''))" 2>/dev/null || true)
+          echo "md5=$REMOTE" >> "$GITHUB_OUTPUT"
+          if [ "$REMOTE" = "$LIVE" ] && [ "${{ inputs.force }}" != "true" ]; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+            echo "Release $REMOTE is already published; nothing to do."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download ClinVar's weekly release
+        if: steps.check.outputs.new == 'true'
+        id: download
+        run: |
+          set -euo pipefail
+          for i in 1 2 3 4 5 6 7 8; do
+            curl -sS --fail -C - -o release.xml.gz "$XML_URL" && break
+            echo "Download interrupted; resuming ($i)"; sleep 20
+          done
+          test "$(md5sum release.xml.gz | cut -d' ' -f1)" = "${{ steps.check.outputs.md5 }}"
+          curl -sS --fail --retry 5 -o organization_summary.txt "$ORG_URL"
+          RELEASE=$( (gzip -dc release.xml.gz || true) | head -c 4000 | grep -m1 -oE 'ReleaseDate="[0-9-]+"' | cut -d'"' -f2)
+          test -n "$RELEASE"
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+          echo "ClinVar weekly release $RELEASE"
+
+      - name: Read the release into buckets (stage A)
+        if: steps.check.outputs.new == 'true'
+        run: |
+          set -euo pipefail
+          pip install --quiet lxml
+          gzip -dc release.xml.gz | python3 clinvar-data/stage_a.py out 10
+          rm release.xml.gz   # frees 6 GB before packing
+
+      - name: Fetch last week's data
+        if: steps.check.outputs.new == 'true'
+        id: previous
+        run: |
+          set -euo pipefail
+          TAG=$(gh release list --limit 50 --json tagName --jq '[.[].tagName | select(startswith("clinvar-data-"))] | sort | last // ""')
+          if [ -n "$TAG" ] && [ "$TAG" != "clinvar-data-${{ steps.download.outputs.release }}" ]; then
+            gh release download "$TAG" --pattern '*.tar.zst' --dir prev_dl
+            mkdir -p prev && tar --zstd -xf prev_dl/*.tar.zst -C prev
+            echo "dir=prev/${TAG#clinvar-data-}" >> "$GITHUB_OUTPUT"
+            echo "Last week's data: $TAG"
+          else
+            echo "dir=-" >> "$GITHUB_OUTPUT"
+            echo "No earlier week to keep."
+          fi
+
+      - name: Build the packs (stage B)
+        if: steps.check.outputs.new == 'true'
+        env:
+          CLINVAR_MD5: ${{ steps.check.outputs.md5 }}
+        run: python3 clinvar-data/stage_b.py out organization_summary.txt clinvar-data/config pub
+
+      - name: Check the build
+        if: steps.check.outputs.new == 'true'
+        run: python3 clinvar-data/sanity.py out "pub/${{ steps.download.outputs.release }}" "${{ steps.previous.outputs.dir }}"
+
+      - name: Assemble and publish
+        if: steps.check.outputs.new == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          rm -rf out   # the buckets are no longer needed
+          python3 clinvar-data/make_site.py "pub/${{ steps.download.outputs.release }}" "${{ steps.previous.outputs.dir }}" clinvar-data/site
+          npx --yes wrangler@4 deploy --config clinvar-data/wrangler.jsonc
+
+      - name: Keep this week's data for next week
+        if: steps.check.outputs.new == 'true'
+        run: |
+          set -euo pipefail
+          REL="${{ steps.download.outputs.release }}"
+          tar --zstd -cf "clinvar-data-$REL.tar.zst" -C pub "$REL"
+          gh release delete "clinvar-data-$REL" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "clinvar-data-$REL" "clinvar-data-$REL.tar.zst" --latest=false \
+            --title "ClinVar by Country data, ClinVar release $REL" \
+            --notes "Built by the weekly workflow. Used by next week's run to keep this week's files published."
+          # keep the newest four weeks
+          gh release list --limit 50 --json tagName --jq '[.[].tagName | select(startswith("clinvar-data-"))] | sort | reverse | .[4:] | .[]' |
+            while read -r OLD; do gh release delete "$OLD" --yes --cleanup-tag; done
+
+      - name: Open an issue if the run failed
+        if: failure()
+        run: |
+          gh issue create --title "ClinVar by Country data: weekly build failed" \
+            --body "The run at ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} failed. Last week's data is still live at $DATA_SITE. Nothing on the UK page is affected."

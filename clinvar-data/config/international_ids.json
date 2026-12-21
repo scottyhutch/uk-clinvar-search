@@ -1,0 +1,484 @@
+{
+ "500020": {
+  "name": "Osteogenesis Imperfecta Variant Database (PPIB)",
+  "host": "United Kingdom",
+  "kind": "database"
+ },
+ "500021": {
+  "name": "Osteogenesis Imperfecta Variant Database (SERPINF1)",
+  "host": "United Kingdom",
+  "kind": "database"
+ },
+ "500022": {
+  "name": "Osteogenesis Imperfecta Variant Database (SP7)",
+  "host": "United Kingdom",
+  "kind": "database"
+ },
+ "500074": {
+  "name": "Tuberous sclerosis database (TSC2)",
+  "host": "United Kingdom",
+  "kind": "database"
+ },
+ "500075": {
+  "name": "Tuberous sclerosis database (TSC1)",
+  "host": "United Kingdom",
+  "kind": "database"
+ },
+ "500189": {
+  "name": "International Society for Gastrointestinal Hereditary Tumours (InSiGHT)",
+  "host": "United Kingdom",
+  "kind": "consortium"
+ },
+ "500536": {
+  "name": "LDLR-LOVD, British Heart Foundation",
+  "host": "United Kingdom",
+  "kind": "database"
+ },
+ "505954": {
+  "name": "Consortium of Investigators of Modifiers of BRCA1/2 (CIMBA), c/o University of Cambridge",
+  "host": "United Kingdom",
+  "kind": "consortium"
+ },
+ "508123": {
+  "name": "DECIPHER, Wellcome Sanger Institute",
+  "host": "United Kingdom",
+  "kind": "database"
+ },
+ "505264": {
+  "name": "EVA, EMBL-EBI",
+  "host": "United Kingdom",
+  "kind": "database"
+ },
+ "3": {
+  "name": "OMIM; Johns Hopkins University",
+  "host": "United States",
+  "kind": "resource",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "504863": {
+  "name": "Evidence-based Network for the Interpretation of Germline Mutant Alleles (ENIGMA); c/o QIMR Berghofer Medical Research Institute",
+  "host": "",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "508671": {
+  "name": "Genomenon, Inc; Genomenon, Inc",
+  "host": "United States",
+  "kind": "LSDB",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "500062": {
+  "name": "GeneReviews; GeneReviews",
+  "host": "United States",
+  "kind": "resource",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "506185": {
+  "name": "GenomeConnect; Clinical Genome Resource",
+  "host": "United States",
+  "kind": "other",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "505961": {
+  "name": "Clinical Pharmacogenetics Implementation Consortium; St. Jude Children's Research Hospital and Stanford University",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "504197": {
+  "name": "Breast Cancer Information Core (BIC)",
+  "host": "United States",
+  "kind": "LSDB",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "506264": {
+  "name": "Leiden Open Variation Database",
+  "host": "Netherlands",
+  "kind": "other",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "504196": {
+  "name": "Breast Cancer Information Core (BIC); National Institutes of Health",
+  "host": "United States",
+  "kind": "LSDB",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "507107": {
+  "name": "ClinGen Myeloid Malignancy Variant Curation Expert Panel",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "500304": {
+  "name": "Retina International",
+  "host": "Germany",
+  "kind": "LSDB",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "506440": {
+  "name": "Inherited Neuropathy Consortium",
+  "host": "United States",
+  "kind": "LSDB",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "500139": {
+  "name": "ClinVar",
+  "host": "United States",
+  "kind": "resource",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "508240": {
+  "name": "ClinGen Monogenic Diabetes Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "506146": {
+  "name": "SIB Swiss Institute of Bioinformatics",
+  "host": "Switzerland",
+  "kind": "other",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "504290": {
+  "name": "RettBASE",
+  "host": "Australia",
+  "kind": "LSDB",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "500133": {
+  "name": "UniProtKB/Swiss-Prot",
+  "host": "Switzerland",
+  "kind": "resource",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "507739": {
+  "name": "ISTH-SSC Genomics in Thrombosis and Hemostasis; KU Leuven, Center for Molecular and Vascular Biology",
+  "host": "Belgium",
+  "kind": "other",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "507249": {
+  "name": "Channelopathy-Associated Epilepsy Research Center",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "506558": {
+  "name": "ClinGen PAH Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "508951": {
+  "name": "Inherited Neuropathy Consortium Ii; University Of Miami",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "507662": {
+  "name": "ClinGen Platelet Disorders Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "507522": {
+  "name": "ClinGen Lysosomal Storage Disorder Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "509108": {
+  "name": "Solve-RD Consortium",
+  "host": "Germany",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "508055": {
+  "name": "ClinGen Familial Hypercholesterolemia Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "508065": {
+  "name": "ClinGen Rett and Angelman-like Disorders Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "510006": {
+  "name": "ClinGen X-linked Inherited Retinal Disease Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "509310": {
+  "name": "ClinGen Severe Combined Immunodeficiency Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "506814": {
+  "name": "MutSpliceDB: a database of splice sites variants effects on splicing; National Institutes of Health",
+  "host": "United States",
+  "kind": "resource",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "500295": {
+  "name": "Pharmacogenomics Knowledge Base; Stanford University",
+  "host": "United States",
+  "kind": "resource",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "509833": {
+  "name": "ClinGen Limb Girdle Muscular Dystrophy Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "508310": {
+  "name": "ClinGen Glaucoma Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "509356": {
+  "name": "ClinGen Leber Congenital Amaurosis/early Onset Retinal Dystrophy Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "500092": {
+  "name": "CFTR2",
+  "host": "United States",
+  "kind": "LSDB",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "509096": {
+  "name": "European Reference Network on Genetic Tumour Risk Syndromes (ERN-GENTURIS); i3s - Instituto de Investigação e Inovação em Saúde, University of Porto",
+  "host": "Portugal",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "506439": {
+  "name": "ClinGen RASopathy Variant Curation Expert Panel",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "500155": {
+  "name": "RYR1 database",
+  "host": "Netherlands",
+  "kind": "LSDB",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "500195": {
+  "name": "PXE International",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "507881": {
+  "name": "ClinGen Mitochondrial Disease Nuclear and Mitochondrial  Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "508816": {
+  "name": "ClinGen Cerebral Creatine Deficiency Syndromes Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "508072": {
+  "name": "ClinGen Malignant Hyperthermia Susceptibility Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "510069": {
+  "name": "PDHA1 Study Group; University Children’s Hospital, Paracelsus Medical University",
+  "host": "Austria",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "506817": {
+  "name": "Clingen Gastric Cancer Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "507248": {
+  "name": "The ITHANET community portal; The Cyprus Institute of Neurology and Genetics ",
+  "host": "Cyprus",
+  "kind": "LSDB",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "508473": {
+  "name": "ClinGen ACADVL Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "508776": {
+  "name": "PROSPAX: an integrated multimodal progression  chart in spastic ataxias; Center for Neurology; Hertie-Institute for Clinical Brain Research",
+  "host": "Germany",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "506694": {
+  "name": "Clingen PTEN Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "506744": {
+  "name": "ClinGen Hearing Loss Variant Curation Expert Panel",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "509268": {
+  "name": "ClinGen ENIGMA BRCA1 and BRCA2 Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "506161": {
+  "name": "ClinGen Cardiomyopathy Variant Curation Expert Panel",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "508493": {
+  "name": "ClinGen Hereditary Breast, Ovarian and Pancreatic Cancer Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "508628": {
+  "name": "ClinGen DICER1 and miRNA-Processing Gene Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "507142": {
+  "name": "ClinGen TP53 Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "509383": {
+  "name": "ClinGen Coagulation Factor Deficiency Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "510325": {
+  "name": "ClinGen ABCA4 Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "509715": {
+  "name": "ClinGen Congenital Myopathies Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "510302": {
+  "name": "ClinGen Primary Immune Regulatory Disorders Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "509729": {
+  "name": "ClinGen von Willebrand Disease Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "508966": {
+  "name": "ClinGen InSiGHT Hereditary Colorectal Cancer/Polyposis Variant Curation Expert Panel",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "508638": {
+  "name": "ClinGen FBN1 Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "510541": {
+  "name": "Clingen Urea Cycle Disorders Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "509282": {
+  "name": "Clingen Thrombosis Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "509552": {
+  "name": "Clingen Pulmonary Hypertension Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "510695": {
+  "name": "Clingen Galactosemia Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "509487": {
+  "name": "ClinGen Epilepsy Sodium Channel Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "510892": {
+  "name": "ClinGen Leukodystrophy and Leukoencephalopathy Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "509488": {
+  "name": "ClinGen Hereditary Hemorrhagic Telangiectasia Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "508252": {
+  "name": "ClinGen Brain Malformations Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "509654": {
+  "name": "ClinGen VHL Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "510819": {
+  "name": "ClinGen Peroxisomal Disorders Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "510550": {
+  "name": "ClinGen Hemoglobinopathy Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ },
+ "510045": {
+  "name": "ClinGen Potassium Channel Arrhythmia Variant Curation Expert Panel; ClinGen",
+  "host": "United States",
+  "kind": "consortium",
+  "decided": "Phase 2 sign-off, 21 Dec 2026"
+ }
+}
