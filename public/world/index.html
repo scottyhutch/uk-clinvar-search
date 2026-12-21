@@ -261,6 +261,10 @@
   .check .priv { font-size: .93rem; margin: 0 0 12px; }
   .check details.help { margin: 8px 0 4px; font-size: .9rem; }
   .check details.help summary { cursor: pointer; color: var(--accent); }
+  .check details.more2 { border-top: 1px solid var(--line); margin: 10px 0 0; padding-top: 8px; }
+  .check details.more2 + details.more2 { margin-top: 0; }
+  .check details.more2 ul, .check details.more2 ol { margin: 6px 0 0; padding-left: 1.3em; color: var(--muted); }
+  .check details.more2 li { margin: 3px 0; }
   .check details.help p { margin: 6px 0 0; color: var(--muted); }
   .vgene { margin: 0 0 12px; }
   select { font: inherit; padding: 8px 10px; border-radius: 8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); max-width:100%; }
@@ -574,7 +578,7 @@ function mkRec(v, subs, conds, nGenes) {
   for (const s of subs) {
     if (SOMATIC(s[8])) continue;   // tumour-only: left out, as in the summaries
     const o = sub(s[2]), c = CLS[s[6]] || { kind: "", desc: "not given", slot: 3 };
-    list.push({ scv: scvId(s[0]), org: String(s[2]), orgName: o[0], country: ckey(o), tier: o[3], cls: c.desc, slot: c.slot, added: ymd(s[3]), conds: (s[9] || []).map(i => conds[i]).filter(Boolean) });
+    list.push({ scv: scvId(s[0]), org: String(s[2]), orgName: o[0], country: ckey(o), tier: o[3], cls: c.desc, slot: c.slot, added: ymd(s[3]), evaluated: ymd(s[5]), conds: (s[9] || []).map(i => conds[i]).filter(Boolean) });
   }
   return { vid: v[0], name: v[1], type: v[2], nGenes, genes: new Set(), subs: list };
 }
@@ -907,12 +911,12 @@ async function checkVariant(auto) {
     if (here.length) {
       outcome = "included";
       box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Yes, your variant has been shared " + inC(c) + "." }), el("p", { text: r.name + " has been shared " + inC(c) + " by:" }));
-      const ul = el("ul"); here.forEach(s => ul.append(el("li", { text: s.orgName + ", " + clsPhrase(s) + ", first submitted " + s.added + "." }))); box.append(ul);
+      const ul = el("ul"); here.forEach(s => ul.append(el("li", { text: s.orgName + ", " + clsPhrase(s) + ", first submitted " + s.added + (s.evaluated ? ", last evaluated " + s.evaluated : "") + "." }))); box.append(ul);
       if (wn) box.append(wn);
       const u = uncertain(here); if (u) box.append(u);
       if (all.length > here.length) box.append(el("p", { text: pl(all.length, "submission", "submissions") + " worldwide (" + fmt(here.length) + " " + inC(c) + "; " + fmt(all.length - here.length) + " elsewhere or unmapped)." }));
       else box.append(el("p", { text: here.length === 1 ? "Its only submission is " + inC(c) + "." : "All " + fmt(here.length) + " submissions are " + inC(c) + "." }));
-      box.append(link(r.vid));
+      box.append(link(r.vid), foundHelp("your genetics clinic or genetic counsellor"));
     } else {
       outcome = all.length ? "elsewhere-only" : "in-clinvar-tumour-only";
       const where = {}; all.forEach(s => { where[s.country] = (where[s.country] || 0) + 1; });
@@ -922,7 +926,7 @@ async function checkVariant(auto) {
         el("p", { text: all.length ? r.name + " has been shared " + times(all.length) + ", " + inC(top.length === 1 ? Object.keys(where)[0] : "elsewhere") + (top.length > 1 ? ": " + top.slice(0, 5).join(", ") + (top.length > 5 ? " and others" : "") : "") + ". Classified as " + Object.entries(cls).map(([k, n]) => k + (all.length > 1 ? " (" + n + ")" : "")).join(", ") + "." : r.name + " is in ClinVar only from tests on tumours." }));
       if (wn) box.append(wn);
       const u = uncertain(all); if (u) box.append(u);
-      box.append(link(r.vid), askLink());
+      box.append(link(r.vid), askLink(), foundHelp("your genetics clinic or genetic counsellor"));
     }
   } else if (near.length) {
     outcome = "close-matches";
@@ -943,6 +947,24 @@ async function checkVariant(auto) {
 }
 
 // ---------- the "ask about sharing" note ----------
+// under a found variant: what a different classification can mean, and how to get ClinVar's email alerts
+function foundHelp(team) {
+  const d1 = el("details", { class: "help more2" }, el("summary", { text: "If your report says something different" }),
+    el("p", { text: "Classifications often differ. Each lab classifies a variant with the evidence it has at the time, and sometimes for a different condition. A difference doesn't on its own mean your result, or ClinVar's, is wrong: your lab may have known things others didn't, such as your family history, or other labs may have newer evidence." }),
+    el("ul", {},
+      el("li", {}, el("strong", { text: "Your report says uncertain, ClinVar says (likely) pathogenic or (likely) benign: " }), "the evidence may have moved on since your test."),
+      el("li", {}, el("strong", { text: "Your report says (likely) pathogenic, ClinVar says uncertain or benign: " }), "your lab may have had information that others don't.")),
+    el("p", { text: "Compare the date on your report with the \u201clast evaluated\u201d dates here or on the ClinVar record. Don't change any treatment or plans because of ClinVar alone. Instead, ask " + team + " whether your variant could be looked at again, and mention what ClinVar shows. Classifications can change as evidence grows, and labs aren't always able to contact everyone when they do, so it's worth asking." }));
+  const d2 = el("details", { class: "help more2" }, el("summary", { text: "Get an email if ClinVar's classification changes" }),
+    el("ol", {},
+      el("li", { text: "Open your variant with \u201cSee it in ClinVar\u201d above." }),
+      el("li", { text: "Log in at the top right of ClinVar. It's free, and you can use a Google account." }),
+      el("li", { text: "Confirm your email address when NCBI emails you." }),
+      el("li", {}, "Press ", el("strong", { text: "Follow" }), " on the variant's page.")),
+    el("p", {}, "ClinVar will email you in any week the variant's overall classification changes. It won't tell you when one lab updates its own record without changing the overall picture, so it's still worth asking " + team + " from time to time. ",
+      el("a", { href: "https://www.ncbi.nlm.nih.gov/clinvar/docs/alerts/", target: "_blank", rel: "noopener", text: "ClinVar's help on alerts" }), "."));
+  const f = document.createDocumentFragment(); f.append(d1, d2); return f;
+}
 // the variant as the message names it: ClinVar's full name (NM_ code, c. and p. names) when the check found exactly one
 // record, otherwise what was typed, with a gap to fill for the NM_ code or c. name it lacks
 function letterVariant(typed, gene, matched) {
