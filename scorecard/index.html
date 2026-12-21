@@ -11,7 +11,7 @@
   }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 26px 20px 60px; }
   h1 { font-size: 1.6rem; line-height:1.25; margin: 0 0 6px; }
   h2 { font-size: 1.15rem; margin: 30px 0 10px; }
   p { margin: 0 0 10px; }
@@ -24,14 +24,36 @@
   .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:4px 18px; }
   .callout { border:1px solid var(--warn); border-radius:10px; padding:12px 16px; margin: 12px 0; background: color-mix(in srgb, var(--warn) 9%, var(--panel)); }
   .callout strong { color: var(--warn); }
-  .finding { font-size:1.12rem; line-height:1.5; margin: 18px 0 14px; }
-  .finding .ln { display:block; margin-bottom: 4px; }
+  .vh { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  /* header: title, one sentence, data badge */
+  .top { display:flex; flex-wrap:wrap; align-items:baseline; gap: 6px 16px; }
+  .top h1 { font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem); letter-spacing: -0.015em; line-height: 1.1; margin: 0; }
+  .dbadge { display:inline-flex; align-items:center; gap:7px; font-size:.84rem; color: var(--muted); border:1px solid var(--line); border-radius: 999px; padding: 3px 11px; background: var(--panel); }
+  .dbadge::before { content:""; width:7px; height:7px; border-radius:50%; background: var(--good); }
+  .dbadge:empty { display:none; }
+  .lede { color: var(--muted); margin: 6px 0 18px; max-width: 64ch; }
+  /* KPI strip: one band */
+  .kpis { display:grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; background: var(--panel); border:1px solid var(--line); border-radius: 12px; margin: 0; }
+  .kpi { padding: 14px 18px 16px; border-left: 1px solid var(--line); min-width: 0; }
+  .kpi:first-child { border-left: none; }
+  .kpi dt { font-size:.86rem; color: var(--muted); margin: 0 0 4px; line-height: 1.3; }
+  .kpi dd { margin: 0; }
+  .kpi .num { font-size: 1.9rem; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .kpi.main .num { font-size: 2.6rem; }
+  .kpi .name { font-size: 1.35rem; font-weight: 700; line-height: 1.15; }
+  .kpi .of { font-size: .86rem; color: var(--muted); margin-top: 4px; }
+  .cmp { display:grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 10px; align-items:center; margin-top: 10px; font-size: .84rem; color: var(--muted); }
+  .cmp .bar { height: 8px; border-radius: 0 4px 4px 0; background: var(--tests); min-width: 2px; }
+  .cmp .bar.now { background: var(--accent); }
+  .cmp b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .foot1 { font-size:.86rem; color: var(--muted); margin: 10px 0 0; max-width: none; }
+  @media (max-width: 52rem) { .kpis { grid-template-columns: 1fr 1fr; } .kpi.main { grid-column: 1 / -1; } .kpi:nth-child(2), .kpi:nth-child(4) { border-left: none; } .kpi:nth-child(4) { grid-column: 1 / -1; } .kpi + .kpi { border-top: 1px solid var(--line); } .kpi:nth-child(3) { border-left: 1px solid var(--line); } }
   .hidden { display:none; }
 
   /* league table: one row per hub; open a row for its charts */
   details.hub { border-bottom:1px solid var(--line); }
   details.hub:last-child { border-bottom:none; }
-  details.hub.total { border-top:none; }
+  details.hub.total { border-top: 2px solid var(--line); }
   details.hub.red > summary { background: color-mix(in srgb, var(--bad) 8%, var(--panel)); }
   details.hub.green > summary { background: color-mix(in srgb, var(--good) 9%, var(--panel)); }
   .lt { display:grid; grid-template-columns: 1.8em minmax(12.5em, 1.3fr) minmax(2em, 1.3fr) 3.4em 26em 8.5em 1em; grid-template-areas: "pos name bar v form gap chev"; gap: 10px; align-items:center; }
@@ -63,11 +85,11 @@
   .pill.none { background: var(--bad-bg); color: var(--bad); }
   .pill.low { background: var(--low-bg); color: var(--low); }
   .pill.good { background: var(--good-bg); color: var(--good); }
-  .badge { display:inline-block; margin-left:6px; font-size:.7rem; font-weight:700; letter-spacing:.02em; text-transform:uppercase; border-radius:999px; padding: 1px 7px; vertical-align: 1px; }
+  .badge { display:inline-block; margin-left:6px; font-size:.76rem; font-weight:700; border-radius:999px; padding: 1px 8px; vertical-align: 1px; }
   .badge.top { background: var(--good-bg); color: var(--good); }
   .badge.bottom { background: var(--bad-bg); color: var(--bad); }
-  .legend { margin-top: 10px; }
-  .legend p { margin: 0 0 4px; }
+  .legend { margin-top: 10px; display:flex; flex-wrap:wrap; gap: 4px 18px; }
+  .legend p { margin: 0; max-width: none; }
   .legend strong { color: var(--ink); font-weight: 600; }
   .legend .ck { white-space: nowrap; margin-right: 8px; }
   .sw { display:inline-block; width:.85em; height:.85em; border-radius:3px; vertical-align:-1px; margin-right:4px; }
@@ -142,26 +164,24 @@
 </head>
 <body>
 <main>
-  <h1>NHS hub ClinVar league table</h1>
-  <p class="muted">ClinVar is a free public database where labs share what they know about genetic variants. NHS labs in England have had to share their variants there since February 2024. See how much each NHS Genomic Laboratory Hub shares for the testing it does.</p>
+  <div class="top"><h1>NHS hub ClinVar league table</h1><span class="dbadge" id="fresh"></span></div>
+  <p class="lede">How much each NHS Genomic Laboratory Hub in England shares with ClinVar, the free public variant database, for the testing it does.</p>
   <noscript><div class="callout"><strong>This page is not running.</strong> Open it in Chrome, Edge, Safari or Firefox instead.</div></noscript>
   <div class="callout hidden" id="msg" role="alert"><strong>The figures didn't load.</strong> Refresh the page to try again.</div>
 
-  <p class="finding" id="finding"></p>
+  <div id="finding"></div>
 
   <h2>League table</h2>
   <div class="panel">
     <div class="colhead lt" aria-hidden="true"><span></span><span class="h">Hub</span><span class="r">New records per 1,000 tests</span><span class="f" id="formhead">Submitted so far this quarter, then per 1,000 tests</span><span class="g">Against England average</span></div>
     <div id="hubs"></div>
+    <div id="england"></div>
   </div>
   <div class="legend muted small">
-    <p><strong>So far this quarter</strong> is how many new records have been submitted, not a rate per 1,000 tests. NHS England hasn't published this quarter's tests yet.</p>
-    <p><strong>The earlier quarters</strong> are new records for every 1,000 tests, coloured: <span class="ck"><i class="sw none"></i>none</span> <span class="ck"><i class="sw low"></i>under 5</span> <span class="ck"><i class="sw good"></i>5 or more</span></p>
+    <p><strong>So far this quarter:</strong> records submitted; NHS England hasn't published the tests yet.</p>
+    <p><strong>Earlier quarters,</strong> per 1,000 tests: <span class="ck"><i class="sw none"></i>none</span> <span class="ck"><i class="sw low"></i>under 5</span> <span class="ck"><i class="sw good"></i>5 or more</span></p>
+    <p>Open a hub for its quarter-by-quarter charts.</p>
   </div>
-  <p class="muted small" style="margin-top:6px">Open a hub to see its tests and new records, quarter by quarter.</p>
-
-  <h2>England overall</h2>
-  <div class="panel"><div id="england"></div></div>
 
   <details class="more">
     <summary>See more detail</summary>
@@ -207,9 +227,24 @@
   function b(text) { return el("strong", null, text); }
 
   function finding(data, hubs, nat) {
-    var f = $("finding"), top = hubs[0], low = hubs[hubs.length - 1];
-    f.appendChild(add(el("span", { "class": "ln" }), ["Since " + fmtMonth(nat.since.from) + ", ", b(top.hub), " has added ", b(nf.format(top.since.new_records)), " new records to ClinVar from " + nf.format(top.since.tests) + " tests. ", b(low.hub), " has added ", b(nf.format(low.since.new_records)), " from " + nf.format(low.since.tests) + "."]));
-    f.appendChild(add(el("span", { "class": "ln" }), ["Across England it's ", b(rateOf(nat.since)), " new records for every 1,000 rare disease tests, up from ", b(rateOf(nat.year_before)), " before sharing became a requirement."]));
+    var f = $("finding"), top = hubs[0], low = hubs[hubs.length - 1], since = fmtMonth(nat.since.from);
+    // the full sentences, for screen readers; the strip shows the same figures
+    f.appendChild(el("p", { "class": "vh" }, "Since " + since + ", " + top.hub + " has added " + nf.format(top.since.new_records) + " new records to ClinVar from " + nf.format(top.since.tests) + " tests. " + low.hub + " has added " + nf.format(low.since.new_records) + " from " + nf.format(low.since.tests) + ". Across England it's " + rateOf(nat.since) + " new records for every 1,000 rare disease tests, up from " + rateOf(nat.year_before) + " before sharing became a requirement."));
+    var dl = el("dl", { "class": "kpis", "aria-hidden": "true" });
+    function tile(cls, label, kids) { var k = el("div", { "class": "kpi" + (cls ? " " + cls : "") }), dd = el("dd"); k.appendChild(el("dt", null, label)); add(dd, kids); k.appendChild(dd); dl.appendChild(k); return k; }
+    var cmp = el("div", { "class": "cmp" }), mx = Math.max(nat.since.per_1000 || 0, nat.year_before.per_1000 || 0) || 1;
+    [["Year before", nat.year_before, ""], ["Since " + since, nat.since, " now"]].forEach(function (r) {
+      var bar = el("span", { "class": "bar" + r[2] }); bar.style.width = ((r[1].per_1000 || 0) / mx * 100) + "%";
+      add(cmp, [el("span", null, r[0]), bar, el("b", null, rateOf(r[1]))]);
+    });
+    tile("main", "England: new ClinVar records per 1,000 tests", [el("div", { "class": "num" }, rateOf(nat.since)), cmp]);
+    tile("", "Highest rate", [el("div", { "class": "name" }, top.hub), el("div", { "class": "of" }, rateOf(top.since) + " per 1,000 tests, " + nf.format(top.since.new_records) + " new records")]);
+    tile("", "Lowest rate", [el("div", { "class": "name" }, low.hub), el("div", { "class": "of" }, rateOf(low.since) + " per 1,000 tests, " + nf.format(low.since.new_records) + " new " + (low.since.new_records === 1 ? "record" : "records"))]);
+    tile("", "New records, all hubs", [el("div", { "class": "num" }, nf.format(nat.since.new_records)), el("div", { "class": "of" }, "from " + nf.format(nat.since.tests) + " tests")]);
+    f.appendChild(dl);
+    f.appendChild(el("p", { "class": "foot1" }, "Since " + since + ". NHS labs in England have had to share their variants in ClinVar since February 2024."));
+    var short = function (iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }); };
+    $("fresh").textContent = "NHS tests to " + new Date(data.nhs.last_month + "T12:00:00Z").toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }) + ", ClinVar to " + short(data.clinvar.release);
   }
 
   function barChart(box, rows, key, title, colour, markIdx, tip) {
