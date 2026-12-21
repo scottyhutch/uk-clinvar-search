@@ -374,7 +374,7 @@ if (location.protocol === "file:") {
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fmt = n => Number(n).toLocaleString("en-GB");
-let stopFlag = false, inflight = null, lastSummary = [], lastDetail = [], vChecked = false, lastCheck = null, vAwaiting = false, lastOutcome = "";
+let stopFlag = false, inflight = null, lastSummary = [], lastDetail = [], vChecked = false, lastCheck = null, vAwaiting = false, lastOutcome = "", lastMatch = "";
 const pl = (n, one, many) => fmt(n) + " " + (n === 1 ? one : many);
 const times = n => n === 1 ? "once" : n === 2 ? "twice" : fmt(n) + " times";
 const CALC = "calculating...", REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -627,7 +627,7 @@ async function run() {
   stopFlag = false; $("run").disabled = true; $("stop").classList.remove("hidden"); $("results").classList.add("hidden");
   const prog = $("prog"); prog.classList.remove("hidden"); prog.max = genes.length * 2 + 1; prog.value = 0;
   const world = {}, hits = {}, failed = {}, recsOf = {}, recScv = {}, recTitle = {}, recCls = {}, wfail = {};
-  $("vres").textContent = ""; $("v").value = ""; vChecked = false; lastCheck = null; vAwaiting = false; lastOutcome = "";
+  $("vres").textContent = ""; $("v").value = ""; vChecked = false; lastCheck = null; vAwaiting = false; lastOutcome = ""; lastMatch = "";
   let pending = new Set(), show = null, preview = false, live = false;
   $("cantreach").classList.add("hidden");
   // this week's figures, fetched alongside the live search; shown as soon as they arrive, then replaced by the live UK figures
@@ -829,11 +829,20 @@ function mainTx(L) {
   (names.length ? names : L.uk.map(r => r.variant)).forEach(n => { const m = txOf(n); if (m[0]) c[m[0]] = (c[m[0]] || 0) + 1; });
   return (Object.entries(c).sort((a, b) => b[1] - a[1])[0] || [""])[0];
 }
+// the variant as the message names it: ClinVar's full name (NM_ code, c. and p. names) when the check found exactly one
+// record, otherwise what was typed, with a gap to fill for the NM_ code or c. name it lacks
+function letterVariant(typed, gene, matched) {
+  if (matched) return matched;
+  if (!typed) return (gene ? gene + " " : "") + "[NM_ code and c. name from the report]";
+  const lead = gene && !typed.toLowerCase().includes(gene.toLowerCase()) ? gene + " " : "";
+  const miss = [!/N[MR]_\d+/i.test(typed) && "NM_ code", !/(^|[\s:(])c\./i.test(typed) && "c. name"].filter(Boolean);
+  return lead + typed + (miss.length ? " (" + miss.join(" and ") + ": [from the report])" : "");
+}
 function fillMsg() {
   const genes = lastCheck ? lastCheck.genes : [], v = $("v").value.trim();
   const gene = genes.length === 1 ? genes[0] : "[gene]";
   const child = document.querySelector('input[name="who"]:checked').value === "child";
-  const whose = child ? "my child's" : "my", variant = gene + " " + (v || "[c. name]");
+  const whose = child ? "my child's" : "my", variant = letterVariant(v, gene, lastMatch);
   // a variant a UK lab has already shared needs no message
   const done = lastOutcome === "included";
   $("msgwrap").classList.toggle("hidden", done); $("msgdone").classList.toggle("hidden", !done);
@@ -926,6 +935,8 @@ function checkVariant(auto) {
   }
   if (pend && near.length) box.append(el("p", { text: "Close matches among the UK submissions so far:" }), alts());
   // what the copied message says depends on this answer
+  const one = list => new Set(list).size === 1 && !txWarn(list[0]) ? list[0] : "";
+  lastMatch = pNames.length > 1 ? "" : ukExact.length ? one(ukExact.map(r => r.variant)) : wExact.length ? one(wExact.map(u => w.recTitle[u])) : "";
   lastOutcome = pNames.length > 1 ? "several-p-names" : ukExact.length ? "included" : wExact.length ? "outside-uk-only" : near.length && !pend ? "close-matches" : pend ? "" : "not-found";
   fillMsg();
   // count each check once, with its final answer: a check made while worldwide figures are still counting waits for them
@@ -973,7 +984,7 @@ $("run").addEventListener("click", searchNow);
 $("stop").addEventListener("click", () => { stopFlag = true; if (inflight) inflight.abort(); });
 $("vgo").addEventListener("click", checkVariant);
 $("gcopy").addEventListener("click", copyMsg);
-$("v").addEventListener("input", () => { lastOutcome = ""; fillMsg(); });
+$("v").addEventListener("input", () => { lastOutcome = ""; lastMatch = ""; fillMsg(); });
 $("v").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); checkVariant(); } });
 $("csv1").addEventListener("click", () => download("uk_clinvar_summary.csv", lastSummary));
 $("csv2").addEventListener("click", () => download("uk_clinvar_uk_submissions.csv", lastDetail));
