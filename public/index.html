@@ -189,8 +189,6 @@
   .vh { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   .top { display:flex; flex-wrap:wrap; align-items:baseline; gap: 6px 16px; margin-bottom: 4px; }
   .top h1 { font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.3rem); letter-spacing: -0.015em; line-height: 1.1; margin: 0; }
-  .badge { display:inline-flex; align-items:center; gap:7px; font-size:.84rem; color: var(--muted); border:1px solid var(--line); border-radius: 999px; padding: 3px 11px; background: var(--panel); }
-  .badge::before { content:""; width:7px; height:7px; border-radius:50%; background: var(--blb); }
   .lede { color: var(--muted); margin: 6px 0 18px; max-width: 62ch; }
   .search { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding: 16px 18px 14px; }
   .srow { display:grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px 14px; align-items:start; }
@@ -245,7 +243,7 @@
 </defs></svg>
 <main>
   <header>
-    <div class="top"><h1>UK ClinVar record search</h1><span class="badge">Searches ClinVar live</span></div>
+    <div class="top"><h1>UK ClinVar record search</h1></div>
     <p class="lede">See how many genetic variants UK labs have shared with ClinVar, the free public database, and whether yours is one of them.</p>
   </header>
   <p class="muted hidden" id="where"></p>
