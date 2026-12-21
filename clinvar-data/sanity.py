@@ -1,0 +1,54 @@
+"""Checks a new build before it is published. Exits non-zero, so nothing is deployed, if any fails.
+
+Usage: python3 sanity.py STAGE_A_DIR PUB_DIR/<release> [PREVIOUS_DIR/<release>|-]
+"""
+import json, os, sys
+
+src, pub, previous = sys.argv[1], sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else "-")
+problems = []
+a = json.load(open(f"{src}/stage_a_stats.json"))
+m = json.load(open(f"{pub}/manifest.json"))
+stats = a["stats"]
+
+if stats.get("xml_error"):
+    problems.append("the XML ended early: the download may be cut off")
+if m["submissions"] + m["tumour_only"] != stats["submissions"]:
+    problems.append(f"submissions don't reconcile: {m['submissions']} + {m['tumour_only']} tumour-only != {stats['submissions']} read")
+if stats["records"] < 4_000_000:
+    problems.append(f"only {stats['records']:,} records read (expected over 4.7 million)")
+
+sizes = [os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(pub) for f in fs]
+if len(sizes) > 9000:
+    problems.append(f"{len(sizes)} files: two weeks would pass Cloudflare's 20,000-file limit")
+if max(sizes) > 25 * 1024 * 1024:
+    problems.append(f"a file is {max(sizes) / 1e6:.1f} MB, over Cloudflare's 25 MiB limit")
+
+
+def bucket(g):
+    h = 0
+    for ch in g:
+        h = (h * 31 + ord(ch)) % 1000003
+    return h % 64
+
+
+for gene, least in (("CHAMP1", 400), ("TSC1", 5000), ("BRCA1", 14000)):
+    idx = json.load(open(f"{pub}/index/{bucket(gene):02d}.json"))
+    if gene not in idx:
+        problems.append(f"{gene} missing from the gene index")
+        continue
+    doc = json.load(open(f"{pub}/genes/pack-{idx[gene][0]:04d}.json"))["genes"][gene]
+    n = len(doc["vars"]) + len(doc["cnv"]) if "part" not in doc else None
+    if n is not None and n < least:
+        problems.append(f"{gene} has {n} records (expected at least {least})")
+
+if previous != "-" and os.path.exists(f"{previous}/manifest.json"):
+    p = json.load(open(f"{previous}/manifest.json"))
+    if m["submissions"] < 0.98 * p["submissions"]:
+        problems.append(f"submissions fell from {p['submissions']:,} to {m['submissions']:,} since {p['release']}")
+
+print(json.dumps({"release": m["release"], "records": stats["records"], "submissions": m["submissions"],
+                  "tumour_only": m["tumour_only"], "files": len(sizes), "largest_MB": round(max(sizes) / 1e6, 2)}))
+if problems:
+    print("PROBLEMS:\n- " + "\n- ".join(problems))
+    sys.exit(1)
+print("all checks passed")

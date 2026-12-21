@@ -1,0 +1,13 @@
+{
+	// The clinvar-data Worker: static files only, deployed by .github/workflows/clinvar-data.yml.
+	// Its custom domain (clinvar-data.raredisease.tools) is set in the Cloudflare dashboard, not here,
+	// so the deploy key only needs to edit this one Worker.
+	"name": "clinvar-data",
+	"compatibility_date": "2026-12-19",
+	"assets": {
+		"directory": "./site"
+	},
+	// No workers.dev address or per-version preview URLs: the data is only served at the custom domain
+	"workers_dev": false,
+	"preview_urls": false
+}
