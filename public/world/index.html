@@ -236,9 +236,15 @@
   .legend span { display:inline-flex; align-items:center; gap:5px; white-space: nowrap; }
   .legend span::before { content:""; width:9px; height:9px; border-radius:2px; background: var(--c); }
   .legend b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
-  td .split { margin-top: 5px; }
-  td .counts { font-size: .82rem; color: var(--muted); }
+  td .split { margin-top: 6px; }
+  /* the exact counts sit in each bar's tooltip and the row's label; "Show numbers" puts them under the bar */
+  td .counts { display: none; font-size: .82rem; color: var(--muted); margin-top: 4px; }
+  table.shownums td .counts { display: block; }
   @media (min-width: 40.01rem) { td .counts { white-space: nowrap; } }
+  .tkey { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap: 4px 16px; margin: 0 0 8px; }
+  .tkey .legend { margin-top: 0; }
+  .tkey .nums { font-size: .86rem; }
+  .tkey:empty { display:none; }
 
   /* two columns on wide screens: variant check beside the labs */
   .cols { display:grid; grid-template-columns: minmax(0, 1fr); gap: 0 28px; margin-top: 22px; }
@@ -337,6 +343,7 @@
       <div class="col">
         <h2 id="labshead">Which labs shared</h2>
         <p class="note" id="labsnote"></p>
+        <div class="tkey" id="labskey"></div>
         <div class="scroll" role="region" aria-label="Labs" tabindex="0"><table id="labs2" class="cards"></table></div>
       </div>
     </div>
@@ -344,6 +351,7 @@
     <div class="wide">
       <h2>All countries</h2>
       <p class="note" id="cnote"></p>
+      <div class="tkey" id="ckey"></div>
       <div class="scroll" role="region" aria-label="All countries" tabindex="0"><table id="countries" class="cards"></table></div>
     </div>
 
@@ -637,6 +645,23 @@ function legend(t) {
   for (const [k, , name, , col] of GRP) if (k !== "other" || t.other) { const s = el("span", { style: "--c:" + col }); s.append(el("b", { text: fmt(t[k]) }), " " + name.replace(" or likely pathogenic", " or likely").replace(" or likely benign", " or likely")); d.append(s); }
   return d;
 }
+const fullCounts = t => GRP.filter(([k]) => k !== "other" || t.other).map(([k, , name]) => fmt(t[k]) + " " + name.toLowerCase()).join(", ");
+function tableKey(tableId, rows) {
+  const box = el("div", { class: "tkey" }), lg = el("div", { class: "legend", "aria-hidden": "true" });
+  const anyOther = rows.some(r => r.other);
+  for (const [k, , name, , col] of GRP) if (k !== "other" || anyOther) lg.append(el("span", { style: "--c:" + col, text: name.replace(" or likely pathogenic", " or likely").replace(" or likely benign", " or likely") }));
+  const b = el("button", { type: "button", class: "link nums", "aria-pressed": "false", "aria-controls": tableId, text: "Show numbers" });
+  b.addEventListener("click", () => { const on = $(tableId).classList.toggle("shownums"); b.setAttribute("aria-pressed", on ? "true" : "false"); b.textContent = on ? "Hide numbers" : "Show numbers"; });
+  box.append(lg, b);
+  return box;
+}
+function classCell(label, t) {
+  const bar = splitBar(t); bar.title = fullCounts(t);
+  return el("td", { class: "cl", "data-label": label }, bar, el("span", { class: "counts", text: countsText(t) }));
+}
+// "not provided" and "no classification provided" read as "not classified", as in the "Other or not classified" label
+const notClassified = s => /^(not provided|no classification provided)$/i.test(s.cls);
+const clsPhrase = s => notClassified(s) ? "not classified" : "classified as " + s.cls.toLowerCase();
 const share = (a, b) => !b ? "" : !a ? "0%" : (a / b * 100 < 0.1 ? "<0.1%" : (a / b * 100).toFixed(1) + "%");
 const theC = c => (/^(United|Czech|Democratic|Palestinian|Netherlands|Philippines|Bahamas|Gambia)/.test(c) ? "the " : "") + c;
 const inC = c => c === NOT_GIVEN ? "from labs with no country in ClinVar" : "from " + theC(c);
@@ -727,28 +752,31 @@ function renderLabs(c) {
   const list = Object.values(T.byOrg).filter(o => o.country === c).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
   const t = (T.byCountry[c] || { n: 0 }).n;
   $("labsnote").textContent = list.length ? "Each lab " + inC(c) + " and its share of the " + pl(t, "submission", "submissions") + " there." : "No lab " + inC(c) + " has shared variants for " + what() + " in ClinVar yet.";
-  const tbl = $("labs2"); tbl.textContent = "";
+  const tbl = $("labs2"); tbl.textContent = ""; tbl.classList.remove("shownums");
+  const key = $("labskey"); key.textContent = "";
   if (!list.length) return;
+  key.append(tableKey("labs2", list));
   const cols = ["Lab (as named in ClinVar)", "Submissions", "Share", "Classifications"];
   const hr = el("tr"); cols.forEach((h, i) => hr.append(el("th", { scope: "col", class: i === 0 ? "t" : i === 3 ? "cl" : "", text: h }))); tbl.append(el("thead", {}, hr));
   const tb = el("tbody"); tbl.append(tb);
   for (const o of list) {
-    const cl = el("td", { class: "cl", "data-label": cols[3] }, el("span", { class: "counts", text: countsText(o) }), splitBar(o));
-    tb.append(el("tr", {}, el("td", { class: "lead", text: o.name }), el("td", { "data-label": cols[1], text: fmt(o.n) }), el("td", { "data-label": cols[2], text: share(o.n, t) }), cl));
+    const cl = classCell(cols[3], o);
+    tb.append(el("tr", { "aria-label": o.name + ": " + pl(o.n, "submission", "submissions") + ", " + fullCounts(o) }, el("td", { class: "lead", text: o.name }), el("td", { "data-label": cols[1], text: fmt(o.n) }), el("td", { "data-label": cols[2], text: share(o.n, t) }), cl));
   }
 }
 function renderCountries(c) {
   const rows = Object.entries(T.byCountry).map(([k, t]) => ({ country: k, ...t })).sort((a, b) => b.n - a.n || a.country.localeCompare(b.country));
   if (!T.byCountry[c] && c) rows.push({ country: c, n: 0, plp: 0, vus: 0, blb: 0, other: 0, orgs: 0 });
   $("cnote").textContent = pl(T.world, "submission", "submissions") + " worldwide for " + what() + ". International databases, and labs with no country in ClinVar, have rows of their own. Pick a country to switch to it.";
-  const tbl = $("countries"); tbl.textContent = "";
+  const tbl = $("countries"); tbl.textContent = ""; tbl.classList.remove("shownums");
+  const key = $("ckey"); key.textContent = ""; key.append(tableKey("countries", rows));
   const cols = ["Country", "Submissions", "Share of worldwide", "Labs", "Classifications"];
   const hr = el("tr"); cols.forEach((h, i) => hr.append(el("th", { scope: "col", class: i === 0 ? "t" : i === 4 ? "cl" : "", text: h }))); tbl.append(el("thead", {}, hr));
   const tb = el("tbody"); tbl.append(tb); lastCountries = [];
   for (const r of rows) {
     const name = r.country === INTL || r.country === NOT_GIVEN || !cinfo(r.country) || r.country === c ? el("span", { text: r.country }) : (() => { const b = el("button", { type: "button", class: "link", text: r.country }); b.addEventListener("click", () => { pickCountry(r.country); search(); window.scrollTo({ top: $("results").offsetTop - 10 }); }); return b; })();
-    const cl = el("td", { class: "cl", "data-label": cols[4] }, el("span", { class: "counts", text: countsText(r) }), splitBar(r));
-    tb.append(el("tr", { class: r.country === c ? "me" : "" }, el("td", { class: "lead" }, name), el("td", { "data-label": cols[1], text: fmt(r.n) }), el("td", { "data-label": cols[2], text: share(r.n, T.world) }),
+    const cl = classCell(cols[4], r);
+    tb.append(el("tr", { class: r.country === c ? "me" : "", "aria-label": r.country + ": " + pl(r.n, "submission", "submissions") + ", " + fullCounts(r) }, el("td", { class: "lead" }, name), el("td", { "data-label": cols[1], text: fmt(r.n) }), el("td", { "data-label": cols[2], text: share(r.n, T.world) }),
       el("td", { "data-label": cols[3], text: fmt(r.orgs) }), cl));
     lastCountries.push({ searched_for: V.sel.label, search_type: V.sel.kind, genes: V.sel.genes.join(" "), country: r.country, submissions: r.n, share_of_worldwide_pct: T.world ? +(r.n / T.world * 100).toFixed(2) : "",
       organisations: r.orgs, pathogenic_or_likely: r.plp, uncertain: r.vus, benign_or_likely: r.blb, other_or_not_classified: r.other, clinvar_release: REL.release });
@@ -879,16 +907,17 @@ async function checkVariant(auto) {
     if (here.length) {
       outcome = "included";
       box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Yes, your variant has been shared " + inC(c) + "." }), el("p", { text: r.name + " has been shared " + inC(c) + " by:" }));
-      const ul = el("ul"); here.forEach(s => ul.append(el("li", { text: s.orgName + ", classified as " + s.cls.toLowerCase() + ", first submitted " + s.added + "." }))); box.append(ul);
+      const ul = el("ul"); here.forEach(s => ul.append(el("li", { text: s.orgName + ", " + clsPhrase(s) + ", first submitted " + s.added + "." }))); box.append(ul);
       if (wn) box.append(wn);
       const u = uncertain(here); if (u) box.append(u);
-      if (all.length > here.length) box.append(el("p", { text: "Laboratories have shared it " + times(all.length) + " worldwide, " + theC(c) + " included." }));
+      if (all.length > here.length) box.append(el("p", { text: pl(all.length, "submission", "submissions") + " worldwide (" + fmt(here.length) + " " + inC(c) + "; " + fmt(all.length - here.length) + " elsewhere or unmapped)." }));
+      else box.append(el("p", { text: here.length === 1 ? "Its only submission is " + inC(c) + "." : "All " + fmt(here.length) + " submissions are " + inC(c) + "." }));
       box.append(link(r.vid));
     } else {
       outcome = all.length ? "elsewhere-only" : "in-clinvar-tumour-only";
       const where = {}; all.forEach(s => { where[s.country] = (where[s.country] || 0) + 1; });
       const top = Object.entries(where).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + (n > 1 ? " (" + n + ")" : ""));
-      const cls = {}; all.forEach(s => { const k = s.cls.toLowerCase(); cls[k] = (cls[k] || 0) + 1; });
+      const cls = {}; all.forEach(s => { const k = notClassified(s) ? "not classified" : s.cls.toLowerCase(); cls[k] = (cls[k] || 0) + 1; });
       box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Your variant is in ClinVar, but nobody " + inC(c) + " has shared it yet." }),
         el("p", { text: all.length ? r.name + " has been shared " + times(all.length) + ", " + inC(top.length === 1 ? Object.keys(where)[0] : "elsewhere") + (top.length > 1 ? ": " + top.slice(0, 5).join(", ") + (top.length > 5 ? " and others" : "") : "") + ". Classified as " + Object.entries(cls).map(([k, n]) => k + (all.length > 1 ? " (" + n + ")" : "")).join(", ") + "." : r.name + " is in ClinVar only from tests on tumours." }));
       if (wn) box.append(wn);
