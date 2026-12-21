@@ -659,6 +659,9 @@ function classCell(label, t) {
   const bar = splitBar(t); bar.title = fullCounts(t);
   return el("td", { class: "cl", "data-label": label }, bar, el("span", { class: "counts", text: countsText(t) }));
 }
+// "not provided" and "no classification provided" read as "not classified", as in the "Other or not classified" label
+const notClassified = s => /^(not provided|no classification provided)$/i.test(s.cls);
+const clsPhrase = s => notClassified(s) ? "not classified" : "classified as " + s.cls.toLowerCase();
 const share = (a, b) => !b ? "" : !a ? "0%" : (a / b * 100 < 0.1 ? "<0.1%" : (a / b * 100).toFixed(1) + "%");
 const theC = c => (/^(United|Czech|Democratic|Palestinian|Netherlands|Philippines|Bahamas|Gambia)/.test(c) ? "the " : "") + c;
 const inC = c => c === NOT_GIVEN ? "from labs with no country in ClinVar" : "from " + theC(c);
@@ -904,16 +907,17 @@ async function checkVariant(auto) {
     if (here.length) {
       outcome = "included";
       box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Yes, your variant has been shared " + inC(c) + "." }), el("p", { text: r.name + " has been shared " + inC(c) + " by:" }));
-      const ul = el("ul"); here.forEach(s => ul.append(el("li", { text: s.orgName + ", classified as " + s.cls.toLowerCase() + ", first submitted " + s.added + "." }))); box.append(ul);
+      const ul = el("ul"); here.forEach(s => ul.append(el("li", { text: s.orgName + ", " + clsPhrase(s) + ", first submitted " + s.added + "." }))); box.append(ul);
       if (wn) box.append(wn);
       const u = uncertain(here); if (u) box.append(u);
-      if (all.length > here.length) box.append(el("p", { text: "Laboratories have shared it " + times(all.length) + " worldwide, " + theC(c) + " included." }));
+      if (all.length > here.length) box.append(el("p", { text: pl(all.length, "submission", "submissions") + " worldwide (" + fmt(here.length) + " " + inC(c) + "; " + fmt(all.length - here.length) + " elsewhere or unmapped)." }));
+      else box.append(el("p", { text: here.length === 1 ? "Its only submission is " + inC(c) + "." : "All " + fmt(here.length) + " submissions are " + inC(c) + "." }));
       box.append(link(r.vid));
     } else {
       outcome = all.length ? "elsewhere-only" : "in-clinvar-tumour-only";
       const where = {}; all.forEach(s => { where[s.country] = (where[s.country] || 0) + 1; });
       const top = Object.entries(where).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + (n > 1 ? " (" + n + ")" : ""));
-      const cls = {}; all.forEach(s => { const k = s.cls.toLowerCase(); cls[k] = (cls[k] || 0) + 1; });
+      const cls = {}; all.forEach(s => { const k = notClassified(s) ? "not classified" : s.cls.toLowerCase(); cls[k] = (cls[k] || 0) + 1; });
       box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Your variant is in ClinVar, but nobody " + inC(c) + " has shared it yet." }),
         el("p", { text: all.length ? r.name + " has been shared " + times(all.length) + ", " + inC(top.length === 1 ? Object.keys(where)[0] : "elsewhere") + (top.length > 1 ? ": " + top.slice(0, 5).join(", ") + (top.length > 5 ? " and others" : "") : "") + ". Classified as " + Object.entries(cls).map(([k, n]) => k + (all.length > 1 ? " (" + n + ")" : "")).join(", ") + "." : r.name + " is in ClinVar only from tests on tumours." }));
       if (wn) box.append(wn);
