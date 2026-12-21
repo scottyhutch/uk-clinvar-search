@@ -79,6 +79,16 @@ table.rank td.num { width: 12%; text-align: right; font-variant-numeric: tabular
 .fill.zero { background: transparent; }
 .empty { color: var(--muted); font-size: .92rem; margin: 6px 0 0; }
 .more { color: var(--muted); font-size: .8125rem; margin-top: 8px; }
+button.all { font: inherit; font-size: .86rem; margin-top: 10px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--bar); cursor: pointer; }
+button.all:hover { background: var(--soft); }
+/* "Show all": the full list in a window over the page */
+dialog.all { width: min(680px, 94vw); max-height: 86vh; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: 0 18px 60px rgba(0, 0, 0, .25); }
+dialog.all::backdrop { background: rgba(20, 20, 18, .45); }
+dialog.all .head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px 10px; background: var(--surface); border-bottom: 1px solid var(--line); }
+dialog.all .head h2 { font-size: 1.1rem; margin: 0; }
+dialog.all .head p { margin: 2px 0 0; color: var(--muted); font-size: .85rem; }
+dialog.all .head button { font: inherit; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
+dialog.all .body { padding: 6px 18px 16px; overflow: auto; max-height: calc(86vh - 70px); }
 .chart { position: relative; }
 .chart svg { display: block; width: 100%; }
 .chart text { fill: var(--muted); font-size: 12px; font-family: inherit; }
@@ -152,6 +162,11 @@ details th, details td { text-align: left; padding: 3px 14px 3px 0; font-variant
     </div>
   </section>
 
+  <dialog class="all" id="all" aria-labelledby="all-title">
+    <div class="head"><div><h2 id="all-title"></h2><p id="all-sub"></p></div><button type="button" id="all-close">Close</button></div>
+    <div class="body" id="all-body"></div>
+  </dialog>
+
   <div class="notes">
     <p>Figures come from GoatCounter, which records no names and no variants. It counts visitors: one person searching the same gene three times in a visit counts once.</p>
     <p>Browsers that have switched counting off, and some ad blockers, aren't counted, so the real numbers may be a little higher.</p>
@@ -188,7 +203,18 @@ details th, details td { text-align: left; padding: 3px 14px 3px 0; font-variant
       tb.appendChild(tr);
     });
     t.appendChild(tb); box.appendChild(t);
-    if (shown.length > limit) box.appendChild(el("p", { "class": "more" }, (shown.length - limit) + " more not shown."));
+    if (shown.length > limit) {
+      // the rest open in a window, with the card's own heading
+      var btn = el("button", { type: "button", "class": "all" }, "Show all " + nf.format(shown.length));
+      btn.addEventListener("click", function () {
+        var card = box.closest(".card"), h = card && card.querySelector("h2");
+        $("all-title").textContent = h ? h.textContent : "All";
+        $("all-sub").textContent = nf.format(shown.length) + " in all, most first.";
+        rankTable("all-body", rows, Object.assign({}, opts, { limit: Infinity }));
+        var d = $("all"); if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+      });
+      box.appendChild(btn);
+    }
   }
 
   function dayLabel(iso) {
@@ -323,6 +349,9 @@ details th, details td { text-align: left; padding: 3px 14px 3px 0; font-variant
       })
       .catch(function () { var m = $("msg"); m.hidden = false; m.textContent = "Couldn't load the figures. Check your connection and try again."; $("status").textContent = ""; });
   }
+
+  $("all-close").addEventListener("click", function () { $("all").close(); });
+  $("all").addEventListener("click", function (e) { if (e.target === $("all")) $("all").close(); });   // a click on the backdrop closes it
 
   Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function (b) {
     b.addEventListener("click", function () {
