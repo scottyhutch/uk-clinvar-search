@@ -224,8 +224,9 @@
   .kpi.main .split { margin-top: 12px; height: 12px; }
 
   @media (max-width: 52rem) { .kpis { grid-template-columns: 1fr 1fr; } .kpi.main { grid-column: 1 / -1; } .kpi:nth-child(2), .kpi:nth-child(4) { border-left: none; } .kpi:nth-child(4) { grid-column: 1 / -1; } .kpi + .kpi { border-top: 1px solid var(--line); } }
-  .foot1 { font-size: .86rem; color: var(--muted); margin: 8px 0 0; max-width: none; }
-  .foot1 + .foot1 { margin-top: 2px; }
+  .foot1 { font-size: .86rem; color: var(--muted); margin: 12px 0 0; max-width: none; }
+  .foot1 + .foot1 { margin-top: 6px; }
+  @media (max-width: 46rem) { .foot1 { margin-top: 14px; } .foot1 + .foot1 { margin-top: 8px; } .cols { margin-top: 26px; } }
 
   /* classification split bar and legend */
   .split { display:flex; height: 8px; border-radius: 4px; overflow:hidden; background: var(--soft); min-width: 60px; }
@@ -700,7 +701,7 @@ function render(c) {
   if (t.n) main.querySelector("dd").append(splitBar(t), legend(t));
   tile("", "Labs sharing", el("div", { class: "num", text: fmt(t.orgs) }), el("div", { class: "of", text: "in " + (c === NOT_GIVEN ? "no recorded country" : theC(c)) }));
   tile("", "Different variants", el("div", { class: "num", id: "vline" }, loading("")), el("div", { class: "of", id: "vworld", text: "\u00a0" }));
-  tile("", "Share of worldwide", el("div", { class: "num", text: t.n ? (share(t.n, T.world) === "<0.1%" ? "<0.1%" : share(t.n, T.world)) : "0%" }), el("div", { class: "of", text: "of " + pl(T.world, "submission", "submissions") }));
+  tile("", "Share of worldwide", el("div", { class: "num", text: t.n ? (share(t.n, T.world) === "<0.1%" ? "<0.1%" : share(t.n, T.world)) : "0%" }), el("div", { class: "of", text: "of " + fmt(T.world) + " global " + (T.world === 1 ? "submission" : "submissions") }));
   fnd.append(dl, el("p", { class: "foot1", text: "A submission is one lab's classification of one variant, not one person." }));
   const list = (T.intlHosted[c] || []).sort((a, b) => b.n - a.n);
   if (list.length) {   // international bodies ClinVar files under this country: on their own line, as on the UK page
@@ -720,7 +721,7 @@ function renderVariantsLine(c) {
   if (isMulti()) { fromC = V.vc[c] || 0; worldN = V.r; }
   else { fromC = new Set(V.full.filter(r => r.subs.some(s => s.country === c)).map(r => r.vid)).size; worldN = V.full.length; }
   v.textContent = fmt(fromC);
-  $("vworld").textContent = "of " + fmt(worldN) + " in ClinVar worldwide";
+  $("vworld").textContent = "of " + fmt(worldN) + " global " + (worldN === 1 ? "variant" : "variants");
 }
 function renderLabs(c) {
   const list = Object.values(T.byOrg).filter(o => o.country === c).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
