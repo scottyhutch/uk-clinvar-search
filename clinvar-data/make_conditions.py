@@ -23,7 +23,7 @@ from collections import defaultdict
 
 pub, gcs_path, mgconso_path = sys.argv[1:4]
 t0 = time.time()
-INTL, NOT_GIVEN = "International consortia and global databases", "Country not given"
+INTL, NOT_GIVEN = "International organisations, such as databases and registries", "Country not given"
 GROUP = {"pathogenic": 0, "likely pathogenic": 0, "pathogenic/likely pathogenic": 0,
          "pathogenic, low penetrance": 0, "likely pathogenic, low penetrance": 0,
          "uncertain significance": 1, "benign": 2, "likely benign": 2, "benign/likely benign": 2}   # as stage_b.py

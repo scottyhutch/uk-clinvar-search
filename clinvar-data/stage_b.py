@@ -226,7 +226,7 @@ json.dump({k: [v["name"], v["type"], v["country"], v["tier"][0], v["filed"], org
           open(f"{out}/submitters.json", "w"), separators=(",", ":"), ensure_ascii=False)
 cc = defaultdict(lambda: [0, 0])
 for k, v in subm.items():
-    key = "International consortia and global databases" if v["tier"] == "international" else (v["country"] or "Country not given")
+    key = "International organisations, such as databases and registries" if v["tier"] == "international" else (v["country"] or "Country not given")
     cc[key][0] += 1
     cc[key][1] += org_n.get(k, 0)
 json.dump(sorted(([k, *v] for k, v in cc.items()), key=lambda x: -x[2]), open(f"{out}/countries.json", "w"), ensure_ascii=False)
