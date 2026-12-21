@@ -190,6 +190,11 @@
   #countries td:first-child button.link { font-weight: inherit; }
   .loading { display:inline-flex; align-items:center; gap:6px; color: var(--muted); font-size:.9rem; }
   .ukpage { border:1px solid var(--accent); border-radius:10px; padding:10px 14px; margin: 0 0 14px; }
+  .modeln { margin-top: 8px; font-size:.95rem; }
+  select { font: inherit; padding: 8px 10px; border-radius: 8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); max-width:100%; }
+  select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .vgene { margin: 4px 0 12px; }
+  .gate { margin: 10px 0; }
 </style>
 </head>
 <body>
@@ -213,9 +218,10 @@
         <div id="chits" class="hits" role="region" aria-label="Country suggestions" aria-live="polite"></div>
       </div>
       <div>
-        <label for="q" class="lbl">Gene name</label>
+        <label for="q" class="lbl" id="qlabel">Gene name</label>
         <input type="search" id="q" class="q" placeholder="e.g. CHAMP1" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-controls="hits">
-        <div id="hits" class="hits" role="region" aria-label="Gene suggestions" aria-live="polite"></div>
+        <div id="hits" class="hits" role="region" aria-label="Suggestions" aria-live="polite"></div>
+        <p class="modeln"><button type="button" class="link" id="mode">Don't know your gene? Search by condition name instead</button></p>
       </div>
     </div>
   </div>
@@ -234,6 +240,7 @@
       <h3>Is your variant included?</h3>
       <p>Your gene is the name, such as CACNA1C. Your variant is the exact change in that gene found in your test.</p>
       <p>ClinVar doesn't hold names, dates of birth or anything else that identifies a person. A submission records the variant and how the laboratory classified it, not who had the test. The variant you type below never leaves your device.</p>
+      <div class="vgene hidden" id="vgenebox"><label for="vgene" class="lbl">Gene on your report</label><select id="vgene"></select></div>
       <label for="v" class="lbl">Your variant, as written on the genetic report</label>
       <div class="vrow"><input type="search" id="v" placeholder="e.g. c.1192C>T" autocomplete="off" spellcheck="false" aria-describedby="vhelp"><button type="button" class="primary" id="vgo">Check</button></div>
       <p class="muted small" id="vhelp">Usually starts with c. and sits next to the gene name on the report. If your report shows a code starting NM_ next to it, keep that to hand too. The p. version also works, for example p.Arg398Ter.</p>
@@ -269,6 +276,7 @@
       <button type="button" id="csv2">Download the all-countries table (CSV)</button>
       <button type="button" id="csv3">Download this country's organisations (CSV)</button>
     </div>
+    <div class="gate hidden" id="dgate"></div>
     <h2 id="detailhead">Submissions</h2>
     <p class="muted" id="shown"></p>
     <div class="scroll" role="region" aria-label="Submissions" tabindex="0"><table id="detail" class="cards"></table></div>
@@ -280,6 +288,7 @@
       <li>Each submission is one lab's classification of one variant, not one person. A lab adds one record per variant and condition, however many people carry it, and updates that record over time.</li>
       <li>Pathogenic or likely pathogenic means the evidence shows, or strongly suggests, that the variant causes the condition. Uncertain means there isn't enough evidence yet to say. Benign or likely benign means the evidence shows, or strongly suggests, that the variant does not cause the condition.</li>
       <li>A gene search also finds large deletions and duplications that include the gene.</li>
+      <li>A condition search covers every gene that ClinVar links to the condition. A variant that spans several of those genes is counted once.</li>
       <li>A lab's country is the one ClinVar records for it, corrected by hand where ClinVar has it wrong or blank. Labs with no country in ClinVar are counted under "Country not given".</li>
       <li>International databases and consortia, such as ClinGen's expert panels, ENIGMA and CFTR2, are counted on their own row, not as any one country. Where ClinVar lists one under a country, it is mentioned on a separate line for that country.</li>
       <li>Results from tests on tumours alone are left out of all the figures.</li>
@@ -305,48 +314,46 @@ const fmt = n => Number(n).toLocaleString("en-GB");
 const pl = (n, one, many) => fmt(n) + " " + (n === 1 ? one : many);
 const times = n => n === 1 ? "once" : n === 2 ? "twice" : fmt(n) + " times";
 const NOT_GIVEN = "Country not given", INTL = "International consortia and global databases";
+const BIG_MB = 20;   // above this (uncompressed) a condition's full download waits for a click
 const HGSVG = '<svg viewBox="0 0 16 20" aria-hidden="true"><g class="glass">' +
   '<rect class="sand top" x="3" y="4.6" width="10" height="5.4" clip-path="url(#hgTop)"/>' +
   '<rect class="sand bot" x="3" y="12.6" width="10" height="5.4" clip-path="url(#hgBot)"/>' +
   '<line class="stream" x1="8" y1="10" x2="8" y2="17.6"/>' +
   '<path class="frame" d="M2.5 1.5H13.5M2.5 18.5H13.5M4 2C4 6.8 7.25 8.3 7.25 10C7.25 11.7 4 13.2 4 18M12 2C12 6.8 8.75 8.3 8.75 10C8.75 11.7 12 13.2 12 18"/></g></svg>';
 function hourglass(title) { const s = el("span", { class: "hg", title: title || "Loading" }); s.innerHTML = HGSVG + '<span class="sr">loading</span>'; return s; }
-function loading(text) { return el("span", { class: "loading" }, hourglass(), text); }
+function loading(text) { const t = el("span", { text }); const s = el("span", { class: "loading" }, hourglass(), t); s.setText = x => { t.textContent = x; }; return s; }
 
-// ---------- usage counts (GoatCounter): which country and gene, never who, never the variant ----------
+// ---------- usage counts (GoatCounter): the country, gene or condition and outcome, never who and never the variant ----------
 function track(path, title) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: "world/" + path, title: title || path, event: true }); } catch (e) {} }
 
 // ---------- data from the weekly build (clinvar-data.raredisease.tools) ----------
-let REL = null, MAN = null, SUBM = null, CTRY = [], GENES = [];
+let REL = null, MAN = null, SUBM = null, CTRY = [], GENES = [], CLS = [];
 // dated folders are cached for a week; ?v=<built> makes a forced rebuild of the same release show within minutes
 const url = path => DATA + "/" + REL.folder + "/" + path + "?v=" + encodeURIComponent(REL.built);
-const cache = new Map();
-async function getJSON(u) {
-  if (cache.has(u)) return cache.get(u);
-  const p = (async () => {
-    let last;
-    for (let i = 0; i < 3; i++) {
-      try { const r = await fetch(u); if (!r.ok) throw new Error("the data site answered " + r.status); return await r.json(); }
-      catch (e) { last = e; await new Promise(r => setTimeout(r, 800 * (i + 1))); }
-    }
-    cache.delete(u); throw last;
-  })();
-  cache.set(u, p); return p;
+const pad = (n, w) => String(n).padStart(w, "0");
+const packUrl = p => url("genes/pack-" + pad(p, 4) + ".json"), cnvUrl = p => url("cnv/pack-" + pad(p, 4) + ".json");
+async function fetchJSON(u) {
+  let last;
+  for (let i = 0; i < 3; i++) {
+    try { const r = await fetch(u); if (r.status === 404) { const e = new Error("not found"); e.status = 404; throw e; } if (!r.ok) throw new Error("the data site answered " + r.status); return await r.json(); }
+    catch (e) { last = e; if (e.status === 404) throw e; await new Promise(r => setTimeout(r, 800 * (i + 1))); }
+  }
+  throw last;
 }
+const cache = new Map();
+function getJSON(u) { if (!cache.has(u)) cache.set(u, fetchJSON(u).catch(e => { cache.delete(u); throw e; })); return cache.get(u); }
+async function pool(items, n, fn) { let i = 0; const out = new Array(items.length); await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } })); return out; }
 function indexBucket(g) { let h = 0; for (const c of g) h = (h * 31 + c.charCodeAt(0)) % 1000003; return h % 64; }
 const SOMATIC = o => { if (!o) return false; const parts = o.split(","); return parts.length > 0 && parts.every(x => x.trim().toLowerCase() === "somatic"); };
-function group(desc) {
-  const s = (desc || "").trim().toLowerCase();
-  if (s.startsWith("pathogenic") || s.startsWith("likely pathogenic")) return "plp";
-  if (s === "uncertain significance") return "vus";
-  if (s.startsWith("benign") || s.startsWith("likely benign")) return "blb";
-  return "other";
-}
-const clsText = code => { const k = MAN.classifications[code] || ""; const [kind, ...rest] = k.split(":"); const d = rest.join(":") || "not given"; return { kind, desc: d, grp: kind === "G" ? group(d) : "other" }; };
+// classification groups exactly as the weekly build counts them (stage_b.py), so rows always add up to the summaries
+const GROUP = { "pathogenic": 0, "likely pathogenic": 0, "pathogenic/likely pathogenic": 0, "pathogenic, low penetrance": 0, "likely pathogenic, low penetrance": 0,
+  "uncertain significance": 1, "benign": 2, "likely benign": 2, "benign/likely benign": 2 };
+function buildCls() { CLS = MAN.classifications.map(k => { const i = k.indexOf(":"), kind = k.slice(0, i), desc = k.slice(i + 1) || "not given"; return { kind, desc, slot: kind === "G" ? (GROUP[desc.toLowerCase()] ?? 3) : 3 }; }); }
 const ymd = n => { const s = String(n || ""); return s.length === 8 ? s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6) : ""; };
-const scvId = n => "SCV" + String(n).padStart(9, "0");
+const scvId = n => "SCV" + pad(n, 9);
 const sub = id => SUBM[String(id)] || ["ClinVar organisation " + id, "", NOT_GIVEN, "n", "", 0, 0];
 const shortName = n => n.split(";")[0].trim();
+const ckey = o => o[3] === "i" ? INTL : (o[2] || NOT_GIVEN);
 
 // ---------- country picker ----------
 const ALIASES = { "uk": "United Kingdom", "u.k.": "United Kingdom", "britain": "United Kingdom", "great britain": "United Kingdom", "england": "United Kingdom", "scotland": "United Kingdom", "wales": "United Kingdom", "northern ireland": "United Kingdom",
@@ -354,7 +361,7 @@ const ALIASES = { "uk": "United Kingdom", "u.k.": "United Kingdom", "britain": "
   "turkiye": "Turkey", "türkiye": "Turkey", "czechia": "Czech Republic", "vietnam": "Viet Nam", "korea": "South Korea", "republic of korea": "South Korea",
   "holland": "Netherlands", "the netherlands": "Netherlands", "uae": "United Arab Emirates", "palestine": "Palestinian Territory", "drc": "Democratic Republic of the Congo" };
 const cnorm = s => (s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
-let country = "", gene = "";
+let country = "";
 function countryHits(q) {
   const nq = cnorm(q), names = CTRY.map(c => c[0]);
   if (!nq) return CTRY.slice(0, 8).map(c => ({ name: c[0], via: "" }));
@@ -365,7 +372,7 @@ function countryHits(q) {
   for (const [a, t] of Object.entries(ALIASES)) if (a.startsWith(nq) && names.includes(t) && !seen.has(t)) { out.push({ name: t, via: a }); seen.add(t); }
   return out.slice(0, 8);
 }
-function cinfo(name) { return CTRY.find(c => c[0] === name); }
+const cinfo = name => CTRY.find(c => c[0] === name);
 function sug(main, meta, onPick) {
   const b = el("button", { type: "button", class: "sug" }, el("b", { text: main }));
   if (meta) b.append(el("span", { class: "meta", text: meta }));
@@ -381,9 +388,12 @@ function renderCountryHits() {
   }
   if (!box.children.length) box.append(el("p", { class: "muted small", text: "No submitting country by that name. ClinVar may have no labs there yet." }));
 }
-function pickCountry(name, focusNext) { country = name; $("cq").value = name; $("chits").textContent = ""; if (focusNext) (gene ? $("run") : $("q")).focus(); }
+function pickCountry(name, focusNext) { country = name; $("cq").value = name; $("chits").textContent = ""; if (focusNext) (SEL ? $("run") : $("q")).focus(); }
 
-// ---------- gene picker (the UK page's gene list) ----------
+// ---------- gene or condition ----------
+let MODE = "gene", SEL = null;   // SEL: { kind: "gene" | "condition", label, genes, file }
+let CONDS = null, CONDS_P = null;
+const norm = s => (s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 const looksLikeSymbol = raw => /^[A-Z0-9][A-Z0-9.-]{1,24}$/.test(raw) && /[0-9]/.test(raw + (raw.length <= 6 ? "0" : ""));
 function searchGenes(q) {
   const lq = q.trim().toLowerCase(); if (lq.length < 2) return [];
@@ -395,69 +405,140 @@ function searchGenes(q) {
   }
   return out.sort((a, b) => a.s - b.s || a.g.sym.length - b.g.sym.length || a.g.sym.localeCompare(b.g.sym));
 }
-function renderGeneHits() {
-  const q = $("q").value, box = $("hits"); box.textContent = "";
-  if (q.trim().length < 2) return;
-  const gh = searchGenes(q);
-  gh.slice(0, 8).forEach(h => box.append(sug(h.g.sym, [h.g.desc, h.via ? "also known as " + h.via : ""].filter(Boolean).join(" · "), () => pickGene(h.g.sym, true))));
-  const raw = q.trim().toUpperCase();
-  if (!gh.some(h => h.s <= 1) && looksLikeSymbol(raw)) box.append(sug("Search for " + raw + " anyway", "Not in this page's gene list. ClinVar may still know it.", () => pickGene(raw, true)));
-  if (!box.children.length) box.append(el("p", { class: "muted small", text: "No gene by that name. Check the spelling on the genetic report." }));
+function searchConds(q) {
+  const nq = norm(q); if (nq.length < 2 || !CONDS) return [];
+  const digits = /^\d{6}$/.test(nq) ? nq : "", out = [];
+  for (const c of CONDS) {
+    let s = 99, via = "";
+    if (c.n === nq) s = 0;
+    else if (digits && c.mims.includes(digits)) { s = 1; via = "OMIM " + digits; }
+    else { const i = c.ns.indexOf(nq); if (i >= 0) { s = 1; via = c.syns[i]; }
+      else if (c.n.startsWith(nq)) s = 2;
+      else if ((" " + c.n).includes(" " + nq)) s = 3;
+      else { const j = c.ns.findIndex(x => (" " + x).includes(" " + nq)); if (j >= 0) { s = 4; via = c.syns[j]; } } }
+    if (s < 99) out.push({ c, s, via });
+  }
+  return out.sort((a, b) => a.s - b.s || a.c.name.length - b.c.name.length || a.c.genes.length - b.c.genes.length);
 }
-function pickGene(sym, focusNext) { gene = sym; $("q").value = sym; $("hits").textContent = ""; if (focusNext) $("run").focus(); }
+function ensureConds() {
+  if (CONDS) return Promise.resolve(CONDS);
+  if (!CONDS_P) CONDS_P = getJSON(url("conditions.json")).then(j => {
+    CONDS = j.conds.map(c => ({ name: c[0], syns: c[1] ? c[1].split("|") : [], genes: c[2], mims: c[3] ? c[3].split(",") : [], file: c[4] }));
+    CONDS.forEach(c => { c.n = norm(c.name); c.ns = c.syns.map(norm); });
+    return CONDS;
+  }).catch(e => { CONDS_P = null; throw e; });
+  return CONDS_P;
+}
+const condMeta = h => (h.c.genes.length === 1 ? "1 gene: " + h.c.genes[0] : h.c.genes.length + " genes") + (h.via ? " · also called " + h.via.replace(/^OMIM /, "OMIM ") : "");
+function modeSwitch(text, to) { const b = el("button", { type: "button", class: "link", text }); b.addEventListener("click", () => setMode(to)); return b; }
+function renderHits() {
+  const q = $("q").value, box = $("hits"); box.textContent = "";
+  if (norm(q).length < 2) return;
+  if (MODE === "gene") {
+    const gh = searchGenes(q);
+    gh.slice(0, 8).forEach(h => box.append(sug(h.g.sym, [h.g.desc, h.via ? "also known as " + h.via : ""].filter(Boolean).join(" · "), () => pickGene(h.g.sym, true))));
+    const raw = q.trim().toUpperCase();
+    if (!gh.some(h => h.s <= 1) && looksLikeSymbol(raw)) box.append(sug("Search for " + raw + " anyway", "Not in this page's gene list. ClinVar may still know it.", () => pickGene(raw, true)));
+    if (!gh.length) box.append(el("p", { class: "muted small" }, "No gene by that name in this page's list. Check the spelling on the genetic report, or ", modeSwitch("search by condition name instead", "condition"), "."));
+  } else {
+    if (!CONDS) { box.append(loading("Loading the list of conditions...")); return; }
+    const ch = searchConds(q);
+    ch.slice(0, 10).forEach(h => box.append(sug(h.c.name, condMeta(h), () => pickCond(h.c, true))));
+    if (ch.length > 10) box.append(el("p", { class: "muted small", text: "More conditions match: type more of the name to narrow the list." }));
+    if (!ch.length) box.append(el("p", { class: "muted small" }, "No condition by that name. Try part of the name, another spelling or its OMIM number, or ", modeSwitch("search by gene name instead", "gene"), "."));
+  }
+}
+function pickGene(sym, focusNext) { SEL = { kind: "gene", label: sym, genes: [sym], file: 0 }; $("q").value = sym; $("hits").textContent = ""; if (focusNext) $("run").focus(); }
+function pickCond(c, focusNext) { SEL = { kind: "condition", label: c.name, genes: c.genes, file: c.file }; $("q").value = c.name; $("hits").textContent = ""; if (focusNext) $("run").focus(); }
+async function setMode(m, keep) {
+  MODE = m; const gene = m === "gene";
+  $("pickhead").textContent = gene ? "Pick a country and a gene" : "Pick a country and a condition";
+  $("qlabel").textContent = gene ? "Gene name" : "Condition name";
+  $("q").placeholder = gene ? "e.g. CHAMP1" : "e.g. tuberous sclerosis";
+  $("q").setAttribute("autocapitalize", gene ? "characters" : "sentences");
+  $("mode").textContent = gene ? "Don't know your gene? Search by condition name instead" : "Know your gene? Search by gene name instead";
+  if (!keep) { $("q").value = ""; SEL = null; $("hits").textContent = ""; $("q").focus(); }
+  if (!gene) {
+    try { await ensureConds(); if (MODE === "condition") renderHits(); }
+    catch (e) {
+      if (MODE !== "condition") return;
+      await setMode("gene");
+      $("status").textContent = e.status === 404 ? "Search by condition isn't available for this week's figures yet. It arrives with the next weekly update; search by gene name for now."
+        : "The list of conditions could not be loaded (" + e.message + "). Search by gene name, or try again.";
+    }
+  }
+}
 function resolveTyped() {
   const cq = $("cq").value.trim();
   if (cq && cq !== country) { const h = countryHits(cq); const exact = h.find(x => cnorm(x.name) === cnorm(cq) || x.via); if (exact || h.length === 1) pickCountry((exact || h[0]).name); }
   const q = $("q").value.trim();
-  if (q && q !== gene) { const gh = searchGenes(q), ex = gh.find(h => h.s <= 1); if (ex) pickGene(ex.g.sym); else if (gh.length === 1) pickGene(gh[0].g.sym); else if (!gh.length && looksLikeSymbol(q.toUpperCase())) pickGene(q.toUpperCase()); }
+  if (!q || (SEL && q === SEL.label)) return;
+  if (MODE === "gene") { const gh = searchGenes(q), ex = gh.find(h => h.s <= 1); if (ex) pickGene(ex.g.sym); else if (gh.length === 1) pickGene(gh[0].g.sym); else if (!gh.length && looksLikeSymbol(q.toUpperCase())) pickGene(q.toUpperCase()); }
+  else if (CONDS) { const ch = searchConds(q), ex = ch.find(h => h.c.n === norm(q)); if (ex) pickCond(ex.c); else if (ch.length === 1) pickCond(ch[0].c); }
 }
 
-// ---------- a gene's data: part 0 first, the rest (and its large deletions and duplications) when needed ----------
-let G = null;   // { gene, packs, head, full: null | { recs }, fullP }
-async function loadGene(g) {
-  const idx = await getJSON(url("index/" + String(indexBucket(g)).padStart(2, "0") + ".json"));
-  const packs = idx[g]; if (!packs) return null;
-  const first = (await getJSON(url("genes/pack-" + String(packs[0]).padStart(4, "0") + ".json"))).genes[g];
-  return { gene: g, packs, head: first, full: null, fullP: null };
+// ---------- loading records: each pack fetched once, each VariationID kept once ----------
+async function indexOf(genes) {
+  const files = [...new Set(genes.map(indexBucket))];
+  const idx = await Promise.all(files.map(b => getJSON(url("index/" + pad(b, 2) + ".json"))));
+  const packs = {}; files.forEach((b, i) => { for (const g of genes) if (indexBucket(g) === b && idx[i][g]) packs[g] = idx[i][g]; });
+  return packs;
 }
-function addRec(recs, v, subs, conds, nGenes) {
+function mkRec(v, subs, conds, nGenes) {
   const list = [];
   for (const s of subs) {
-    if (SOMATIC(s[8])) continue;
-    const o = sub(s[2]), c = clsText(s[6]);
-    list.push({ scv: scvId(s[0]), org: String(s[2]), orgName: o[0], country: o[3] === "i" ? INTL : (o[2] || NOT_GIVEN), host: o[3] === "i" ? o[2] : "", tier: o[3],
-      cls: c.desc, kind: c.kind, grp: c.grp, added: ymd(s[3]), conds: (s[9] || []).map(i => conds[i]).filter(Boolean) });
+    if (SOMATIC(s[8])) continue;   // tumour-only: left out, as in the summaries
+    const o = sub(s[2]), c = CLS[s[6]] || { kind: "", desc: "not given", slot: 3 };
+    list.push({ scv: scvId(s[0]), org: String(s[2]), orgName: o[0], country: ckey(o), tier: o[3], cls: c.desc, slot: c.slot, added: ymd(s[3]), conds: (s[9] || []).map(i => conds[i]).filter(Boolean) });
   }
-  recs.push({ vid: v[0], name: v[1], type: v[2], nGenes: nGenes || 1, subs: list });
+  return { vid: v[0], name: v[1], type: v[2], nGenes, genes: new Set(), subs: list };
 }
-function ensureFull(G) {
-  if (G.full) return Promise.resolve(G.full);
-  if (G.fullP) return G.fullP;
-  G.fullP = (async () => {
-    const parts = await Promise.all(G.packs.map((p, i) => i === 0 ? Promise.resolve(G.head) : getJSON(url("genes/pack-" + String(p).padStart(4, "0") + ".json")).then(j => j.genes[G.gene])));
-    const recs = [];
-    // single-gene variant tuples: [VariationID, name, type, created, submissions]
-    for (const d of parts) for (const v of d.vars) addRec(recs, v, v[4], d.conds, 1);
-    // multi-gene variants live once in the CNV packs: [VariationID, name, type, created, n_genes, submissions], with the pack's own conds
-    const byPack = {}; for (const [vid, p] of (G.head.cnv || [])) (byPack[p] = byPack[p] || new Set()).add(vid);
-    for (const [p, vids] of Object.entries(byPack)) {
-      const pack = await getJSON(url("cnv/pack-" + String(p).padStart(4, "0") + ".json"));
-      for (const v of pack.vars) if (vids.has(v[0])) addRec(recs, v, v[5], pack.conds, v[4]);
+async function loadRecords(genes, progress) {
+  const packsOf = await indexOf(genes);
+  const multi = genes.length > 1;
+  const packs = [...new Set(genes.flatMap(g => packsOf[g] || []))];
+  let done = 0, total = packs.length;
+  const tick = () => progress && progress(++done, total);
+  const docs = new Map();
+  await pool(packs, 4, async p => { const u = packUrl(p); docs.set(p, (await (multi ? fetchJSON(u) : getJSON(u))).genes); tick(); });
+  const recs = new Map(), cnvRefs = new Map();
+  for (const g of genes) for (const p of (packsOf[g] || [])) {
+    const part = docs.get(p)[g]; if (!part) continue;
+    for (const v of part.vars) {   // [VariationID, name, type, created, submissions]; records with 2 to 10 genes sit in each gene's list
+      if (!recs.has(v[0])) recs.set(v[0], mkRec(v, v[4], part.conds, 1));
+      recs.get(v[0]).genes.add(g);
     }
-    G.full = { recs };
-    return G.full;
-  })();
-  return G.fullP;
+    for (const [vid, cp] of (part.cnv || [])) { if (!cnvRefs.has(vid)) cnvRefs.set(vid, { cp, genes: new Set() }); cnvRefs.get(vid).genes.add(g); }
+  }
+  docs.clear();
+  const cps = [...new Set([...cnvRefs.values()].map(r => r.cp))];
+  total += cps.length;
+  await pool(cps, 4, async p => {
+    const pack = await (multi ? fetchJSON(cnvUrl(p)) : getJSON(cnvUrl(p)));
+    for (const v of pack.vars) {   // [VariationID, name, type, created, n_genes, submissions], with the pack's own conds
+      const ref = cnvRefs.get(v[0]); if (!ref) continue;
+      if (!recs.has(v[0])) recs.set(v[0], mkRec(v, v[5], pack.conds, v[4]));
+      ref.genes.forEach(g => recs.get(v[0]).genes.add(g));
+    }
+    tick();
+  });
+  return [...recs.values()];
 }
+// V = the current search: its summary, and its records once loaded (all of them, or one gene's)
+let V = null, T = null, runId = 0, lastDetail = [], lastCountries = [];
+function full(V, progress) { if (!V.fullP) V.fullP = loadRecords(V.sel.genes, progress).then(r => (V.full = r)).catch(e => { V.fullP = null; throw e; }); return V.fullP; }
+function oneGene(V, g, progress) { if (V.sel.genes.length === 1) return full(V, progress); V.byGene[g] = V.byGene[g] || loadRecords([g], progress).catch(e => { delete V.byGene[g]; throw e; }); return V.byGene[g]; }
+const isMulti = () => V && V.sel.genes.length > 1;
+const bigNote = mb => "about " + Math.max(1, Math.round(mb / 6)) + " MB";   // packs compress about six to one
 
-// ---------- counts from part 0's summary: OrgID -> [PLP, VUS, BLB, other, of which multi-gene, tumour-only] ----------
+// ---------- counts from a summary: OrgID -> [PLP, VUS, BLB, other, of which multi-gene, tumour-only] ----------
 function tallies(summary) {
   const byCountry = {}, byOrg = {}, intlHosted = {};
   let world = 0;
   for (const [org, c] of Object.entries(summary)) {
     const n = c[0] + c[1] + c[2] + c[3]; if (!n) continue;
     world += n;
-    const o = sub(org), key = o[3] === "i" ? INTL : (o[2] || NOT_GIVEN);
+    const o = sub(org), key = ckey(o);
     const t = byCountry[key] = byCountry[key] || { n: 0, plp: 0, vus: 0, blb: 0, other: 0, orgs: 0 };
     t.n += n; t.plp += c[0]; t.vus += c[1]; t.blb += c[2]; t.other += c[3]; t.orgs++;
     byOrg[org] = { org, name: o[0], country: key, host: o[3] === "i" ? o[2] : "", n, plp: c[0], vus: c[1], blb: c[2], other: c[3] };
@@ -468,26 +549,44 @@ function tallies(summary) {
 const share = (a, b) => !b ? "" : !a ? "0%" : (a / b * 100 < 0.1 ? "<0.1%" : (a / b * 100).toFixed(1) + "%");
 const theC = c => (/^(United|Czech|Democratic|Palestinian|Netherlands|Philippines|Bahamas|Gambia)/.test(c) ? "the " : "") + c;
 const inC = c => c === NOT_GIVEN ? "from labs with no country in ClinVar" : "from " + theC(c);
+const listGenes = (gs, max) => gs.length <= max ? gs.slice(0, -1).join(", ") + (gs.length > 1 ? " and " : "") + gs[gs.length - 1] : gs.slice(0, max).join(", ") + " and " + (gs.length - max) + " more";
+const what = () => V.sel.kind === "gene" ? V.sel.label : V.sel.label + (V.sel.genes.length === 1 ? " (gene " + V.sel.genes[0] + ")" : " (" + V.sel.genes.length + " genes)");
 
 // ---------- search ----------
-let T = null, lastDetail = [], lastCountries = [], vChecked = false, runId = 0;
 async function search(push) {
   resolveTyped();
   if (!country) { $("status").textContent = "Pick a country first."; $("cq").focus(); return; }
-  if (!gene) { $("status").textContent = "Type your gene's name first."; $("q").focus(); return; }
-  const my = ++runId, g = gene, c = country;
-  $("status").textContent = ""; $("status").append(loading("Loading " + g + "..."));
-  $("results").classList.add("hidden"); $("vres").textContent = ""; vChecked = false; $("ask").classList.add("hidden");
-  if (push !== false) { const u = new URL(location.href); u.searchParams.set("country", c); u.searchParams.set("gene", g); history.replaceState(null, "", u); }
-  track("search/" + c + "/" + g, "Search: " + c + ", " + g);
+  if (!SEL) {
+    const q = $("q").value.trim();
+    $("status").textContent = !q ? (MODE === "gene" ? "Type your gene's name first." : "Type the condition's name first.") : "Pick one from the list under the box, then press Search.";
+    if (q) renderHits(); $("q").focus(); return;
+  }
+  const my = ++runId, sel = SEL, c = country;
+  $("status").textContent = ""; $("status").append(loading("Loading " + sel.label + "..."));
+  $("results").classList.add("hidden"); $("vres").textContent = ""; $("ask").classList.add("hidden"); $("dgate").classList.add("hidden");
+  if (push !== false) {
+    const u = new URL(location.href); u.searchParams.set("country", c);
+    u.searchParams.delete(sel.kind === "gene" ? "condition" : "gene"); u.searchParams.set(sel.kind, sel.label);
+    history.replaceState(null, "", u);
+  }
+  track("search/" + sel.kind + "/" + c + "/" + sel.label, (sel.kind === "gene" ? "Gene" : "Condition") + " search: " + c + ", " + sel.label);
   try {
-    const loaded = await loadGene(g);
+    let v;
+    if (sel.genes.length === 1) {
+      const g = sel.genes[0], packsOf = await indexOf([g]);
+      if (!packsOf[g]) { if (my === runId) $("status").textContent = "ClinVar has no records for " + g + " in its release of " + relDate() + ". Check the gene name on the report."; return; }
+      const head = (await getJSON(packUrl(packsOf[g][0]))).genes[g];
+      v = { sel, summary: head.summary || {}, r: null, vc: null, mb: 0 };
+    } else {
+      const cs = (await getJSON(url("conditions/" + pad(sel.file - 1, 2) + ".json")))[sel.label];
+      v = { sel, summary: cs.s, r: cs.r, vc: cs.v, mb: cs.mb };
+    }
     if (my !== runId) return;
-    if (!loaded) { $("status").textContent = "ClinVar has no records for " + g + " in its release of " + relDate() + ". Check the gene name on the report."; return; }
-    G = loaded; T = tallies(G.head.summary || {});
+    v.byGene = {}; v.outcome = ""; v.matchGene = ""; v.allowAll = false;
+    V = v; T = tallies(V.summary);
     $("status").textContent = "";
     render(c);
-    ensureFull(G).then(() => { if (my === runId) { renderVariantsLine(c); renderDetail(c); showTx(); if (vChecked) checkVariant(true); } })
+    if (!isMulti()) full(V).then(() => { if (my === runId && V === v) { renderVariantsLine(c); renderDetail(c); showTx(); } })
       .catch(e => { if (my === runId) $("vline").textContent = "The variant list could not be loaded: " + e.message + "."; });
   } catch (e) {
     if (my !== runId) return;
@@ -495,46 +594,53 @@ async function search(push) {
   }
 }
 function render(c) {
-  const g = G.gene, t = T.byCountry[c] || { n: 0, plp: 0, vus: 0, blb: 0, other: 0, orgs: 0 };
-  $("rtitle").textContent = g + " in " + theC(c);
+  const t = T.byCountry[c] || { n: 0, plp: 0, vus: 0, blb: 0, other: 0, orgs: 0 };
+  $("rtitle").textContent = V.sel.label + " in " + theC(c);
   $("ukpage").classList.toggle("hidden", c !== "United Kingdom");
-  if (c === "United Kingdom") $("uklink").href = "https://clinvar.raredisease.tools/";
   const fnd = $("finding"); fnd.textContent = "";
   const ln = (...kids) => fnd.append(el("span", { class: "ln" }, ...kids));
-  const def = () => fnd.append(el("span", { class: "ln def", text: "A submission is one lab's classification of one variant, not one person." }));
+  const muted = text => fnd.append(el("span", { class: "ln def", text }));
   const intl = () => {
     const list = (T.intlHosted[c] || []).sort((a, b) => b.n - a.n); if (!list.length) return;
     const n = list.reduce((a, o) => a + o.n, 0), names = list.map(o => shortName(o.name));
-    const nm = names.length <= 3 ? names.slice(0, -1).join(", ") + (names.length > 1 ? " and " : "") + names[names.length - 1] : "such as " + names.slice(0, 2).join(" and ");
-    fnd.append(el("span", { class: "ln def", text: "Also " + pl(n, "submission", "submissions") + " from " + (list.length === 1 ? "an international database or consortium" : "international databases and consortia") + " listed under " + theC(c) + " (" + nm + "), not counted above." }));
+    const nm = names.length <= 3 ? listGenes(names, 3) : "such as " + names.slice(0, 2).join(" and ");
+    muted("Also " + pl(n, "submission", "submissions") + " from " + (list.length === 1 ? "an international database or consortium" : "international databases and consortia") + " listed under " + theC(c) + " (" + nm + "), not counted above.");
   };
   if (t.n) {
-    ln(t.n === 1 ? "There has been " : "There have been ", el("strong", { text: pl(t.n, "submission", "submissions") }), " to ClinVar " + inC(c) + " for " + g + ".");
-    def(); intl();
+    ln(t.n === 1 ? "There has been " : "There have been ", el("strong", { text: pl(t.n, "submission", "submissions") }), " to ClinVar " + inC(c) + " for " + what() + ".");
+    muted("A submission is one lab's classification of one variant, not one person.");
+    if (isMulti()) muted("ClinVar links " + V.sel.genes.length + " genes to this condition: " + listGenes(V.sel.genes, 12) + ". A variant that spans several of them is counted once.");
+    intl();
     ln("They come from " + pl(t.orgs, "organisation", "organisations") + ": " + fmt(t.plp) + " pathogenic or likely pathogenic, " + fmt(t.vus) + " uncertain, " + fmt(t.blb) + " benign or likely benign" + (t.other ? " and " + fmt(t.other) + " other or not classified" : "") + ".");
     fnd.append(el("span", { class: "ln", id: "vline" }, loading("Counting variants...")));
     ln("The " + (t.n === 1 ? "1 submission " + inC(c) + " makes" : fmt(t.n) + " submissions " + inC(c) + " make") + " up " + (share(t.n, T.world) === "<0.1%" ? "less than 0.1%" : share(t.n, T.world)) + " of the " + fmt(T.world) + " submissions worldwide.");
   } else {
-    ln("There have been ", el("strong", { text: "no submissions" }), " to ClinVar " + inC(c) + " for " + g + " yet.");
-    def(); intl();
+    ln("There have been ", el("strong", { text: "no submissions" }), " to ClinVar " + inC(c) + " for " + what() + " yet.");
+    muted("A submission is one lab's classification of one variant, not one person.");
+    if (isMulti()) muted("ClinVar links " + V.sel.genes.length + " genes to this condition: " + listGenes(V.sel.genes, 12) + ".");
+    intl();
     fnd.append(el("span", { class: "ln", id: "vline" }, loading("Counting variants...")));
   }
+  if (isMulti()) renderVariantsLine(c);
   renderLabs(c); renderCountries(c);
+  setupVariantGene(); setupDetail(c);
   $("results").classList.remove("hidden");
   $("ncbi").classList.remove("hidden");
   fillMsg();
 }
 function renderVariantsLine(c) {
-  const recs = G.full.recs, t = T.byCountry[c] || { n: 0 };
-  const fromC = new Set(recs.filter(r => r.subs.some(s => s.country === c)).map(r => r.vid)).size;
-  const v = $("vline"); if (!v) return; v.textContent = "";
-  v.append(t.n ? "There " + (fromC === 1 ? "is 1 variant" : "are " + fmt(fromC) + " different variants") + " reported " + inC(c) + ", compared with " + fmt(recs.length) + " worldwide."
-    : "ClinVar holds " + fmt(recs.length) + " different variants for " + G.gene + " worldwide, from " + fmt(T.world) + " submissions.");
+  const v = $("vline"); if (!v) return;
+  let fromC, worldN;
+  if (isMulti()) { fromC = V.vc[c] || 0; worldN = V.r; }
+  else { fromC = new Set(V.full.filter(r => r.subs.some(s => s.country === c)).map(r => r.vid)).size; worldN = V.full.length; }
+  const t = T.byCountry[c] || { n: 0 };
+  v.textContent = t.n ? "There " + (fromC === 1 ? "is 1 variant" : "are " + fmt(fromC) + " different variants") + " reported " + inC(c) + ", compared with " + fmt(worldN) + " worldwide."
+    : "ClinVar holds " + fmt(worldN) + " different variants for " + (isMulti() ? "these " + V.sel.genes.length + " genes" : V.sel.genes[0]) + " worldwide, from " + fmt(T.world) + " submissions.";
 }
 function renderLabs(c) {
   const list = Object.values(T.byOrg).filter(o => o.country === c).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name));
   const t = (T.byCountry[c] || { n: 0 }).n;
-  $("labsnote").textContent = list.length ? "Each organisation " + inC(c) + " that has shared " + G.gene + " variants, with its share of the " + pl(t, "submission", "submissions") + " " + inC(c) + "." : "No organisation " + inC(c) + " has shared " + G.gene + " variants in ClinVar yet.";
+  $("labsnote").textContent = list.length ? "Each organisation " + inC(c) + " that has shared variants for " + what() + ", with its share of the " + pl(t, "submission", "submissions") + " " + inC(c) + "." : "No organisation " + inC(c) + " has shared variants for " + what() + " in ClinVar yet.";
   const tbl = $("labs2"); tbl.textContent = "";
   if (!list.length) return;
   const cols = ["Organisation (as named in ClinVar)", "Submissions", "Share", "Pathogenic or likely", "Uncertain", "Benign or likely", "Other or not classified"];
@@ -547,7 +653,7 @@ function renderLabs(c) {
 function renderCountries(c) {
   const rows = Object.entries(T.byCountry).map(([k, t]) => ({ country: k, ...t })).sort((a, b) => b.n - a.n || a.country.localeCompare(b.country));
   if (!T.byCountry[c] && c) rows.push({ country: c, n: 0, plp: 0, vus: 0, blb: 0, other: 0, orgs: 0 });
-  $("cnote").textContent = "Every country with " + G.gene + " submissions, " + pl(T.world, "submission", "submissions") + " in all. International databases and consortia, and labs with no country in ClinVar, have rows of their own.";
+  $("cnote").textContent = "Every country with submissions for " + what() + ", " + pl(T.world, "submission", "submissions") + " in all. International databases and consortia, and labs with no country in ClinVar, have rows of their own.";
   const tbl = $("countries"); tbl.textContent = "";
   const cols = ["Country", "Submissions", "Share of worldwide", "Organisations", "Pathogenic or likely", "Uncertain", "Benign or likely", "Other or not classified"];
   const hr = el("tr"); cols.forEach((h, i) => hr.append(el("th", { scope: "col", class: i ? "" : "t", text: h }))); tbl.append(el("thead", {}, hr));
@@ -557,38 +663,70 @@ function renderCountries(c) {
     tb.append(el("tr", { class: r.country === c ? "me" : "" }, el("td", { class: "lead" }, name), el("td", { "data-label": cols[1], text: fmt(r.n) }), el("td", { "data-label": cols[2], text: share(r.n, T.world) }),
       el("td", { "data-label": cols[3], text: fmt(r.orgs) }), el("td", { "data-label": cols[4], class: r.plp ? "" : "z", text: fmt(r.plp) }), el("td", { "data-label": cols[5], class: r.vus ? "" : "z", text: fmt(r.vus) }),
       el("td", { "data-label": cols[6], class: r.blb ? "" : "z", text: fmt(r.blb) }), el("td", { "data-label": cols[7], class: r.other ? "" : "z", text: fmt(r.other) })));
-    lastCountries.push({ gene: G.gene, country: r.country, submissions: r.n, share_of_worldwide_pct: T.world ? +(r.n / T.world * 100).toFixed(2) : "", organisations: r.orgs,
-      pathogenic_or_likely: r.plp, uncertain: r.vus, benign_or_likely: r.blb, other_or_not_classified: r.other, clinvar_release: REL.release });
+    lastCountries.push({ searched_for: V.sel.label, search_type: V.sel.kind, genes: V.sel.genes.join(" "), country: r.country, submissions: r.n, share_of_worldwide_pct: T.world ? +(r.n / T.world * 100).toFixed(2) : "",
+      organisations: r.orgs, pathogenic_or_likely: r.plp, uncertain: r.vus, benign_or_likely: r.blb, other_or_not_classified: r.other, clinvar_release: REL.release });
   }
 }
+
+// ---------- "See more detail": every submission from the country ----------
 const SHOW_MAX = 2000;
+function setupDetail(c) {
+  const g = $("dgate"); g.textContent = ""; g.classList.add("hidden");
+  $("detail").textContent = ""; $("shown").textContent = ""; $("detailhead").textContent = "Submissions " + inC(c);
+  $("csv1").textContent = "Download these submissions (CSV" + (isMulti() && V.mb > BIG_MB && !V.full ? ", " + bigNote(V.mb) + " to fetch first" : "") + ")";
+  if (isMulti() && !V.full) {
+    if (V.mb > BIG_MB) {
+      const b = el("button", { type: "button", text: "Show the submissions (" + bigNote(V.mb) + " to fetch)" });
+      b.addEventListener("click", () => loadDetail(c));
+      g.append(el("p", { text: "Listing every submission for " + V.sel.genes.length + " genes means fetching " + bigNote(V.mb) + " of data. The figures above don't need it." }), b);
+      g.classList.remove("hidden");
+    } else if ($("moredetail").open) loadDetail(c);
+  }
+}
+async function loadDetail(c) {
+  const g = $("dgate"), my = runId, note = loading("Fetching files...");
+  g.textContent = ""; g.append(note); g.classList.remove("hidden");
+  try { await full(V, (d, t) => note.setText("Fetching files: " + d + " of " + t)); }
+  catch (e) { if (my === runId) g.textContent = "The submissions could not be loaded: " + e.message + "."; return false; }
+  if (my !== runId) return false;
+  g.classList.add("hidden"); renderDetail(c); $("csv1").textContent = "Download these submissions (CSV)";
+  return true;
+}
 function renderDetail(c) {
   lastDetail = [];
-  for (const r of G.full.recs) for (const s of r.subs) if (s.country === c)
-    lastDetail.push({ gene: G.gene, country: c, submitter: s.orgName, clinvar_org_id: s.org, variant: r.name || r.type, variant_type: r.type, genes_in_variant: r.nGenes,
-      classification: s.cls, conditions: s.conds.join("; "), first_submitted: s.added, scv: s.scv, clinvar_record: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + r.vid + "/", clinvar_release: REL.release });
+  for (const r of V.full) for (const s of r.subs) if (s.country === c)
+    lastDetail.push({ searched_for: V.sel.label, search_type: V.sel.kind, genes: [...r.genes].sort().join(" "), country: c, submitter: s.orgName, clinvar_org_id: s.org,
+      variant: r.name || r.type, variant_type: r.type, classification: s.cls, conditions: s.conds.join("; "), first_submitted: s.added, scv: s.scv,
+      clinvar_record: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + r.vid + "/", clinvar_release: REL.release });
   lastDetail.sort((a, b) => a.submitter.localeCompare(b.submitter) || a.variant.localeCompare(b.variant));
-  $("detailhead").textContent = "Submissions " + inC(c);
   const dt = $("detail"); dt.textContent = "";
   const hs = ["Submitted by", "Variant", "Classification", "First submitted"];
   const dh = el("tr"); hs.forEach(h => dh.append(el("th", { class: "t", scope: "col", text: h }))); dt.append(el("thead", {}, dh));
   const db = el("tbody"); dt.append(db);
-  if (!lastDetail.length) db.append(el("tr", {}, el("td", { class: "t muted", colspan: "4", text: "No submissions " + inC(c) + " for " + G.gene + "." })));
-  for (const d of lastDetail.slice(0, SHOW_MAX)) {
+  if (!lastDetail.length) db.append(el("tr", {}, el("td", { class: "t muted", colspan: "4", text: "No submissions " + inC(c) + " for " + what() + "." })));
+  for (const d of lastDetail.slice(0, SHOW_MAX))
     db.append(el("tr", {}, el("td", { class: "t", "data-label": "Submitted by", text: d.submitter }), el("td", { class: "t lead" }, el("a", { href: d.clinvar_record, target: "_blank", rel: "noopener", text: d.variant })),
       el("td", { class: "t", "data-label": "Classification", text: d.classification }), el("td", { class: "t d", "data-label": "First submitted", text: d.first_submitted })));
-  }
   $("shown").textContent = !lastDetail.length ? "" : lastDetail.length > SHOW_MAX ? "The first " + fmt(SHOW_MAX) + " of " + pl(lastDetail.length, "submission", "submissions") + " " + inC(c) + ". Download the CSV for all of them."
     : "Each of the " + pl(lastDetail.length, "submission", "submissions") + " " + inC(c) + " behind the figures above.";
 }
 
 // ---------- is your variant included? (matching as on the UK page; the NM_ version after the dot is ignored) ----------
 const txOf = name => ((name || "").match(/^(N[MR]_\d+)(\.\d+)?/) || []);
-function mainTx() { const cnt = {}; for (const r of (G && G.full ? G.full.recs : [])) { const m = txOf(r.name); if (m[1]) cnt[m[1]] = (cnt[m[1]] || 0) + 1; } return (Object.entries(cnt).sort((a, b) => b[1] - a[1])[0] || [""])[0]; }
-function fullTx(base) { for (const r of G.full.recs) { const m = txOf(r.name); if (m[1] === base) return m[0]; } return base; }
-function showTx() {
-  const box = $("vtx"); box.textContent = ""; const base = mainTx(); if (!base) return;
-  box.append("ClinVar names most " + G.gene + " variants on ", el("strong", { text: fullTx(base) }), ". If the NM_ code on your report is different, its c. name may be numbered differently, so the same change can look different here. Ask your genetics team if you're unsure.");
+function mainTx(recs) { const cnt = {}; for (const r of recs || []) { const m = txOf(r.name); if (m[1]) cnt[m[1]] = (cnt[m[1]] || 0) + 1; } return (Object.entries(cnt).sort((a, b) => b[1] - a[1])[0] || [""])[0]; }
+function fullTx(recs, base) { for (const r of recs) { const m = txOf(r.name); if (m[1] === base) return m[0]; } return base; }
+function showTx(recs, gene) {
+  const box = $("vtx"); box.textContent = "";
+  recs = recs || (!isMulti() ? V.full : null); gene = gene || (!isMulti() ? V.sel.genes[0] : ""); if (!recs) return;
+  const base = mainTx(recs); if (!base) return;
+  box.append("ClinVar names most " + gene + " variants on ", el("strong", { text: fullTx(recs, base) }), ". If the NM_ code on your report is different, its c. name may be numbered differently, so the same change can look different here. Ask your genetics team if you're unsure.");
+}
+function setupVariantGene() {
+  const box = $("vgenebox"), s = $("vgene"); s.textContent = "";
+  if (!isMulti()) { box.classList.add("hidden"); $("vtx").textContent = ""; return; }
+  s.append(el("option", { value: "", text: "Any of the " + V.sel.genes.length + " genes" }));
+  V.sel.genes.forEach(g => s.append(el("option", { value: g, text: g })));
+  box.classList.remove("hidden"); $("vtx").textContent = "";
 }
 const vkey = n => "|" + String(n).toLowerCase().replace(/\*/g, "ter").replace(/\s+/g, "").replace(/[()]/g, "|") + "|";
 function vquery(raw) {
@@ -608,21 +746,41 @@ function vmatch(name, q) {
 }
 async function checkVariant(auto) {
   const box = $("vres"), raw = $("v").value.trim();
-  fillMsg();
-  if (auto !== true) vChecked = true;
-  if (!G) return;
+  V && (V.outcome = "", V.matchGene = ""); fillMsg();
+  if (!V) return;
   box.textContent = "";
   if (!raw) { if (auto !== true) box.append(el("p", { class: "muted", text: "Type the variant from the report first, for example c.1192C>T." })); return; }
-  if (!G.full) { box.append(loading("Loading the " + G.gene + " variant list...")); try { await ensureFull(G); } catch (e) { box.textContent = "The variant list could not be loaded: " + e.message + "."; return; } box.textContent = ""; }
-  const c = country, q = vquery(raw), recs = G.full.recs;
+  // which genes to look in: the one picked, one named in the variant (e.g. NM_000368.5(TSC1):c...), or all
+  let gene = "";
+  if (isMulti()) {
+    const named = (raw.match(/\(([A-Za-z0-9.-]+)\)/) || [])[1];
+    if (!$("vgene").value && named && V.sel.genes.includes(named.toUpperCase())) $("vgene").value = named.toUpperCase();
+    gene = $("vgene").value;
+    if (!gene && V.mb > BIG_MB && !V.full && !V.allowAll) {
+      const b = el("button", { type: "button", text: "Check all " + V.sel.genes.length + " genes" });
+      b.addEventListener("click", () => { V.allowAll = true; checkVariant(); });
+      box.append(el("p", { text: "Checking all " + V.sel.genes.length + " genes means fetching " + bigNote(V.mb) + " of data. Pick the gene from your report above to check faster, or:" }), b);
+      return;
+    }
+  } else gene = V.sel.genes[0];
+  let recs;
+  const note = loading("Loading the " + (gene || V.sel.genes.length + " genes'") + " variant list...");
+  const my = runId; box.append(note);
+  try { recs = gene ? await oneGene(V, gene, (d, t) => note.setText("Loading the " + gene + " variant list: file " + d + " of " + t)) : await full(V, (d, t) => note.setText("Loading the variant lists: file " + d + " of " + t)); }
+  catch (e) { box.textContent = "The variant list could not be loaded: " + e.message + "."; return; }
+  if (my !== runId) return;
+  box.textContent = "";
+  if (isMulti()) { if (gene) showTx(recs, gene); else $("vtx").textContent = ""; if (!gene && !$("detail").children.length && V.full) renderDetail(country); }
+  const c = country, q = vquery(raw);
   const exact = recs.filter(r => vmatch(r.name, q) === 2);
   const near = exact.length ? [] : [...new Set(recs.filter(r => vmatch(r.name, q) === 1).map(r => r.name))].slice(0, 6);
   const alts = list => { const d = el("div", { class: "alts" }); list.forEach(n => { const m = n.match(/c\.[^\s(]+/), b = el("button", { type: "button", class: "link", text: n }); b.addEventListener("click", () => { $("v").value = m ? m[0] : n; checkVariant(); }); d.append(b); }); return d; };
   const link = vid => el("p", {}, el("a", { href: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + vid + "/", target: "_blank", rel: "noopener", text: "See it in ClinVar" }));
   const txIn = ((raw.match(/N[MR]_\d+/i) || [""])[0]).toUpperCase();
   const txWarn = name => { const m = txOf(name); return txIn && m[1] && m[1] !== txIn ? el("p", {}, el("strong", { text: "Check the NM_ code. " }), "Your report uses " + txIn + ", but ClinVar names this variant on " + m[0] + ". The same c. name on a different NM_ code can be a different change, so ask your genetics team to confirm it's yours.") : null; };
-  const askLink = () => { $("ask").classList.remove("hidden"); const a = el("a", { href: "#ask", text: "Ask about sharing your variant" }); return el("p", {}, "To ask whether it could be shared " + inC(c) + ", see ", a, " below."); };
+  const askLink = () => { $("ask").classList.remove("hidden"); return el("p", {}, "To ask whether it could be shared " + inC(c) + ", see ", el("a", { href: "#ask", text: "Ask about sharing your variant" }), " below."); };
   const uncertain = list => list.some(s => /uncertain|conflicting/i.test(s.cls)) ? el("p", {}, el("strong", { text: "Uncertain or conflicting results can change as more evidence is shared." }), " Ask your genetics team when yours was last reviewed.") : null;
+  const scope = gene ? gene : isMulti() ? "the " + V.sel.genes.length + " genes for " + V.sel.label : V.sel.genes[0];
   const pNames = q.startsWith("p.") ? [...new Set(exact.map(r => r.name))] : [];
   let outcome;
   if (pNames.length > 1) {
@@ -630,20 +788,21 @@ async function checkVariant(auto) {
     box.append(el("span", { class: "ans", text: "More than one variant has this p. name." }), el("p", { text: "Check the c. name on the report and pick yours, or type the c. name instead:" }), alts(pNames));
   } else if (exact.length) {
     const r = exact[0], here = exact.flatMap(x => x.subs.filter(s => s.country === c)), all = exact.flatMap(x => x.subs), wn = txWarn(r.name);
+    V.matchGene = gene || ([...r.genes].length === 1 ? [...r.genes][0] : "");
     if (here.length) {
       outcome = "included";
       box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Yes, your variant has been shared " + inC(c) + "." }), el("p", { text: r.name + " has been shared " + inC(c) + " by:" }));
       const ul = el("ul"); here.forEach(s => ul.append(el("li", { text: s.orgName + ", classified as " + s.cls.toLowerCase() + ", first submitted " + s.added + "." }))); box.append(ul);
       if (wn) box.append(wn);
       const u = uncertain(here); if (u) box.append(u);
-      if (all.length > here.length) box.append(el("p", { text: "Laboratories have shared it " + times(all.length) + " worldwide, " + (c === NOT_GIVEN ? "these included." : c + " included.") }));
+      if (all.length > here.length) box.append(el("p", { text: "Laboratories have shared it " + times(all.length) + " worldwide, " + theC(c) + " included." }));
       box.append(link(r.vid));
     } else {
       outcome = all.length ? "elsewhere-only" : "in-clinvar-tumour-only";
       const where = {}; all.forEach(s => { where[s.country] = (where[s.country] || 0) + 1; });
       const top = Object.entries(where).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + (n > 1 ? " (" + n + ")" : ""));
       const cls = {}; all.forEach(s => { const k = s.cls.toLowerCase(); cls[k] = (cls[k] || 0) + 1; });
-      box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Your variant is in ClinVar, but not " + inC(c) + " yet." }),
+      box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Your variant is in ClinVar, but nobody " + inC(c) + " has shared it yet." }),
         el("p", { text: all.length ? r.name + " has been shared " + times(all.length) + ", " + inC(top.length === 1 ? Object.keys(where)[0] : "elsewhere") + (top.length > 1 ? ": " + top.slice(0, 5).join(", ") + (top.length > 5 ? " and others" : "") : "") + ". Classified as " + Object.entries(cls).map(([k, n]) => k + (all.length > 1 ? " (" + n + ")" : "")).join(", ") + "." : r.name + " is in ClinVar only from tests on tumours." }));
       if (wn) box.append(wn);
       const u = uncertain(all); if (u) box.append(u);
@@ -654,22 +813,36 @@ async function checkVariant(auto) {
     box.append(el("span", { class: "ans", text: "Is it one of these?" }), el("p", { text: "These start the same way as " + raw + ". Check them against the report, letter for letter." }), alts(near));
   } else {
     outcome = "not-found";
-    box.append(el("span", { class: "ans", text: "Not found in ClinVar." }), el("p", { text: "We couldn't find " + raw + " for " + G.gene + " in ClinVar's release of " + relDate() + ", " + inC(c).replace(/^from/, "from") + " or anywhere else. A variant shared in the last week or so may not show yet." }));
-    const top = mainTx();
-    box.append(el("p", { class: "muted", text: "The c. name has to match the report letter for letter." + (txIn && top && txIn !== top ? " Your report uses " + txIn + ", but ClinVar names most " + G.gene + " variants on " + fullTx(top) + ", so the same change may be numbered differently here. Your genetics team can tell you its name on " + fullTx(top) + "." : "") }));
+    V.matchGene = gene;
+    box.append(el("span", { class: "ans", text: "Not found in ClinVar." }), el("p", { text: "We couldn't find " + raw + " for " + scope + " in ClinVar's release of " + relDate() + ", " + inC(c) + " or from anywhere else. A variant shared in the last week or so may not show yet." }));
+    const top = mainTx(recs);
+    box.append(el("p", { class: "muted", text: "The c. name has to match the report letter for letter." + (txIn && top && txIn !== top && (gene || !isMulti()) ? " Your report uses " + txIn + ", but ClinVar names most " + (gene || V.sel.genes[0]) + " variants on " + fullTx(recs, top) + ", so the same change may be numbered differently here. Your genetics team can tell you its name on " + fullTx(recs, top) + "." : "")
+      + (isMulti() && gene ? " Only " + gene + " was checked: choose \"Any of the " + V.sel.genes.length + " genes\" above to check them all." : "") }));
     box.append(askLink());
   }
-  if (auto !== true) track("variant-check/" + outcome, "Variant check: " + outcome.replace(/-/g, " "));
+  V.outcome = outcome; fillMsg();
+  if (auto !== true) track("variant-check/" + V.sel.kind + "/" + c + "/" + outcome, "Variant check (" + V.sel.kind + ", " + c + "): " + outcome.replace(/-/g, " "));
 }
 
 // ---------- the "ask about sharing" note ----------
 function fillMsg() {
   const v = $("v").value.trim(), child = document.querySelector('input[name="who"]:checked').value === "child";
-  $("gmsg").textContent = "Dear [name of your genetics clinic or genetic counsellor],\n\n" + (child ? "My child's" : "My") + " genetic test found a variant in " + (G ? G.gene : "[gene]") + ": " + (v || "[c. name]") + ". Could you ask the laboratory that did the test whether it shares its variant classifications with ClinVar, the free public database, and if so, whether " + (child ? "my child's" : "mine") + " could be shared?\n\nSharing records the variant and how it was classified, not who had the test. It lets other laboratories and doctors see how this variant has been classified, which may help other families. I understand that sharing practices and consent rules differ between countries and laboratories.\n\nThank you,\n[your name]";
+  const g = V ? (V.matchGene || (V.sel.genes.length === 1 ? V.sel.genes[0] : $("vgene").value || "[gene]")) : "[gene]";
+  const whose = child ? "my child's" : "my", c = country ? theC(country) : "this country";
+  const found = "Dear [name of your genetics clinic or genetic counsellor],\n\n" + (child ? "My child's" : "My") + " genetic test found a variant in " + g + ": " + (v || "[c. name]") + ".";
+  const tail = "\n\nSharing records the variant and how it was classified, not who had the test. I understand that sharing practices and consent rules differ between countries and laboratories.\n\nThank you,\n[your name]";
+  let body;
+  if (V && V.outcome === "elsewhere-only")
+    body = " Laboratories in other countries have already shared this variant with ClinVar, the free public database, but no laboratory in " + c + " has yet. Could you ask the laboratory that did " + whose + " test whether it shares its variant classifications with ClinVar, and if so, whether this one could be added? Another laboratory's classification alongside the existing ones can make the picture clearer for other families.";
+  else if (V && V.outcome === "not-found")
+    body = " As far as I can see, this variant isn't in ClinVar, the free public database, from any country yet. Could you ask the laboratory that did " + whose + " test whether it shares its variant classifications with ClinVar, and if so, whether this one could be shared? It would be the first record of this variant there, which could help other laboratories and families who find it later.";
+  else
+    body = " Could you ask the laboratory that did " + whose + " test whether it shares its variant classifications with ClinVar, the free public database, and if so, whether " + (child ? "my child's" : "mine") + " could be shared? It lets other laboratories and doctors see how this variant has been classified, which may help other families.";
+  $("gmsg").textContent = found + body + tail;
   $("gdone").textContent = "";
 }
 async function copyMsg() {
-  track("copied-note", "Copied the ask-about-sharing note");
+  track("copied-note/" + (V ? V.sel.kind : MODE) + "/" + (country || "none"), "Copied the ask-about-sharing note");
   try { await navigator.clipboard.writeText($("gmsg").textContent); $("gdone").textContent = "Copied."; }
   catch (e) { const r = document.createRange(); r.selectNodeContents($("gmsg")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); $("gdone").textContent = "Select the note and copy it."; }
 }
@@ -681,14 +854,14 @@ function download(name, rows) {
   const csv = "\ufeff" + [keys.join(","), ...rows.map(r => keys.map(k => q(r[k])).join(","))].join("\r\n");
   const a = el("a", { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: name }); document.body.append(a); a.click(); a.remove();
 }
-const slug = s => s.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "");
+const slug = s => s.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 60);
 async function csvSubmissions() {
-  if (!G) return;
-  if (!G.full) { const b = $("csv1"), t = b.textContent; b.disabled = true; b.textContent = "Loading..."; try { await ensureFull(G); renderDetail(country); } finally { b.disabled = false; b.textContent = t; } }
-  download("clinvar_" + slug(G.gene) + "_" + slug(country) + "_submissions.csv", lastDetail);
+  if (!V) return;
+  if (!V.full) { const b = $("csv1"), t = b.textContent; b.disabled = true; b.textContent = "Fetching..."; try { if (isMulti()) { if (!(await loadDetail(country))) return; } else { await full(V); renderDetail(country); } } finally { b.disabled = false; if (b.textContent === "Fetching...") b.textContent = t; } }
+  download("clinvar_" + slug(V.sel.label) + "_" + slug(country) + "_submissions.csv", lastDetail);
 }
 function csvOrgs() {
-  const rows = Object.entries(SUBM).filter(([, o]) => (o[3] === "i" ? INTL : (o[2] || NOT_GIVEN)) === country || (o[3] === "i" && o[2] === country))
+  const rows = Object.entries(SUBM).filter(([, o]) => ckey(o) === country || (o[3] === "i" && o[2] === country))
     .map(([id, o]) => ({ clinvar_org_id: id, organisation: o[0], type: o[1], country_used: o[2] || NOT_GIVEN, country_in_clinvar: o[4] || "", international: o[3] === "i" ? "yes" : "", submissions_this_release: o[5], tumour_only_submissions: o[6], clinvar_release: REL.release }))
     .sort((a, b) => b.submissions_this_release - a.submissions_this_release);
   download("clinvar_organisations_" + slug(country) + ".csv", rows);
@@ -700,7 +873,7 @@ async function boot() {
   try {
     REL = await getJSON(DATA + "/latest.json?t=" + Math.floor(Date.now() / 300000));
     const [man, subm, ctry] = await Promise.all([getJSON(url("manifest.json")), getJSON(url("submitters.json")), getJSON(url("countries.json"))]);
-    MAN = man; SUBM = subm;
+    MAN = man; SUBM = subm; buildCls();
     CTRY = ctry.filter(c => c[0] !== INTL && c[0] !== NOT_GIVEN && c[2] > 0);
   } catch (e) {
     $("cantreach").classList.remove("hidden"); $("status").textContent = "The page could not load its data (" + e.message + ").";
@@ -713,27 +886,33 @@ async function boot() {
     GENES = gj.genes.map(g => ({ sym: g[0], desc: g[1], syns: g[2] ? g[2].split("|") : [] }));
     GENES.forEach(g => { g.n = g.sym.toLowerCase(); g.ns = g.syns.map(s => s.toLowerCase()); });
   } catch (e) { /* typing a gene symbol still works without the list */ }
-  const p = new URLSearchParams(location.search), pc = p.get("country"), pg = p.get("gene");
+  const p = new URLSearchParams(location.search), pc = p.get("country"), pg = p.get("gene"), pcond = p.get("condition");
   if (pc) { const h = countryHits(pc); const m = h.find(x => cnorm(x.name) === cnorm(pc)) || h[0]; if (m) pickCountry(m.name); }
-  if (pg) pickGene(pg.trim().toUpperCase());
-  if (country && gene) search(false);
+  if (pcond) {
+    await setMode("condition", true);
+    const m = CONDS && (CONDS.find(c => c.name === pcond) || CONDS.find(c => c.n === norm(pcond)));
+    if (m) pickCond(m); else $("q").value = pcond;
+  } else if (pg) pickGene(pg.trim().toUpperCase());
+  if (country && SEL) search(false);
 }
 let qT, cT;
-$("q").addEventListener("input", () => { gene = ""; clearTimeout(qT); qT = setTimeout(renderGeneHits, 120); });
+$("q").addEventListener("input", () => { SEL = null; clearTimeout(qT); qT = setTimeout(renderHits, MODE === "gene" ? 120 : 180); });
 $("cq").addEventListener("input", () => { country = ""; clearTimeout(cT); cT = setTimeout(renderCountryHits, 80); });
 $("cq").addEventListener("focus", () => { if (!country) renderCountryHits(); });
 $("q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); search(); } });
-$("cq").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); resolveTyped(); if (country) { $("chits").textContent = ""; (gene ? $("run") : $("q")).focus(); } else renderCountryHits(); } });
+$("cq").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); resolveTyped(); if (country) { $("chits").textContent = ""; (SEL ? $("run") : $("q")).focus(); } else renderCountryHits(); } });
+$("mode").addEventListener("click", () => setMode(MODE === "gene" ? "condition" : "gene"));
 $("run").addEventListener("click", () => search());
 $("vgo").addEventListener("click", () => checkVariant());
 $("v").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); checkVariant(); } });
-$("v").addEventListener("input", fillMsg);
+$("v").addEventListener("input", () => { if (V) { V.outcome = ""; V.matchGene = ""; } fillMsg(); });
+$("vgene").addEventListener("change", () => { if (V) { V.outcome = ""; V.matchGene = ""; } $("vres").textContent = ""; $("vtx").textContent = ""; fillMsg(); });
 $("gcopy").addEventListener("click", copyMsg);
 document.querySelectorAll('input[name="who"]').forEach(r => r.addEventListener("change", fillMsg));
 $("csv1").addEventListener("click", csvSubmissions);
-$("csv2").addEventListener("click", () => G && download("clinvar_" + slug(G.gene) + "_all_countries.csv", lastCountries));
+$("csv2").addEventListener("click", () => V && download("clinvar_" + slug(V.sel.label) + "_all_countries.csv", lastCountries));
 $("csv3").addEventListener("click", () => country && SUBM && csvOrgs());
-$("moredetail").addEventListener("toggle", () => { if ($("moredetail").open && G && !G.full) ensureFull(G).then(() => renderDetail(country)); });
+$("moredetail").addEventListener("toggle", () => { if ($("moredetail").open && V && !V.full && !(isMulti() && V.mb > BIG_MB)) { if (isMulti()) loadDetail(country); else full(V).then(() => renderDetail(country)); } });
 fillMsg(); boot();
 </script>
 <script data-goatcounter="https://ukclinvarsearch.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>

@@ -41,6 +41,16 @@ for gene, least in (("CHAMP1", 400), ("TSC1", 5000), ("BRCA1", 14000)):
     if n is not None and n < least:
         problems.append(f"{gene} has {n} records (expected at least {least})")
 
+if not os.path.exists(f"{pub}/conditions.json"):
+    problems.append("conditions.json is missing: run make_conditions.py")
+else:
+    conds = json.load(open(f"{pub}/conditions.json"))["conds"]
+    if len(conds) < 7000:
+        problems.append(f"only {len(conds):,} conditions (expected over 7,000)")
+    ts = next((c for c in conds if c[0] == "Tuberous sclerosis syndrome"), None)
+    if not ts or not {"TSC1", "TSC2"} <= set(ts[2]) or not ts[4]:
+        problems.append("Tuberous sclerosis syndrome is missing, or lacks TSC1, TSC2 or its totals")
+
 if previous != "-" and os.path.exists(f"{previous}/manifest.json"):
     p = json.load(open(f"{previous}/manifest.json"))
     if m["submissions"] < 0.98 * p["submissions"]:

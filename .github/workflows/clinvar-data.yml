@@ -28,6 +28,8 @@ concurrency:
 env:
   XML_URL: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/xml/weekly_release/ClinVarVCVRelease_00-latest_weekly.xml.gz
   ORG_URL: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/organization_summary.txt
+  GCS_URL: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/gene_condition_source_id
+  MGCONSO_URL: https://ftp.ncbi.nlm.nih.gov/pub/medgen/MGCONSO.RRF.gz
   DATA_SITE: https://clinvar-data.raredisease.tools
   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -97,6 +99,14 @@ jobs:
         env:
           CLINVAR_MD5: ${{ steps.check.outputs.md5 }}
         run: python3 clinvar-data/stage_b.py out organization_summary.txt clinvar-data/config pub
+
+      - name: Conditions and their genes
+        if: steps.check.outputs.new == 'true'
+        run: |
+          set -euo pipefail
+          curl -sS --fail --retry 5 -o gene_condition_source_id "$GCS_URL"
+          curl -sS --fail --retry 5 -o MGCONSO.RRF.gz "$MGCONSO_URL"
+          python3 clinvar-data/make_conditions.py "pub/${{ steps.download.outputs.release }}" gene_condition_source_id MGCONSO.RRF.gz
 
       - name: Check the build
         if: steps.check.outputs.new == 'true'

@@ -14,6 +14,15 @@ It never changes the page. When something needs a person to look at it, it opens
   5. A new organisation listed under another country that looks like a UK one (as Genomics England was).
   6. An organisation already reviewed as not UK (monitor/ignored_ids.json) whose country changes.
 
+For ClinVar by Country (clinvar.raredisease.tools/world), from organization_summary.txt alone (no searches:
+only the UK page searches ClinVar by organisation name):
+  7. A consortium, LSDB, registry, database or other resource, not on the international list, that passes
+     250 submissions: it may need to move to "International consortia and global databases".
+  8. An organisation with no country in ClinVar, not covered by an override, that passes 100 submissions.
+  9. A change in ClinVar to any organisation in clinvar-data/config/country_overrides.json or
+     international_ids.json: a new name, a new country (an override may no longer be needed), or gone.
+  Its own state is kept in monitor/world_state.json.
+
 State from the last run is kept in monitor/state.json; the workflow commits it back each week, which
 also stops GitHub switching the scheduled job off after 60 days without repository activity.
 
@@ -25,6 +34,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 PAGE = os.path.join(ROOT, "public", "index.html")
 STATE = os.path.join(HERE, "state.json")
+WORLD_STATE = os.path.join(HERE, "world_state.json")
+CONFIG = os.path.join(ROOT, "clinvar-data", "config")
 IGNORED = os.path.join(HERE, "ignored_ids.json")
 ORG_URL = "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/organization_summary.txt"
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
@@ -35,6 +46,10 @@ HUB_OR_NHS = ("NHS Genomic Laboratory Hub", "Other NHS lab")
 INTL_CAT = "International database or consortium listed under the UK"
 JUMP_MIN = 250          # a week's rise in submissions worth a look, for non-NHS UK organisations
 SEARCH_DROP = 0.5       # flag a name whose search now finds less than half of last week's records
+INTL_MIN = 250          # ClinVar by Country: a consortium or resource passing this many submissions
+BLANK_MIN = 100         # ClinVar by Country: an organisation with no country passing this many
+INTL_TYPES = {"consortium", "LSDB", "resource", "patient registry"}
+INTL_NAME = re.compile(r"consortium|database|\bLSDB\b|\bLOVD\b|registry|resource|network|initiative|alliance|expert panel|\bClinGen\b", re.I)
 
 POSTCODE = re.compile(r"\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b")
 UK_MARKERS = re.compile(
@@ -68,7 +83,7 @@ def fetch_orgs():
             n = int(row[6] or 0)
         except ValueError:
             n = 0
-        orgs[row[1].strip()] = {"name": row[0].strip(), "address": row[3].strip(), "city": row[4].strip(),
+        orgs[row[1].strip()] = {"name": row[0].strip(), "type": row[2].strip(), "address": row[3].strip(), "city": row[4].strip(),
                                 "country": row[5].strip(), "n": n}
     if len(orgs) < 1000:
         sys.exit("ClinVar's organisation file looks incomplete (%d rows); stopping without changing anything." % len(orgs))
@@ -146,6 +161,77 @@ def open_issue(title, body):
         print("Opened issue:", json.load(r).get("html_url"))
 
 
+def world_checks(orgs):
+    """ClinVar by Country's checks (7 to 9 above). Returns (findings, new world state, notes)."""
+    overrides = load(os.path.join(CONFIG, "country_overrides.json"), {})
+    intl = load(os.path.join(CONFIG, "international_ids.json"), {})
+    ws = load(WORLD_STATE, {})
+    first = "watched" not in ws
+    findings, notes = [], []
+    # 7 and 8: passing a threshold since last week (or new and already past it)
+    prev_n = ws.get("candidates", {})
+    candidates = {}
+    for i, o in orgs.items():
+        if i in intl or i in overrides:
+            continue
+        intl_like = o["type"] in INTL_TYPES or bool(INTL_NAME.search(o["name"]))
+        blank = not o["country"]
+        if not (intl_like or blank):
+            continue
+        candidates[i] = o["n"]
+        was = prev_n.get(i)
+        if first:
+            continue
+        label = "%s (%s), %s, %d submissions" % (o["name"], i, o["country"] or "no country", o["n"])
+        if intl_like and o["n"] >= INTL_MIN and (was is None or was < INTL_MIN):
+            findings.append(("ClinVar by Country", "%s: a %s passing %d submissions that isn't on the international list. Decide whether it counts under its country or under \"International consortia and global databases\" (clinvar-data/config/international_ids.json)." % (label, o["type"] or "organisation", INTL_MIN)))
+        if blank and o["n"] >= BLANK_MIN and (was is None or was < BLANK_MIN):
+            findings.append(("ClinVar by Country", "%s: no country in ClinVar and past %d submissions, so it counts under \"Country not given\". Add an override in clinvar-data/config/country_overrides.json if its country is clear." % (label, BLANK_MIN)))
+    # 9: upstream changes to the organisations the overrides and international list depend on
+    watched_before = ws.get("watched", {})
+    watched = {}
+    for i in sorted(set(overrides) | set(intl), key=lambda k: int(k) if k.isdigit() else 0):
+        now = orgs.get(i)
+        where = "country_overrides.json" if i in overrides else "international_ids.json"
+        if i in overrides and i in intl:
+            where = "country_overrides.json and international_ids.json"
+        if not now:
+            if watched_before.get(i, {}).get("present", True) and not first:
+                findings.append(("ClinVar by Country", "Organisation %s (in %s) is no longer in ClinVar's organisation file." % (i, where)))
+            watched[i] = {"present": False}
+            continue
+        watched[i] = {"present": True, "name": now["name"], "country": now["country"], "type": now["type"]}
+        was = watched_before.get(i)
+        if first or not was or not was.get("present"):
+            continue
+        label = "%s (%s, in %s)" % (now["name"], i, where)
+        if was["name"] != now["name"]:
+            findings.append(("ClinVar by Country", "%s has a new name in ClinVar (was \"%s\")." % (label, was["name"])))
+        if was["country"] != now["country"]:
+            extra = ""
+            if i in overrides and now["country"] == overrides[i].get("country"):
+                extra = " ClinVar now agrees with the override, which can be removed."
+            findings.append(("ClinVar by Country", "%s is now listed under %s (was %s).%s" % (label, now["country"] or "no country", was["country"] or "no country", extra)))
+        if was.get("type") != now["type"]:
+            findings.append(("ClinVar by Country", "%s is now a \"%s\" in ClinVar (was \"%s\")." % (label, now["type"], was.get("type"))))
+    if first:
+        notes.append("ClinVar by Country checks: first run, so this week's figures are saved as the starting point.")
+    notes.append("ClinVar by Country: watching %d overrides and %d international entries, and %d consortia, resources and organisations with no country." % (len(overrides), len(intl), len(candidates)))
+    return findings, {"watched": watched, "candidates": candidates}, notes
+
+
+def save_world_state(ws):
+    with open(WORLD_STATE, "w", encoding="utf-8") as f:
+        f.write("{\n")
+        for j, k in enumerate(("watched", "candidates")):
+            items = sorted(ws[k].items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 0)
+            f.write('  "%s": {\n' % k)
+            for i, (a, b) in enumerate(items):
+                f.write("    %s: %s%s\n" % (json.dumps(a), json.dumps(b, ensure_ascii=False), "," if i < len(items) - 1 else ""))
+            f.write("  }%s\n" % ("," if j < 1 else ""))
+        f.write("}\n")
+
+
 def main():
     orgs, release = fetch_orgs()
     listed = page_list()
@@ -218,6 +304,9 @@ def main():
             if was and was["country"] != now["country"]:
                 findings.append(("Reviewed before as not UK", "%s (%s) is now listed under %s (was %s)." % (now["name"], i, now["country"] or "no country", was["country"] or "no country")))
 
+    wfind, world_state, world_notes = world_checks(orgs)
+    findings.extend(wfind)
+
     new_state = {"release": release, "last_run": datetime.date.today().isoformat(), "search_counts": search_counts,
                  "reported": state.get("reported", []),
                  # full details for the organisations being watched; just the country for the rest, which is
@@ -228,6 +317,7 @@ def main():
     summary = ["ClinVar organisation file: %s." % release, "Organisations in ClinVar: %d. On the page's list: %d." % (len(orgs), len(listed))]
     if first_run:
         summary.append("First run: this week's ClinVar list is saved as the starting point, so new organisations are flagged from next week.")
+    summary.extend(world_notes)
     # report each finding once: something still unresolved from an earlier week isn't raised again
     already = set(state.get("reported", []))
     fresh = [f for f in findings if f[1] not in already]
@@ -240,7 +330,7 @@ def main():
         still = len(findings) - len(fresh)
         if still:
             body += "\n\n%d thing%s raised in an earlier issue %s still unresolved." % (still, "" if still == 1 else "s", "is" if still == 1 else "are")
-        body += "\n\n---\nNothing on the page has been changed. To stop a reviewed non-UK organisation being flagged again, add its ID to `monitor/ignored_ids.json`."
+        body += "\n\n---\nNothing on either page has been changed. To stop a reviewed non-UK organisation being flagged again, add its ID to `monitor/ignored_ids.json`."
         open_issue("ClinVar organisation check: %d thing%s to look at (%s)" % (len(fresh), "" if len(fresh) == 1 else "s", datetime.date.today().isoformat()), body)
     else:
         print("Nothing new to flag." + (" %d earlier finding(s) still unresolved." % len(findings) if findings else ""))
@@ -249,6 +339,7 @@ def main():
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
             f.write("\n\n".join(summary) + "\n\n" + ("%d new finding(s); see the issue." % len(fresh) if fresh else "Nothing new to flag.") + "\n")
     save_state(new_state)
+    save_world_state(world_state)
 
 
 if __name__ == "__main__":
