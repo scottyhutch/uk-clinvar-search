@@ -13,7 +13,7 @@ Builds the data behind ClinVar by Country (clinvar.raredisease.tools/world) from
 ## Rules a rebuild must keep
 
 - **Counting:** a submission is counted once per record; tumour-only submissions (every origin "somatic") are left out of all four classification groups and kept in their own slot. The groups are fixed in `stage_b.py` (`GROUP`), and `make_conditions.py` and the page use the same table, so rows always add up to the summaries.
-- **Countries:** `config/country_overrides.json` (24 entries) wins over ClinVar's country; `config/international_ids.json` (82 entries) puts a body on the "International consortia and global databases" row, with its `host` country shown on that country's muted second line (`""` for none). Both are listed in full below.
+- **Countries:** `config/country_overrides.json` (24 entries) wins over ClinVar's country; `config/international_ids.json` (82 entries) puts a body on the "International databases and registries" row, with its `host` country shown on that country's muted second line (`""` for none). Both are listed in full below.
 - **Conditions with several genes:** count each VariationID once across the genes' own lists (records with 2 to 10 genes) and their CNV references (records with more than 10 genes).
 - **Cache-busting:** dated folders are cached for 7 days (`immutable`) and `latest.json` for 5 minutes. The page adds `?v=<built>` from `latest.json` to every file it fetches from a dated folder, so a forced rebuild of the same release shows within 5 minutes.
 - **Headers:** `make_site.py` writes `_headers`: `Access-Control-Allow-Origin: *` (the data is public, and branch previews of the page can read it) and `X-Content-Type-Options: nosniff` everywhere, plus the caching above.
@@ -127,7 +127,7 @@ Conditions, for searching by condition name:
 
 ## The 82 international databases and consortia
 
-`config/international_ids.json`. They count on the "International consortia and global databases" row, not under any country; a host country also shows them on its muted second line.
+`config/international_ids.json`. They count on the "International databases and registries" row, not under any country; a host country also shows them on its muted second line.
 
 | OrgID | Database or consortium | Kind | Host country (muted line) |
 | --- | --- | --- | --- |
