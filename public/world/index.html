@@ -328,7 +328,7 @@
 
         <div class="panel check hidden" id="ask">
           <h2>Ask about sharing your variant</h2>
-          <p>Families can't add variants to ClinVar, but the clinic or genetic counsellor who arranged your test can ask the lab. Sharing practices and consent rules differ between countries and labs, so this note asks rather than requests.</p>
+          <p>Families can't add variants to ClinVar directly, but the clinic or genetic counsellor who arranged your test can ask the lab. Sharing practices and consent rules differ between countries and labs, so this note asks whether sharing is possible.</p>
           <fieldset class="who"><legend>Who had the test?</legend>
             <label><input type="radio" name="who" value="me" checked> Me</label>
             <label><input type="radio" name="who" value="child"> My child</label>
@@ -696,7 +696,7 @@ async function search(push) {
       v = { sel, summary: cs.s, r: cs.r, vc: cs.v, mb: cs.mb };
     }
     if (my !== runId) return;
-    v.byGene = {}; v.outcome = ""; v.matchGene = ""; v.allowAll = false;
+    v.byGene = {}; v.outcome = ""; v.matchGene = ""; v.matchName = ""; v.allowAll = false;
     V = v; T = tallies(V.summary);
     $("status").textContent = "";
     render(c);
@@ -860,7 +860,7 @@ function vmatch(name, q) {
 }
 async function checkVariant(auto) {
   const box = $("vres"), raw = $("v").value.trim();
-  V && (V.outcome = "", V.matchGene = ""); fillMsg();
+  V && (V.outcome = "", V.matchGene = "", V.matchName = ""); fillMsg();
   if (!V) return;
   box.textContent = "";
   if (!raw) { if (auto !== true) box.append(el("p", { class: "muted", text: "Type the variant from the report first, for example c.1192C>T." })); return; }
@@ -935,16 +935,27 @@ async function checkVariant(auto) {
       + (isMulti() && gene ? " Only " + gene + " was checked: choose \"Any of the " + V.sel.genes.length + " genes\" above to check them all." : "") }));
     box.append(askLink());
   }
+  const names = [...new Set(exact.map(r => r.name))];
+  V.matchName = outcome !== "several-p-names" && names.length === 1 && !txWarn(names[0]) ? names[0] : "";
   V.outcome = outcome; fillMsg();
   if (auto !== true) track("variant-check/" + V.sel.kind + "/" + c + "/" + outcome, "Variant check (" + V.sel.kind + ", " + c + "): " + outcome.replace(/-/g, " "));
 }
 
 // ---------- the "ask about sharing" note ----------
+// the variant as the message names it: ClinVar's full name (NM_ code, c. and p. names) when the check found exactly one
+// record, otherwise what was typed, with a gap to fill for the NM_ code or c. name it lacks
+function letterVariant(typed, gene, matched) {
+  if (matched) return matched;
+  if (!typed) return (gene ? gene + " " : "") + "[NM_ code and c. name from the report]";
+  const lead = gene && !typed.toLowerCase().includes(gene.toLowerCase()) ? gene + " " : "";
+  const miss = [!/N[MR]_\d+/i.test(typed) && "NM_ code", !/(^|[\s:(])c\./i.test(typed) && "c. name"].filter(Boolean);
+  return lead + typed + (miss.length ? " (" + miss.join(" and ") + ": [from the report])" : "");
+}
 function fillMsg() {
   const v = $("v").value.trim(), child = document.querySelector('input[name="who"]:checked').value === "child";
   const g = V ? (V.matchGene || (V.sel.genes.length === 1 ? V.sel.genes[0] : $("vgene").value || "[gene]")) : "[gene]";
   const whose = child ? "my child's" : "my", c = country ? theC(country) : "this country";
-  const found = "Dear [name of your genetics clinic or genetic counsellor],\n\n" + (child ? "My child's" : "My") + " genetic test found a variant in " + g + ": " + (v || "[c. name]") + ".";
+  const found = "Dear [name of your genetics clinic or genetic counsellor],\n\n" + (child ? "My child's" : "My") + " genetic test found a variant in " + g + ": " + letterVariant(v, "", V ? V.matchName : "") + ".";
   const tail = "\n\nSharing records the variant and how it was classified, not who had the test. I understand that sharing practices and consent rules differ between countries and laboratories.\n\nThank you,\n[your name]";
   let body;
   if (V && V.outcome === "elsewhere-only")
@@ -952,7 +963,7 @@ function fillMsg() {
   else if (V && V.outcome === "not-found")
     body = " As far as I can see, this variant isn't in ClinVar, the free public database, from any country yet. Could you ask the laboratory that did " + whose + " test whether it shares its variant classifications with ClinVar, and if so, whether this one could be shared? It would be the first record of this variant there, which could help other laboratories and families who find it later.";
   else
-    body = " Could you ask the laboratory that did " + whose + " test whether it shares its variant classifications with ClinVar, the free public database, and if so, whether " + (child ? "my child's" : "mine") + " could be shared? It lets other laboratories and doctors see how this variant has been classified, which may help other families.";
+    body = " Could you ask the laboratory that did " + whose + " test whether it shares its variant classifications with ClinVar, the free public database, and if so, whether " + (child ? "my child's" : "mine") + " could be shared? Sharing lets other laboratories and doctors see how this variant has been classified, which may help other families.";
   $("gmsg").textContent = found + body + tail;
   $("gdone").textContent = "";
 }
@@ -1020,8 +1031,8 @@ $("mode").addEventListener("click", () => setMode(MODE === "gene" ? "condition" 
 $("run").addEventListener("click", () => search());
 $("vgo").addEventListener("click", () => checkVariant());
 $("v").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); checkVariant(); } });
-$("v").addEventListener("input", () => { if (V) { V.outcome = ""; V.matchGene = ""; } fillMsg(); });
-$("vgene").addEventListener("change", () => { if (V) { V.outcome = ""; V.matchGene = ""; } $("vres").textContent = ""; $("vtx").textContent = ""; fillMsg(); });
+$("v").addEventListener("input", () => { if (V) { V.outcome = ""; V.matchGene = ""; V.matchName = ""; } fillMsg(); });
+$("vgene").addEventListener("change", () => { if (V) { V.outcome = ""; V.matchGene = ""; V.matchName = ""; } $("vres").textContent = ""; $("vtx").textContent = ""; fillMsg(); });
 $("gcopy").addEventListener("click", copyMsg);
 document.querySelectorAll('input[name="who"]').forEach(r => r.addEventListener("change", fillMsg));
 $("csv1").addEventListener("click", csvSubmissions);
