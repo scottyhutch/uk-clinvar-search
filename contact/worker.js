@@ -1,6 +1,7 @@
 // raredisease-contact: the contact form linked from the footers of clinvar.raredisease.tools and /world.
 // GET /  shows the form; POST /send checks it (Turnstile, a hidden field, a rate limit) and emails it
 // to Scott with Sophie in Cc, with the visitor's address as Reply-To. Nothing is stored.
+// Its email() handler also passes mail for info@raredisease.tools on to both of them.
 //
 // Bindings (set when the Worker is uploaded, not in this file):
 //   EMAIL      send_email, allowed_destination_addresses: TO and CC below
@@ -166,5 +167,12 @@ export default {
     try { await deliver(env, msg); }
     catch (e) { console.log("send failed: " + (e.code || e.message)); return again("Your message couldn't be sent just now. Please try again in a few minutes.", 502); }
     return html(page(env, { from: src, sent: true }));
+  },
+
+  // info@raredisease.tools: Email Routing hands each message here, and it goes on to both of us.
+  // (A routing rule can forward to only one address.) Scott's copy first; if it fails, the sender gets a bounce.
+  async email(message) {
+    await message.forward(TO.email);
+    try { await message.forward(CC.email); } catch (e) { console.log("forward to Sophie failed: " + (e.code || e.message)); }
   },
 };
