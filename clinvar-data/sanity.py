@@ -54,13 +54,21 @@ else:
     if not ts or not {"TSC1", "TSC2"} <= set(ts[2]) or not ts[4]:
         problems.append("Tuberous sclerosis syndrome is missing, or lacks TSC1, TSC2 or its totals")
 
+england = sum(json.load(open(f"{pub}/england.json"))["months"].values())
+if england < 8000:
+    problems.append(f"only {england:,} submissions from NHS labs in England (9,233 on 15 December 2026): a lab's ID in scorecard/hub_labs.csv may have changed")
+if previous != "-" and os.path.exists(f"{previous}/england.json"):
+    was = sum(json.load(open(f"{previous}/england.json"))["months"].values())
+    if england < 0.9 * was:
+        problems.append(f"submissions from NHS labs in England fell from {was:,} to {england:,}: a lab's ID in scorecard/hub_labs.csv may have changed")
+
 if previous != "-" and os.path.exists(f"{previous}/manifest.json"):
     p = json.load(open(f"{previous}/manifest.json"))
     if m["submissions"] < 0.98 * p["submissions"]:
         problems.append(f"submissions fell from {p['submissions']:,} to {m['submissions']:,} since {p['release']}")
 
 print(json.dumps({"release": m["release"], "records": stats["records"], "submissions": m["submissions"],
-                  "tumour_only": m["tumour_only"], "files": len(sizes), "largest_MB": round(max(sizes) / 1e6, 2)}))
+                  "tumour_only": m["tumour_only"], "england": england, "files": len(sizes), "largest_MB": round(max(sizes) / 1e6, 2)}))
 if problems:
     print("PROBLEMS:\n- " + "\n- ".join(problems))
     sys.exit(1)

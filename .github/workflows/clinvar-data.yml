@@ -1,7 +1,7 @@
 name: ClinVar by Country data
 
 # Builds ClinVar by Country's data from ClinVar's weekly release and publishes it to the clinvar-data
-# Worker (clinvar-data.raredisease.tools). It never touches the UK page.
+# Worker (clinvar-data.raredisease.tools). It never changes the UK page, which reads the data for its worldwide figures and its England chart.
 #
 # ClinVar's weekly XML has been arriving on Wednesdays. The job runs on Thursday, and again on Friday
 # in case a holiday delays the release. Each run first compares ClinVar's small .md5 file with the

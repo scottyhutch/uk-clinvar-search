@@ -6,8 +6,11 @@ One compact JSON line per VariationArchive record:
   records with <= T genes  -> buckets/gNN.jsonl (a copy per gene, bucket = hash(gene) % 64)
   records with  > T genes  -> cnv.jsonl (once) + cnv_index.tsv (gene <tab> VariationID)
 Memory stays flat: each record is cleared after it is written.
+
+It also counts, by month, the new germline submissions from the NHS labs in England listed in
+scorecard/hub_labs.csv (england.json), for the chart on the UK page. Only England's totals are written.
 """
-import json, sys, os, time, zlib
+import csv, json, sys, os, time, zlib
 from collections import Counter
 from lxml import etree
 
@@ -24,6 +27,9 @@ cls_tags = Counter()
 org_names = {}  # OrgID -> SubmitterName as the XML gives it
 release = None
 t0 = time.time()
+
+HUB_LABS = {int(r["id"]) for r in csv.DictReader(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scorecard", "hub_labs.csv"), encoding="utf-8"))}
+england = Counter()  # "2025-08" -> submissions first shared that month
 
 CLS_KIND = {"GermlineClassification": "G", "SomaticClinicalImpact": "S", "OncogenicityClassification": "O"}
 
@@ -107,6 +113,8 @@ try:
                 acc.get("DateCreated"), acc.get("DateUpdated"), dle, kind, desc, rev,
                 origins, methods, sorted(conds.get(ca.get("ID"), ())),
             ])
+            if kind == "G" and int(acc.get("OrgID") or 0) in HUB_LABS:
+                england[acc.get("DateCreated")[:7]] += 1
             stats[f"cls_{kind}"] += 1
         stats["submissions"] += len(subs)
         rec = {"v": int(el.get("VariationID")), "a": el.get("Accession"), "n": el.get("VariationName"),
@@ -138,6 +146,7 @@ except etree.XMLSyntaxError as e:
 for f in bf + [cnv, cnvidx]:
     f.close()
 json.dump(org_names, open(f"{out}/xml_org_names.json", "w"), ensure_ascii=False)
+json.dump({"release": release, "labs": len(HUB_LABS), "months": dict(sorted(england.items()))}, open(f"{out}/england.json", "w"), separators=(",", ":"))
 json.dump({"release": release, "threshold": T, "seconds": round(time.time() - t0), "stats": stats,
            "ngenes_hist": {str(k): v for k, v in sorted(ngenes_hist.items())}, "unknown_cls_tags": cls_tags},
           open(f"{out}/stage_a_stats.json", "w"), indent=1)

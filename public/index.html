@@ -1114,7 +1114,9 @@ function checkVariant(auto) {
     track("variant-check/" + outcome, "Variant check: " + outcome.replace(/-/g, " "));
   }
 }
-// ---------- England: tests reported and new ClinVar records, by quarter (lists/england.json) ----------
+// ---------- England: tests reported and new ClinVar records, by quarter ----------
+// New records come from the weekly data (england.json there), so they update themselves. NHS England's test figures are in
+// lists/england.json, updated each quarter with scorecard/england.py, beside a spare copy of the records.
 function engChart(box, rows, col, title, colour, step, tip) {
   const NS = "http://www.w3.org/2000/svg", mk = (tag, a, txt) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; return e; };
   const W = Math.max(240, box.clientWidth), H = 136, L = 42, R = 4, T = 24, B = 20, pw = W - L - R, ph = H - T - B, sw = pw / rows.length, gap = Math.max(2, sw * .18), bw = sw - gap;
@@ -1133,11 +1135,30 @@ function engChart(box, rows, col, title, colour, step, tip) {
   });
   box.textContent = ""; box.append(svg);
 }
-fetch("/lists/england.json").then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => {
+async function england() {
+  const kept = await wget("/lists/england.json"); let rec = kept.records;
+  try {
+    const L = await withTimeout(wget(DATA + "/latest.json?t=" + Math.floor(Date.now() / 300000)), 6000);
+    const r = L && await withTimeout(wget(DATA + "/" + L.folder + "/england.json?v=" + encodeURIComponent(L.built)), 6000);
+    if (r && r.months && r.release >= rec.release) rec = r;
+  } catch (e) {}      // the spare copy will do
+  const T = kept.tests, tested = Object.keys(T).sort(), last = tested[tested.length - 1], quarters = [], since = { tests: 0, new_records: 0 };
+  for (let y = 2023, m = 4; y + "-" + String(m).padStart(2, "0") <= rec.release.slice(0, 7); m === 12 ? (y++, m = 1) : m++) {
+    const k = y + "-" + String(m).padStart(2, "0"), name = i => new Date(Date.UTC(y, i, 1)).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }).slice(0, 3);
+    if (m % 3 === 1) quarters.push([k + "-01", name(m - 1) + "\u2013" + name(m + 1) + " " + y, 0, 0]);
+    const q = quarters[quarters.length - 1], n = rec.months[k] || 0;
+    q[2] = k in T && q[2] != null ? q[2] + T[k] : null; q[3] += n;
+    if (k >= "2024-04" && k <= last) { since.tests += T[k]; since.new_records += n; }
+  }
+  // a quarter's tests are only shown once all three of its months are published
+  const lq = quarters[quarters.length - 1]; if (Number(rec.release.slice(5, 7)) % 3) lq[2] = null;
+  return { clinvar: rec.release, last_month: last + "-01", since: { from: "2024-04-01", ...since }, quarters };
+}
+england().then(d => {
   const month = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   $("englead").append("From " + month(d.since.from) + " to " + month(d.last_month) + ", they reported ", el("strong", { text: fmt(d.since.tests) + " rare and inherited disease tests" }), " and added ", el("strong", { text: fmt(d.since.new_records) + " new records" }), " to ClinVar. That's about " + Math.round(d.since.new_records / d.since.tests * 1000) + " for every 1,000 tests.");
   const t = $("engtable"); t.append(el("thead", {}, el("tr", {}, ...["Quarter", "Tests", "New records"].map(h => el("th", { scope: "col", text: h })))), el("tbody", {}, ...d.quarters.map((q, i) => el("tr", {}, el("td", { text: q[1] + (i === d.quarters.length - 1 ? " so far" : "") }), el("td", { text: q[2] == null ? "not yet" : fmt(q[2]) }), el("td", { text: fmt(q[3]) })))));
-  $("engsrc").append("England only: NHS England's test figures don't cover Scotland, Wales or Northern Ireland. Tests are from ", el("a", { href: "https://www.england.nhs.uk/statistics/statistical-work-areas/genomic-testing-activity/", target: "_blank", rel: "noopener", text: "NHS England's genomic testing activity" }), ", up to " + month(d.last_month) + ", and don't include tumour tests. Records are from ClinVar's weekly release of " + longDate(d.clinvar) + ": the first time an NHS lab in England shared its classification of a variant. A lab that uploads a backlog shows as a spike.");
+  $("engsrc").append("England only: NHS England's test figures don't cover Scotland, Wales or Northern Ireland. Tests are from ", el("a", { href: "https://www.england.nhs.uk/statistics/statistical-work-areas/genomic-testing-activity/", target: "_blank", rel: "noopener", text: "NHS England's genomic testing activity" }), ", up to " + month(d.last_month) + ", and don't include tumour tests. Records are from ClinVar's weekly release of " + longDate(d.clinvar) + ": the first time an NHS lab in England shared its classification of a variant. A lab that uploads a backlog shows as a spike. New records are added here every week, and tests each quarter when NHS England publishes them.");
   $("england").classList.remove("hidden");
   const draw = () => { const tip = document.querySelector(".etip"); engChart($("eng1"), d.quarters, 2, "Tests reported", "var(--tests)", 20000, tip); engChart($("eng2"), d.quarters, 3, "New ClinVar records", "var(--accent)", 1000, tip); };
   draw(); let last = innerWidth; addEventListener("resize", () => { if (innerWidth !== last) { last = innerWidth; draw(); } });

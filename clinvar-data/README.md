@@ -6,7 +6,7 @@ Builds the data behind ClinVar by Country (clinvar.raredisease.tools/world) from
 
 1. **Download** ClinVar's weekly VCV XML (6.1 GB) to disk, resuming if cut off, and check its MD5; download `organization_summary.txt`.
 2. **Stage A** (`stage_a.py`): stream the XML into 64 gene buckets on disk. A record with 10 genes or fewer is copied into the bucket of each of its genes; a record with more goes once to `cnv.jsonl`.
-3. **Stage B** (`stage_b.py`): write the release folder: gene packs, CNV packs, the 64-file gene index, `submitters.json`, `countries.json` and `manifest.json`, applying the overrides and the international list.
+3. **Stage B** (`stage_b.py`): write the release folder: gene packs, CNV packs, the 64-file gene index, `submitters.json`, `countries.json` and `manifest.json`, applying the overrides and the international list. It also copies stage A's `england.json`: new germline submissions by month from the NHS labs in England (`scorecard/hub_labs.csv`), England's total only, for the chart on the UK page.
 4. **Conditions** (`make_conditions.py`): from ClinVar's `gene_condition_source_id` and MedGen's `MGCONSO.RRF.gz`, write `conditions.json` and `conditions/NN.json` (below).
 5. **Check** (`sanity.py`), **assemble** (`make_site.py`), **deploy** (`wrangler deploy`), then keep the release as a GitHub Release for next week.
 
@@ -24,7 +24,7 @@ Builds the data behind ClinVar by Country (clinvar.raredisease.tools/world) from
 ## Publishing
 
 - **Schedule:** Thursdays 06:41 UTC, and again on Fridays in case a holiday delays ClinVar's release. A run first compares ClinVar's `.md5` file with `source_md5` in the live `latest.json` and stops if they match.
-- **Checks:** `sanity.py` stops the run before anything is published if the XML ended early, the totals don't reconcile, the file count or a file size passes Cloudflare's limits, CHAMP1, TSC1 or BRCA1 look wrong, `conditions.json` is missing or short (fewer than 7,000 conditions, or tuberous sclerosis without TSC1, TSC2 and its totals), or submissions fell more than 2% since last week.
+- **Checks:** `sanity.py` stops the run before anything is published if the XML ended early, the totals don't reconcile, the file count or a file size passes Cloudflare's limits, CHAMP1, TSC1 or BRCA1 look wrong, `conditions.json` is missing or short (fewer than 7,000 conditions, or tuberous sclerosis without TSC1, TSC2 and its totals), submissions fell more than 2% since last week, or the NHS labs in England have fewer than 8,000 submissions or fell more than 10%.
 - **Two weeks live:** `make_site.py` publishes this week's folder and last week's, which the run fetches from the previous GitHub Release (`clinvar-data-<release>`, newest four kept), plus `latest.json` and `_headers` (open CORS, and caching).
 - **Deploy:** `wrangler deploy` with `wrangler.jsonc`, which names only the Worker, its compatibility date and the assets folder, and turns off the `workers.dev` address and preview URLs. The custom domain is set in the Cloudflare dashboard, so the deploy key needs only the `clinvar-data` Worker's Editor role. The run needs two repository secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 - **On failure:** the run opens a GitHub issue. Last week's data stays live.
