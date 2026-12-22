@@ -8,8 +8,8 @@ name: ClinVar by Country data
 # release already published, and stops within seconds if nothing new is out.
 on:
   schedule:
-    - cron: "41 6 * * 4"   # Thursdays 06:41 UTC
-    - cron: "41 6 * * 5"   # Fridays 06:41 UTC: stops at once if Thursday already published
+    - cron: "52 6 * * 4"   # Thursdays 06:52 UTC
+    - cron: "52 6 * * 5"   # Fridays 06:52 UTC: stops at once if Thursday already published
   workflow_dispatch:
     inputs:
       force:
@@ -31,7 +31,6 @@ env:
   GCS_URL: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/gene_condition_source_id
   MGCONSO_URL: https://ftp.ncbi.nlm.nih.gov/pub/medgen/MGCONSO.RRF.gz
   DATA_SITE: https://clinvar-data.raredisease.tools
-  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
   build:
@@ -74,13 +73,15 @@ jobs:
         if: steps.check.outputs.new == 'true'
         run: |
           set -euo pipefail
-          pip install --quiet lxml
+          pip install --quiet lxml==6.2.1
           gzip -dc release.xml.gz | python3 clinvar-data/stage_a.py out 10
           rm release.xml.gz   # frees 6 GB before packing
 
       - name: Fetch last week's data
         if: steps.check.outputs.new == 'true'
         id: previous
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           # the newest week older than this one: a forced rebuild of the same week never restores its own older archive
@@ -115,6 +116,7 @@ jobs:
         run: python3 clinvar-data/sanity.py out "pub/${{ steps.download.outputs.release }}" "${{ steps.previous.outputs.dir }}"
 
       - name: Assemble and publish
+        id: publish
         if: steps.check.outputs.new == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -123,10 +125,12 @@ jobs:
           set -euo pipefail
           rm -rf out   # the buckets are no longer needed
           python3 clinvar-data/make_site.py "pub/${{ steps.download.outputs.release }}" "${{ steps.previous.outputs.dir }}" clinvar-data/site
-          npx --yes wrangler@4 deploy --config clinvar-data/wrangler.jsonc
+          npx --yes wrangler@4.177.0 deploy --config clinvar-data/wrangler.jsonc
 
       - name: Keep this week's data for next week
         if: steps.check.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           REL="${{ steps.download.outputs.release }}"
@@ -144,7 +148,12 @@ jobs:
             while read -r OLD; do gh release delete "$OLD" --yes --cleanup-tag; done
 
       - name: Open an issue if the run failed
-        if: failure()
+        if: failure() || cancelled()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PUBLISHED: ${{ steps.publish.outcome }}
         run: |
-          gh issue create --title "ClinVar by Country data: weekly build failed" \
-            --body "The run at ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} failed. Last week's data is still live at $DATA_SITE. Nothing on the UK page is affected."
+          if [ "$PUBLISHED" = "success" ]; then NOTE="This week's data was published, but the copy next week's run needs wasn't kept."; else NOTE="Last week's data is still live at $DATA_SITE."; fi
+          # assigned to the repository's owner, so GitHub emails him whether or not he watches the repository
+          gh issue create --assignee "${{ github.repository_owner }}" --title "ClinVar by Country data: weekly build failed" \
+            --body "The run at ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} didn't finish. $NOTE The UK page still searches ClinVar live."

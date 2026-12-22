@@ -6,11 +6,11 @@ name: Weekly ClinVar organisation check
 # organization_summary.txt.
 on:
   schedule:
-    # Tuesdays at 18:23 UTC. ClinVar's organization_summary.txt was updated at 07:28 GMT on Tuesday
-    # 15 December 2026, five minutes after the old 07:23 run, so that run read the week before's file.
-    # 18:23 UTC is 13:23 US Eastern, outside NCBI's preferred window for runs of more than 100
-    # requests, but the check sends about 110, paced well under NCBI's limit of 3 a second.
-    - cron: "23 18 * * 2"
+    # Tuesdays at 18:37 UTC. ClinVar updates organization_summary.txt on Tuesday mornings (07:28 GMT on
+    # 15 December 2026). 18:37 UTC is 13:37 US Eastern, outside NCBI's preferred window for runs of more
+    # than 100 requests, but the check sends about 110, paced well under NCBI's limit of 3 a second.
+    - cron: "37 18 * * 2"
+    - cron: "47 21 22 12 *"   # one test of the schedule, 22 December 2026: to be removed
   workflow_dispatch:
   push:
     branches: [main]
@@ -54,3 +54,12 @@ jobs:
             git pull --rebase origin main
             git push origin HEAD:main
           fi
+
+      - name: Open an issue if the run failed
+        if: failure() || cancelled()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # assigned to the repository's owner, so GitHub emails him whether or not he watches the repository
+          gh issue create --assignee "${{ github.repository_owner }}" --title "Weekly ClinVar organisation check failed" \
+            --body "The run at ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} didn't finish. Nothing on the pages has changed."
