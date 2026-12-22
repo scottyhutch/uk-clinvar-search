@@ -168,6 +168,7 @@
   .eng { --tests:#7b8794; --grid:#ebe8e1; }
   .engline { display: block; font-weight: 400; color: var(--muted); padding-left: 1.1em; }
   details[open] > summary .engcue { display: none; }
+  details.more > summary h2 { display: inline; font: inherit; color: inherit; margin: 0; letter-spacing: inherit; }
   #whyclinvar { margin-top: 18px; } #whyclinvar h3 { margin: 16px 0 4px; }
   .echart { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px 28px; margin: 4px 0 6px; }
   .echart svg { display: block; width: 100%; }
@@ -382,7 +383,7 @@
   </section>
 
   <details class="more" id="whyclinvar">
-    <summary>What is ClinVar, and why does it matter to me?</summary>
+    <summary><h2>What is ClinVar, and why does it matter to me?</h2></summary>
     <p>ClinVar is a free public database where labs around the world share the gene changes they've found, and whether they think each one causes a condition. Seeing how other labs have classified a variant can turn an uncertain result into a clear one. ClinVar is written for labs and doctors, not families, which is why we made this page.</p>
     <h3>Aren't there other databases?</h3>
     <p>There are other databases, and labs use several. In 2024, UK lab guidelines made sharing to ClinVar a requirement for NHS labs in England. The current guidelines (ACGS 2026) say variant classification data must be shared in public databases, and name ClinVar, <span class="nw">CanVar-UK</span> and DECIPHER. ClinVar is free, and anyone can see it, so doctors and labs anywhere in the world can check how a variant has been classified. Genomics England also uses it to help decide which variants to flag in the Generation Study, a research study offering genome sequencing to newborn babies.</p>
@@ -390,7 +391,7 @@
   </details>
 
   <details class="more hidden" id="england">
-    <summary>How much do NHS labs in England share?<span class="engline"><span id="engline"></span><span class="engcue"> See the charts.</span></span></summary>
+    <summary><h2>How much do NHS labs in England share?</h2><span class="engline"><span id="engline"></span><span class="engcue"> See the charts.</span></span></summary>
     <div class="panel eng">
     <p id="englead"></p>
     <div class="echart"><div id="eng1"></div><div id="eng2"></div><div class="etip" aria-hidden="true"></div></div>
@@ -1091,7 +1092,7 @@ function checkVariant(auto) {
     return out;
   };
   // whether a lab has ever changed its mind about it: only for a sure match, and with a way to ask for the result to be looked at again
-  const vids = [...new Set([...ukExact.map(r => r.vid), ...wExact])], history = () => w.moved && lastSure() ? Reclass.answer(w.moved, vids) : [];
+  const vids = [...new Set([...ukExact.map(r => r.vid), ...wExact])], history = () => w.moved && lastSure() ? Reclass.answer(w.moved, vids, offUsual(lastSure())) : [];
   const askAgain = () => el("p", { class: "noprint" }, "There's ", el("a", { href: "#why", text: "a message for that" }), " below.");
   const toDo = () => { const a = el("a", { href: "#why", text: "Why sharing your variant matters" }); return el("p", { class: "noprint" }, "To get it shared from the UK, see ", a, " below."); };
   const pNames = v.kind === "p" ? [...new Set([...ukExact.map(r => r.variant), ...wExact.map(title)])] : cNames;

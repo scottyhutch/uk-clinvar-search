@@ -41,7 +41,7 @@ const Reclass = (() => {
   const told = steps => steps.map((st, i) => (!i ? "from " + NAME[st[1]] + " to " + NAME[st[2]] : st[1] === steps[i - 1][2] ? "then to " + NAME[st[2]] : "then from " + NAME[st[1]] + " to " + NAME[st[2]]) + " (" + dates(st) + ")").join(", ");
 
   // the lines under a variant that was found
-  function answer(moved, vids) {
+  function answer(moved, vids, unsure) {      // unsure: they've been asked to check it's their NM_ code, so no advice yet
     if (!moved) return [];
     const every = all(moved, vids), list = newest(every), back = unsettled(every), p = node("p"), out = [p], SHOW = 6; p.append(node("strong", "Has it been reclassified? "));
     if (!list.length) p.append(back.length ? "Not clearly." : "We can't see any change on ClinVar since " + month(+moved.from.replace("-", "")) + ". A lab may have changed its mind without telling ClinVar.");
@@ -56,7 +56,7 @@ const Reclass = (() => {
     }
     back.forEach(x => out.push(node("p", x.lab + "'s entry has gone back and forth " + num(x.times) + " times. It now says " + NAME[x.now] + ".")));
     const s = shifted(every);
-    if (s.length) out.push(node("p", "If your report says something different, ask your genetics team whether your result could be looked at again. That matters most if the report is older than " + month(last(s[0])[0]) + "."));
+    if (s.length && !unsure) out.push(node("p", "If your report says something different, ask your genetics team whether your result could be looked at again. That matters most if the report is older than " + month(last(s[0])[0]) + "."));
     return out;
   }
   // the same, for the letter: { now, text } or null when no lab has ended up on a different side
