@@ -129,4 +129,21 @@ const VariantName = (() => {
   }
   return { read, match, find };
 })();
+// "2025-08-16" as "16 August 2025"
+const longDate = iso => /^\d{4}-\d{2}-\d{2}/.test(iso || "") ? new Date(iso.slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "";
+// "classified as likely benign on 17 April 2019, shared with ClinVar on 16 August 2025"
+// A lab can look at a variant again after sharing it: then the second date is when it was first shared.
+function labDates(phrase, evaluated, shared) {
+  const on = phrase === "not classified" ? "" : longDate(evaluated), day = longDate(shared);
+  return phrase + (on ? " on " + on : "") + (day ? ", " + (on && evaluated.slice(0, 10) > shared.slice(0, 10) ? "first shared" : "shared") + " with ClinVar on " + day : "");
+}
+// classifications from pathogenic down to benign, then the kinds that aren't on that scale, then "not classified"
+const SEVERITY = ["pathogenic", "oncogenic", "pathogenic/likely pathogenic", "likely pathogenic", "likely oncogenic", "pathogenic, low penetrance", "likely pathogenic, low penetrance",
+  "established risk allele", "likely risk allele", "uncertain risk allele", "vus-high", "uncertain significance", "vus-mid", "vus-low", "likely benign", "benign/likely benign", "benign", "no known pathogenicity"];
+const severity = c => { const s = String(c).toLowerCase(), i = SEVERITY.indexOf(s); return i >= 0 ? i : s === "not classified" ? 99 : 50; };
+// { "likely benign": 1, "pathogenic": 6 } as "pathogenic (6), likely benign (1)"; no numbers when there is only one submission
+function classList(counts) {
+  const e = Object.entries(counts), n = e.reduce((a, [, c]) => a + c, 0);
+  return e.sort((a, b) => severity(a[0]) - severity(b[0]) || b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, c]) => k + (n > 1 ? " (" + c + ")" : "")).join(", ");
+}
 if (typeof module !== "undefined") module.exports = VariantName;

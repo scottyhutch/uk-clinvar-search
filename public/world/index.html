@@ -575,7 +575,7 @@ function mkRec(v, subs, conds, nGenes) {
   for (const s of subs) {
     if (SOMATIC(s[8])) continue;   // tumour-only: left out, as in the summaries
     const o = sub(s[2]), c = CLS[s[6]] || { kind: "", desc: "not given", slot: 3 };
-    list.push({ scv: scvId(s[0]), org: String(s[2]), orgName: o[0], country: ckey(o), tier: o[3], cls: c.desc, slot: c.slot, added: ymd(s[3]), conds: (s[9] || []).map(i => conds[i]).filter(Boolean) });
+    list.push({ scv: scvId(s[0]), org: String(s[2]), orgName: o[0], country: ckey(o), tier: o[3], cls: c.desc, slot: c.slot, added: ymd(s[3]), evaluated: ymd(s[5]), conds: (s[9] || []).map(i => conds[i]).filter(Boolean) });
   }
   return { vid: v[0], name: v[1], type: v[2], nGenes, genes: new Set(), subs: list };
 }
@@ -822,7 +822,7 @@ function renderDetail(c) {
   if (!lastDetail.length) db.append(el("tr", {}, el("td", { class: "t muted", colspan: "4", text: "No submissions " + inC(c) + " for " + what() + "." })));
   for (const d of lastDetail.slice(0, SHOW_MAX))
     db.append(el("tr", {}, el("td", { class: "t", "data-label": "Submitted by", text: d.submitter }), el("td", { class: "t lead" }, el("a", { href: d.clinvar_record, target: "_blank", rel: "noopener", text: d.variant })),
-      el("td", { class: "t", "data-label": "Classification", text: d.classification }), el("td", { class: "t d", "data-label": "First submitted", text: d.first_submitted })));
+      el("td", { class: "t", "data-label": "Classification", text: d.classification }), el("td", { class: "t d", "data-label": "First submitted", text: longDate(d.first_submitted) })));
   $("shown").textContent = !lastDetail.length ? "" : lastDetail.length > SHOW_MAX ? "The first " + fmt(SHOW_MAX) + " of " + pl(lastDetail.length, "submission", "submissions") + " " + inC(c) + ". Download the CSV for all of them."
     : "Each of the " + pl(lastDetail.length, "submission", "submissions") + " " + inC(c) + " behind the figures above.";
 }
@@ -902,19 +902,19 @@ async function checkVariant(auto) {
     if (here.length) {
       outcome = "included";
       box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Yes, your variant has been shared " + inC(c) + "." }), el("p", { text: r.name + " has been shared " + inC(c) + " by:" }));
-      const ul = el("ul"); here.forEach(s => ul.append(el("li", { text: s.orgName + ", " + clsPhrase(s) + ", first submitted " + s.added + "." }))); box.append(ul);
+      const ul = el("ul"); here.forEach(s => ul.append(el("li", { text: s.orgName + ", " + labDates(clsPhrase(s), s.evaluated, s.added) + "." }))); box.append(ul);
       if (wn) box.append(wn);
       const u = uncertain(here); if (u) box.append(u);
-      if (all.length > here.length) box.append(el("p", { text: pl(all.length, "submission", "submissions") + " worldwide (" + fmt(here.length) + " " + inC(c) + "; " + fmt(all.length - here.length) + " elsewhere or unmapped)." }));
+      if (all.length > here.length) box.append(el("p", { text: pl(all.length, "submission", "submissions") + " worldwide (" + fmt(here.length) + " " + inC(c) + "; " + fmt(all.length - here.length) + " elsewhere or no country given)." }));
       else box.append(el("p", { text: here.length === 1 ? "Its only submission is " + inC(c) + "." : "All " + fmt(here.length) + " submissions are " + inC(c) + "." }));
       box.append(link(r.vid));
     } else {
       outcome = all.length ? "elsewhere-only" : "in-clinvar-tumour-only";
       const where = {}; all.forEach(s => { where[s.country] = (where[s.country] || 0) + 1; });
-      const top = Object.entries(where).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + (n > 1 ? " (" + n + ")" : ""));
+      const top = Object.entries(where).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + " (" + n + ")");
       const cls = {}; all.forEach(s => { const k = notClassified(s) ? "not classified" : s.cls.toLowerCase(); cls[k] = (cls[k] || 0) + 1; });
-      box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : all.length ? "Your variant is in ClinVar, but nobody " + inC(c) + " has shared it yet." : "Your variant is in ClinVar, but only from tests on tumours." }),
-        el("p", { text: all.length ? r.name + " has been shared " + times(all.length) + ", " + inC(top.length === 1 ? Object.keys(where)[0] : "elsewhere") + (top.length > 1 ? ": " + top.slice(0, 5).join(", ") + (top.length > 5 ? " and others" : "") : "") + "." + (Object.keys(cls).join() === "not classified" ? " No classification was given." : " Classified as " + Object.entries(cls).map(([k, n]) => k + (all.length > 1 ? " (" + n + ")" : "")).join(", ") + ".") : r.name + " hasn't been shared from a test for an inherited or rare condition yet." }));
+      box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : all.length ? "Your variant is in ClinVar, but no lab " + inC(c) + " has shared it yet." : "Your variant is in ClinVar, but only from tests on tumours." }),
+        el("p", { text: all.length ? r.name + " has been shared " + times(all.length) + ", " + inC(top.length === 1 ? Object.keys(where)[0] : "elsewhere") + (top.length > 1 ? ": " + top.slice(0, 5).join(", ") + (top.length > 5 ? " and others" : "") : "") + "." + (Object.keys(cls).join() === "not classified" ? " No classification was given." : " Classified as " + classList(cls) + ".") : r.name + " hasn't been shared from a test for an inherited or rare condition yet." }));
       if (wn) box.append(wn);
       const u = uncertain(all); if (u) box.append(u);
       box.append(link(r.vid), askLink());

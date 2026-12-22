@@ -33,4 +33,12 @@ t("FBN1", "p.Lys4_Gly5del", "exact c.10_15del"); t("FBN1", "p.K4_G5del", "exact 
 for (const s of ["p.C225Y", "p.(C225Y)", "C225Y", "p.Cys225Tyr"]) t("CFTR", s, "exact c.674G>A"); t("CFTR", "c225C>T", "exact c.225C>T"); t("CFTR", "C225C>T", "exact c.225C>T"); t("CFTR", "p.C225", "near c.674G>A");
 t("CFTR", "c.(1341+1_1342-1)_(4095+1_4096-1)dup", "exact c.(1341+1_1342-1)_(4095+1_4096-1)dup"); t("CFTR", "c.744-?_1584+?dup", "exact c.744-?_1584+?dup"); t("CFTR", "c.(?_27)_(1021_?)del", "exact c.(?_27)_(1021_?)del"); t("CFTR", "c.(?_99)_(200_?)del", "none partial"); t("CFTR", "c.1210-34TG[11]T[5]", "exact c.1210-34TG[11]T[5]");
 for (const s of ["13q34 deletion", "16p11.2 duplication", "NC_000013.11:g.114325051C>T", "g.114325051C>T", "m.3243A>G", "n.123A>G", "arr[GRCh38] 13q34(114000000_114300000)x1", "CGG repeat expansion", "VUS", "hello", "exon 3 deletion", "47,XX,+21", "del13q34", "pathogenic", "CHAMP1", "BRCA1", "KAT6A"]) t("CHAMP1", s, "cant other");
+const D = vm.runInNewContext(src + ";labDates", {}), d = (want, ...a) => { n++; const got = D(...a); if (got !== want) { bad++; console.log("FAIL dates\n   want", want, "\n   got ", got); } };
+d("classified as likely benign on 17 April 2019, shared with ClinVar on 16 August 2025", "classified as likely benign", "2019-04-17", "2025-08-16");
+d("classified as pathogenic on 2 January 2026, first shared with ClinVar on 16 August 2025", "classified as pathogenic", "2026-01-02", "2025-08-16");
+d("classified as pathogenic, shared with ClinVar on 16 August 2025", "classified as pathogenic", "", "2025-08-16");
+d("not classified, shared with ClinVar on 16 August 2025", "not classified", "2026-01-02", "2025-08-16");
+const L = vm.runInNewContext(src + ";classList", {}), l = (want, o) => { n++; const got = L(o); if (got !== want) { bad++; console.log("FAIL order\n   want", want, "\n   got ", got); } };
+l("pathogenic (1), likely pathogenic (4), uncertain significance (2), likely benign (9), benign (1), drug response (1), not classified (3)", { "not classified": 3, "likely benign": 9, "drug response": 1, "benign": 1, "uncertain significance": 2, "likely pathogenic": 4, "pathogenic": 1 });
+l("likely pathogenic", { "likely pathogenic": 1 });
 console.log(n + " cases, " + (bad ? bad + " failed" : "all passed")); process.exit(bad ? 1 : 0);
