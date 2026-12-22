@@ -334,7 +334,7 @@
     var sub = el("details", { "class": "sub" }); sub.appendChild(el("summary", null, "Figures by quarter"));
     var t = el("table", { "class": "q" }), hr = el("tr");
     ["Quarter", "Tests", "New", "Updated", "Per 1,000"].forEach(function (c, i) { hr.appendChild(el("th", { scope: "col", "class": i ? "" : "t" }, c)); }); t.appendChild(hr);
-    h.quarters.forEach(function (r) { var tr = el("tr"); [r.label, r.tests == null ? "not yet" : nf.format(r.tests), nf.format(r.new_records), nf.format(r.updated_records), rateOf(r)].forEach(function (c) { tr.appendChild(el("td", null, c)); }); t.appendChild(tr); });
+    h.quarters.forEach(function (r) { var tr = el("tr"); [r.label, r.tests == null ? "not published yet" : nf.format(r.tests), nf.format(r.new_records), nf.format(r.updated_records), rateOf(r)].forEach(function (c) { tr.appendChild(el("td", null, c)); }); t.appendChild(tr); });
     sub.appendChild(el("div", { "class": "scroll", style: "border:none" })).appendChild(t);
     body.appendChild(sub); d.appendChild(body);
     var mi = h.quarters.map(function (r) { return r.q; }).indexOf(markQ);
