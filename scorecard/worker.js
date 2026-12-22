@@ -29,21 +29,21 @@ function respond(body, status, type, isPublic, extra) {
 
 // Same usernames and password as the usage page: whoever may open stats.raredisease.tools may open this.
 async function allowed(request, env) {
-  if (env.PUBLIC === "true") return 200;
+  if (env.PUBLIC === "true") return { status: 200 };
   const auth = request.headers.get("Authorization");
-  if (!auth || !env.STATS) return 401;
+  if (!auth || !env.STATS) return { status: 401 };
   // the visitor's address goes too, so wrong passwords tried here count towards the same limit
   const res = await env.STATS.fetch(new Request("https://stats.raredisease.tools/", { method: "HEAD", headers: { Authorization: auth, "X-Client-IP": request.headers.get("cf-connecting-ip") || "" } }));
   if (res.body) await res.body.cancel();
-  return res.status;
+  return { status: res.status, wait: Number(res.headers.get("Retry-After")) || 900 };
 }
 
 export default {
   async fetch(request, env) {
     const isPublic = env.PUBLIC === "true";
     if (request.method !== "GET" && request.method !== "HEAD") return respond("Not allowed.", 405, "text/plain; charset=utf-8", isPublic, { Allow: "GET, HEAD" });
-    const status = await allowed(request, env);
-    if (status === 429) return respond("Too many wrong passwords. Try again in 15 minutes.", 429, "text/plain; charset=utf-8", false);
+    const { status, wait } = await allowed(request, env);
+    if (status === 429) return respond("Too many wrong passwords. Try again in " + (wait > 60 ? Math.ceil(wait / 60) + " minutes." : "a minute."), 429, "text/plain; charset=utf-8", false, { "Retry-After": String(wait) });
     if (status !== 200) {
       return respond("Password needed.", 401, "text/plain; charset=utf-8", false, { "WWW-Authenticate": 'Basic realm="raredisease.tools stats", charset="UTF-8"' });
     }

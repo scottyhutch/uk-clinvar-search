@@ -164,6 +164,7 @@
   /* phones: every table becomes one card per row */
   @media (max-width: 40rem) {
     main { padding: 20px 16px 48px; }
+    td.d { white-space: normal; }
     h1 { font-size: 1.4rem; }
     .panel { padding: 14px; }
     table.cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -454,7 +455,7 @@ const SOMATIC = o => { if (!o) return false; const parts = o.split(","); return 
 // classification groups exactly as the weekly build counts them (stage_b.py), so rows always add up to the summaries
 const GROUP = { "pathogenic": 0, "likely pathogenic": 0, "pathogenic/likely pathogenic": 0, "pathogenic, low penetrance": 0, "likely pathogenic, low penetrance": 0,
   "uncertain significance": 1, "benign": 2, "likely benign": 2, "benign/likely benign": 2 };
-function buildCls() { CLS = MAN.classifications.map(k => { const i = k.indexOf(":"), kind = k.slice(0, i), desc = k.slice(i + 1) || "not given"; return { kind, desc, slot: kind === "G" ? (GROUP[desc.toLowerCase()] ?? 3) : 3 }; }); }
+function buildCls() { CLS = MAN.classifications.map(k => { const i = k.indexOf(":"), kind = k.slice(0, i), desc = k.slice(i + 1) || "not classified"; return { kind, desc, slot: kind === "G" ? (GROUP[desc.toLowerCase()] ?? 3) : 3 }; }); }
 const ymd = n => { const s = String(n || ""); return s.length === 8 ? s.slice(0, 4) + "-" + s.slice(4, 6) + "-" + s.slice(6) : ""; };
 const scvId = n => "SCV" + pad(n, 9);
 const sub = id => SUBM[String(id)] || ["ClinVar organisation " + id, "", NOT_GIVEN, "n", "", 0, 0];
@@ -594,7 +595,7 @@ function mkRec(v, subs, conds, nGenes, overall) {
   const list = [];
   for (const s of subs) {
     if (SOMATIC(s[8])) continue;   // tumour-only: left out, as in the summaries
-    const o = sub(s[2]), c = CLS[s[6]] || { kind: "", desc: "not given", slot: 3 };
+    const o = sub(s[2]), c = CLS[s[6]] || { kind: "", desc: "not classified", slot: 3 };
     list.push({ scv: scvId(s[0]), org: String(s[2]), orgName: o[0], country: ckey(o), tier: o[3], cls: c.desc, slot: c.slot, added: ymd(s[3]), evaluated: ymd(s[5]), conds: (s[9] || []).map(i => conds[i]).filter(Boolean) });
   }
   return { vid: v[0], name: v[1], type: v[2], nGenes, genes: new Set(), subs: list, overall: overallView(...((MAN.overall || [])[overall] || "|").split("|")) };
@@ -680,7 +681,7 @@ function classCell(label, t) {
   return el("td", { class: "cl", "data-label": label }, bar, el("span", { class: "counts", text: countsText(t) }));
 }
 // "not provided" and "no classification provided" read as "not classified", as in the "Other or not classified" label
-const notClassified = s => /^(not provided|no classification provided)$/i.test(s.cls);
+const notClassified = s => /^(not classified|not provided|no classification provided)$/i.test(s.cls);
 const clsPhrase = s => notClassified(s) ? "not classified" : "classified as " + s.cls.toLowerCase();
 const share = (a, b) => !b ? "" : !a ? "0%" : (a / b * 100 < 0.1 ? "<0.1%" : (a / b * 100).toFixed(1) + "%");
 const theC = c => (/^(United|Czech|Democratic|Palestinian|Netherlands|Philippines|Bahamas|Gambia)/.test(c) ? "the " : "") + c;
