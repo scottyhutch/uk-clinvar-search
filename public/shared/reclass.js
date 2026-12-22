@@ -73,7 +73,7 @@ const Reclass = (() => {
     [["Yes", true], ["No", false]].forEach(([t, v]) => { const l = node("label"), r = node("input"); r.type = "radio"; r.name = name; radios.push(r); r.addEventListener("change", () => { says = v; onChange(); }); l.append(r, " " + t); box.append(l, " "); });
     return m => {
       if ((m ? m.key : "") !== key) { key = m ? m.key : ""; says = null; radios.forEach(r => { r.checked = false; }); }
-      box.classList.toggle("hidden", !m); if (m) box.firstChild.textContent = m.now ? "Does your report say something other than " + m.now + "?" : "Labs have changed their classification of this variant. Does your report say something different from what they say now?";
+      box.classList.toggle("hidden", !m); if (m) box.firstChild.textContent = "There has been a change in the ClinVar history regarding the classification of this variant, as above. Does your report say something " + (m.now ? "other than " + m.now + "?" : "different from what the labs say now?");
       return m ? says : false;
     };
   }
