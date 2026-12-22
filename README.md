@@ -60,7 +60,7 @@ The page is hosted on Cloudflare (a Worker with static assets, named `uk-clinvar
 
 ## Weekly organisation check
 
-Every Tuesday at 18:37 UTC a GitHub job (`.github/workflows/org-check.yml`, script `monitor/check_orgs.py`) compares the page's organisation list with ClinVar's own list of submitters. It never changes the page. When something needs a person to look at it, it opens a GitHub issue and assigns it to the repository's owner, so GitHub emails him. The same goes for a run that fails. It flags:
+Every Tuesday at 18:43 UTC a GitHub job (`.github/workflows/org-check.yml`, script `monitor/check_orgs.py`) compares the page's organisation list with ClinVar's own list of submitters. It never changes the page. When something needs a person to look at it, it opens a GitHub issue and assigns it to the repository's owner, so GitHub emails him. The same goes for a run that fails. It flags:
 
 - an organisation on the list that ClinVar no longer has, or that has a new name or country;
 - a name on the list that no longer finds anything in ClinVar's search (the page searches ClinVar by organisation name, because ClinVar's search has no organisation-ID field, so a rename would make that organisation's records drop out quietly);
@@ -73,7 +73,7 @@ The same job also checks ClinVar by Country's lists, from `organization_summary.
 
 - a consortium, LSDB, registry, database or other resource that isn't on the international list and passes 250 submissions;
 - an organisation with no country in ClinVar, and no override, that passes 100 submissions (it counts under "Country not given");
-- a new name, a new country, a new institution type or a disappearance in ClinVar for any of the 24 organisations in `clinvar-data/config/country_overrides.json` or the 82 in `international_ids.json`, including when ClinVar starts to agree with an override, so it can be removed.
+- a new name, a new country, a new institution type or a disappearance in ClinVar for any of the 42 organisations in `clinvar-data/config/country_overrides.json` or the 82 in `international_ids.json`, including when ClinVar starts to agree with an override, so it can be removed.
 
 Its state is in `monitor/world_state.json`.
 

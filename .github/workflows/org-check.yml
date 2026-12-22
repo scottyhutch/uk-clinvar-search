@@ -6,11 +6,12 @@ name: Weekly ClinVar organisation check
 # organization_summary.txt.
 on:
   schedule:
-    # Tuesdays at 18:37 UTC. ClinVar updates organization_summary.txt on Tuesday mornings (07:28 GMT on
-    # 15 December 2026). 18:37 UTC is 13:37 US Eastern, outside NCBI's preferred window for runs of more
+    # Tuesdays at 18:43 UTC. ClinVar updates organization_summary.txt on Tuesday mornings (07:28 GMT on
+    # 15 December 2026). 18:43 UTC is 13:43 US Eastern, outside NCBI's preferred window for runs of more
     # than 100 requests, but the check sends about 110, paced well under NCBI's limit of 3 a second.
-    - cron: "37 18 * * 2"
-    - cron: "47 21 22 12 *"   # one test of the schedule, 22 December 2026: to be removed
+    - cron: "43 18 * * 2"
+    - cron: "39 23 22 12 *"   # two tests of the schedule, 22 and 23 December 2026: to be removed
+    - cron: "14 0 23 12 *"
   workflow_dispatch:
   push:
     branches: [main]
