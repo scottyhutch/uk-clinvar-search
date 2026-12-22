@@ -348,14 +348,18 @@
         </div>
 
         <div class="panel check hidden" id="ask">
-          <h2>Ask about sharing your variant</h2>
-          <p>Families can't add variants to ClinVar directly, but the clinic or genetic counsellor who arranged your test can ask the lab. Sharing practices and consent rules differ between countries and labs, so this note asks whether sharing is possible.</p>
+          <h2 id="askhead">Ask about sharing your variant</h2>
+          <fieldset class="who hidden" id="again"></fieldset>
+          <p id="askwhy">Families can't add variants to ClinVar directly, but the clinic or genetic counsellor who arranged your test can ask the lab. Sharing practices and consent rules differ between countries and labs, so this note asks whether sharing is possible.</p>
+          <p class="hidden" id="asknone">Then there's nothing to ask for because of that change.</p>
+          <div id="askbody">
           <fieldset class="who"><legend>Who had the test?</legend>
             <label><input type="radio" name="who" value="me" checked> Me</label>
             <label><input type="radio" name="who" value="child"> My child</label>
           </fieldset>
           <p class="msg" id="gmsg"></p>
           <div class="toolbar"><button type="button" id="gcopy">Copy note</button> <span class="muted" id="gdone" role="status" aria-live="polite"></span></div>
+          </div>
         </div>
       </div>
 
@@ -366,6 +370,8 @@
         <div class="scroll" role="region" aria-label="Labs" tabindex="0"><table id="labs2" class="cards"></table></div>
       </div>
     </div>
+
+    <div id="moved"></div>
 
     <div class="wide">
       <h2>All countries</h2>
@@ -413,6 +419,7 @@
 
 <script src="/shared/variant.js"></script>
 <script src="/shared/result.js"></script>
+<script src="/shared/reclass.js"></script>
 <script>
 "use strict";
 const DATA = "https://clinvar-data.raredisease.tools";
@@ -701,7 +708,7 @@ async function search(push) {
   }
   const my = ++runId, sel = SEL, c = country;
   $("status").textContent = ""; $("status").append(loading("Loading " + sel.label + "..."));
-  $("results").classList.add("hidden"); $("vres").textContent = ""; $("ask").classList.add("hidden"); $("dgate").classList.add("hidden");
+  $("results").classList.add("hidden"); $("vres").textContent = ""; $("moved").textContent = ""; $("ask").classList.add("hidden"); $("dgate").classList.add("hidden");
   if (push !== false) {
     const u = new URL(location.href); u.searchParams.set("country", c);
     u.searchParams.delete(sel.kind === "gene" ? "condition" : "gene"); u.searchParams.set(sel.kind, sel.label);
@@ -720,11 +727,13 @@ async function search(push) {
       v = { sel, summary: cs.s, r: cs.r, vc: cs.v, mb: cs.mb };
     }
     if (my !== runId) return;
-    v.byGene = {}; v.outcome = ""; v.matchGene = ""; v.matchName = ""; v.allowAll = false;
+    v.byGene = {}; v.outcome = ""; v.matchGene = ""; v.matchName = ""; v.moved = null; v.allowAll = false;
+    // which labs have changed a classification; the page does without if it can't be read
+    v.movedP = typeof Reclass === "undefined" ? Promise.resolve(null) : Promise.race([Reclass.load(sel.genes, indexBucket, p => getJSON(url(p))), new Promise(r => setTimeout(() => r(null), 15000))]);
     V = v; T = tallies(V.summary);
     $("status").textContent = "";
     render(c);
-    if (!isMulti()) full(V).then(() => { if (my === runId && V === v) { renderVariantsLine(c); renderDetail(c); showTx(); } })
+    if (!isMulti()) full(V).then(() => { if (my === runId && V === v) { renderVariantsLine(c); renderDetail(c); showTx(); renderMoved(); } })
       .catch(e => { if (my === runId) $("vline").textContent = "The variant list could not be loaded: " + e.message + "."; });
   } catch (e) {
     if (my !== runId) return;
@@ -762,6 +771,13 @@ function render(c) {
   $("results").classList.remove("hidden");
   $("ncbi").classList.remove("hidden");
   fillMsg();
+}
+// how many of these variants have been reclassified: worldwide, so it's the same whichever country is chosen
+async function renderMoved() {
+  const v = V, moved = await v.movedP; if (V !== v || !v.full) return;
+  if (!moved) { $("moved").textContent = ""; return; }
+  if (!v.movedPanel) { const by = new Map(v.full.map(r => [r.vid, r.name || r.type])), one = v.sel.genes.length === 1; v.movedPanel = Reclass.panel(moved, [...by.keys()], u => by.get(u) || "", { heading: "h2", subject: one ? v.sel.genes[0] : "", download: rows => download("clinvar_reclassified_" + v.sel.label.replace(/[^A-Za-z0-9]+/g, "_") + ".csv", rows, Object.keys(rows[0])) }); }
+  if (v.movedPanel.parentNode !== $("moved")) $("moved").replaceChildren(v.movedPanel);
 }
 function renderVariantsLine(c) {
   const v = $("vline"); if (!v) return;
@@ -868,7 +884,7 @@ function setupVariantGene() {
 }
 async function checkVariant(auto) {
   const box = $("vres"), raw = $("v").value.trim();
-  V && (V.outcome = "", V.matchGene = "", V.matchName = "", V.plain = false); fillMsg();
+  V && (V.outcome = "", V.matchGene = "", V.matchName = "", V.plain = false, V.moved = null); fillMsg();
   if (!V) return;
   box.textContent = "";
   if (!raw) { if (auto !== true) box.append(el("p", { class: "muted", text: "Type the variant from the report first, for example c.1192C>T." })); return; }
@@ -890,8 +906,10 @@ async function checkVariant(auto) {
   const my = runId; box.append(note);
   try { recs = gene ? await oneGene(V, gene, (d, t) => note.setText("Loading the " + gene + " variant list: file " + d + " of " + t)) : await full(V, (d, t) => note.setText("Loading the variant lists: file " + d + " of " + t)); }
   catch (e) { box.textContent = "The variant list could not be loaded: " + e.message + "."; return; }
+  const moved = await V.movedP;
   if (my !== runId) return;
   box.textContent = "";
+  if (isMulti() && V.full) renderMoved();
   if (isMulti()) { if (gene) showTx(recs, gene); else $("vtx").textContent = ""; if (!gene && !$("detail").children.length && V.full) renderDetail(country); }
   const c = country, v = VariantName.read(raw), F = VariantName.find(recs.map(r => r.name), v), isIt = new Set(F.exact), near = F.near;
   const exact = recs.filter(r => isIt.has(r.name));
@@ -911,6 +929,12 @@ async function checkVariant(auto) {
   const txIn = ((raw.match(/N[MR]_\d+/i) || [""])[0]).toUpperCase();
   const txWarn = name => { const m = txOf(name); return txIn && m[1] && m[1] !== txIn ? el("p", {}, el("strong", { text: "Check the NM_ code. " }), "Your report uses " + txIn + ", but ClinVar names this variant on " + m[0] + ". The same c. name on a different NM_ code can be a different change, so ask your genetics team to confirm it's yours.") : null; };
   const askLink = () => { $("ask").classList.remove("hidden"); return el("p", { class: "noprint" }, "To ask whether it could be shared " + inC(c) + ", see ", el("a", { href: "#ask", text: "Ask about sharing your variant" }), " below."); };
+  // whether a lab has ever changed its mind about it; the note only mentions it when exactly one variant matched, on the report's own NM_ code
+  const vids = exact.map(r => r.vid), names = [...new Set(exact.map(r => r.name))], matched = names.length === 1 && !txWarn(names[0]) ? names[0] : "";
+  const movedNow = moved && matched && exact.some(r => r.subs.length) ? Reclass.letter(moved, vids) : null, history = () => moved ? Reclass.answer(moved, vids) : [];
+  const askAgain = () => { $("ask").classList.remove("hidden"); return el("p", { class: "noprint" }, "There's ", el("a", { href: "#ask", text: "a note you can send" }), " below."); };
+  if ($("ask").dataset.again) $("ask").classList.add("hidden");      // it was only open for the last variant's change
+  $("ask").dataset.again = movedNow ? "1" : "";
   const uncertain = list => list.some(s => /uncertain|conflicting/i.test(s.cls)) ? el("p", {}, el("strong", { text: "Uncertain or conflicting results can change as more evidence is shared." }), " Ask your genetics team when yours was last reviewed.") : null;
   const scope = gene ? gene : isMulti() ? "the " + V.sel.genes.length + " genes for " + V.sel.label : V.sel.genes[0];
   const pNames = v.kind === "p" ? [...new Set(exact.map(r => r.name))] : [];
@@ -931,7 +955,7 @@ async function checkVariant(auto) {
       const u = uncertain(here); if (u) box.append(u);
       if (all.length > here.length) box.append(el("p", { text: pl(all.length, "submission", "submissions") + " worldwide (" + fmt(here.length) + " " + inC(c) + "; " + fmt(all.length - here.length) + " elsewhere or no country given)." }));
       else box.append(el("p", { text: here.length === 1 ? "Its only submission is " + inC(c) + "." : "All " + fmt(here.length) + " submissions are " + inC(c) + "." }));
-      box.append(...overallLine, link(r.vid), foundHelp("your genetics clinic or genetic counsellor"));
+      box.append(...overallLine, ...history(), ...(movedNow ? [askAgain()] : []), link(r.vid), foundHelp("your genetics clinic or genetic counsellor"));
     } else {
       outcome = all.length ? "elsewhere-only" : "in-clinvar-tumour-only";
       const where = {}; all.forEach(s => { where[s.country] = (where[s.country] || 0) + 1; });
@@ -942,7 +966,8 @@ async function checkVariant(auto) {
       if (wn) box.append(wn);
       box.append(...overallLine);
       const u = uncertain(all); if (u) box.append(u);
-      box.append(link(r.vid), askLink());
+      if (all.length) box.append(...history());
+      box.append(link(r.vid), movedNow ? askAgain() : askLink());
       if (all.length) box.append(foundHelp("your genetics clinic or genetic counsellor"));
     }
   } else if (near.length) {
@@ -967,8 +992,8 @@ async function checkVariant(auto) {
       + (isMulti() && gene ? " Only " + gene + " was checked: choose \"Any of the " + V.sel.genes.length + " genes\" above to check them all." : "") }));
     box.append(askLink());
   }
-  const names = [...new Set(exact.map(r => r.name))];
-  V.matchName = outcome !== "several-p-names" && names.length === 1 && !txWarn(names[0]) ? names[0] : "";
+  V.matchName = outcome !== "several-p-names" ? matched : "";
+  V.moved = V.matchName ? movedNow : null;
   V.at = new Date();
   // a final answer can be kept
   if (/^(included|elsewhere-only|in-clinvar-tumour-only|not-found)$/.test(outcome)) {
@@ -1009,6 +1034,7 @@ function letterVariant(typed, gene, matched, plain) {
   const miss = [!/N[MR]_\d+/i.test(typed) && "NM_ code", !/(^|[\s:(])c\./i.test(typed) && "c. name"].filter(Boolean);
   return lead + typed + (miss.length ? " (" + miss.join(" and ") + ": [from the report])" : "");
 }
+const isOld = typeof Reclass === "undefined" ? null : Reclass.ask($("again"), "older", () => fillMsg());
 function fillMsg() {
   const v = $("v").value.trim(), child = document.querySelector('input[name="who"]:checked').value === "child";
   const g = V ? (V.matchGene || (V.sel.genes.length === 1 ? V.sel.genes[0] : $("vgene").value || "[gene]")) : "[gene]";
@@ -1016,8 +1042,16 @@ function fillMsg() {
   const found = "Dear [name of your genetics clinic or genetic counsellor],\n\n" + (child ? "My child's" : "My") + " genetic test found a variant in " + g + ": " + letterVariant(v, "", V ? V.matchName : "", V && V.plain) + ".";
   const tail = "\n\nSharing records the variant and how it was classified, not who had the test. I understand that sharing practices and consent rules differ between countries and laboratories.\n\nThank you,\n[your name]";
   const checked = " I checked ClinVar, the free public database, on " + ResultSheet.day((V && V.at) || new Date());
+  // a lab has changed its mind: ask for the result to be looked at again, and for it to be shared if no lab in this country has yet
+  const about = V && V.moved, again = isOld ? isOld(about) : false;
+  $("askwhy").classList.toggle("hidden", !!about && V.outcome === "included"); const none = !!about && !again && V.outcome === "included"; $("askbody").classList.toggle("hidden", none); $("asknone").classList.toggle("hidden", !none);
+  $("askhead").textContent = !about ? "Ask about sharing your variant" : V.outcome === "included" ? "Ask for your variant to be looked at again" : "Ask about your variant";
   let body;
-  if (V && V.outcome === "elsewhere-only")
+  if (again) {
+    const look = checked + ". It shows that " + V.moved.text + (/\n$/.test(V.moved.text) ? "" : " ") + (child ? "My child's" : "My") + " report is dated [date] and says [what the report says, such as uncertain].\n\nCould you ask the laboratory that did " + whose + " test whether this result should be looked at again, and let me know what happens next?";
+    if (V.outcome === "included") { $("gmsg").textContent = found + look + "\n\nThank you,\n[your name]"; $("gdone").textContent = ""; return; }
+    body = look + "\n\nNo laboratory in " + c + " has shared this variant there yet. Could you also ask the laboratory whether it shares its variant classifications with ClinVar, and if so, whether this one could be added?";
+  } else if (V && V.outcome === "elsewhere-only")
     body = checked + ". Laboratories in other countries have already shared this variant there, but no laboratory in " + c + " has yet. Could you ask the laboratory that did " + whose + " test whether it shares its variant classifications with ClinVar, and if so, whether this one could be added? Another laboratory's classification alongside the existing ones can make the picture clearer for other families.";
   else if (V && V.outcome === "not-found")
     body = checked + ", and as far as I can see this variant isn't there from any country yet. Could you ask the laboratory that did " + whose + " test whether it shares its variant classifications with ClinVar, and if so, whether this one could be shared? It would be the first record of this variant there, which could help other laboratories and families who find it later.";
@@ -1090,7 +1124,7 @@ $("mode").addEventListener("click", () => setMode(MODE === "gene" ? "condition" 
 $("run").addEventListener("click", () => search());
 $("vgo").addEventListener("click", () => checkVariant());
 $("v").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); checkVariant(); } });
-$("v").addEventListener("input", () => { if (V) { V.outcome = ""; V.matchGene = ""; V.matchName = ""; V.plain = false; } fillMsg(); });
+$("v").addEventListener("input", () => { if (V) { V.outcome = ""; V.matchGene = ""; V.matchName = ""; V.plain = false; V.moved = null; } fillMsg(); });
 $("vgene").addEventListener("change", () => { if (V) { V.outcome = ""; V.matchGene = ""; V.matchName = ""; V.plain = false; } $("vres").textContent = ""; $("vtx").textContent = ""; fillMsg(); });
 $("gcopy").addEventListener("click", copyMsg);
 document.querySelectorAll('input[name="who"]').forEach(r => r.addEventListener("change", fillMsg));
