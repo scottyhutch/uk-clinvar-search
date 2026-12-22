@@ -75,22 +75,22 @@ async function passwordOk(request, env) {
 }
 
 // ---------- limit on wrong passwords ----------
-// Ten tries in a row without the right password, within 15 minutes, and that address has to wait 15 minutes.
-// Each try is counted before the password is looked at, so sending many at once doesn't get round it.
-// The right password clears the count.
+// Ten wrong passwords in a row, within 15 minutes, and that address has to wait 15 minutes.
+// Every try goes through the counter, one at a time, before the visitor hears whether it was right, so sending many
+// at once doesn't get round it. The right password clears the count, and any number of right ones at once is fine.
 const TRIES = 10, WAIT_MS = 15 * 60000;
 export class LoginGuard {
   constructor(state) { this.state = state; }
   async fetch(request) {
-    const store = this.state.storage, now = Date.now();
-    if (new URL(request.url).pathname === "/ok") { await store.deleteAll(); await store.deleteAlarm(); return new Response("ok"); }
+    const store = this.state.storage, now = Date.now(), right = new URL(request.url).pathname === "/right";
     let s = (await store.get("s")) || { n: 0, since: now, until: 0 };
-    if (s.until <= now && now - s.since > WAIT_MS) s = { n: 0, since: now, until: 0 };
     if (s.until > now) return Response.json({ wait: Math.ceil((s.until - now) / 1000) });
+    if (right) { if (s.n) { await store.deleteAll(); await store.deleteAlarm(); } return Response.json({ wait: 0 }); }
+    if (s.until || now - s.since > WAIT_MS) s = { n: 0, since: now, until: 0 };
     s.n++;
-    if (s.n > TRIES) s.until = now + WAIT_MS;
+    if (s.n >= TRIES) s.until = now + WAIT_MS;      // this try still hears "wrong"; the next one has to wait
     await store.put("s", s); await store.setAlarm(now + WAIT_MS + 1000);
-    return Response.json({ wait: s.until > now ? Math.ceil((s.until - now) / 1000) : 0 });
+    return Response.json({ wait: 0 });
   }
   async alarm() { await this.state.storage.deleteAll(); }
 }
@@ -105,18 +105,16 @@ function addressOf(request) {
   return full.slice(0, 4).map(x => x.replace(/^0+(?=.)/, "")).join(":") + "::/64";
 }
 // { ok } or { ok: false, wait: seconds }
-async function login(request, env, ctx) {
+async function login(request, env) {
   if (!request.headers.get("Authorization")) return { ok: false, wait: 0 };
-  let guard = null;
+  const ok = await passwordOk(request, env);
   if (env.GUARD) {
     try {
-      guard = env.GUARD.get(env.GUARD.idFromName(addressOf(request)));
-      const { wait } = await (await guard.fetch("https://guard/try")).json();
+      const guard = env.GUARD.get(env.GUARD.idFromName(addressOf(request)));
+      const { wait } = await (await guard.fetch("https://guard/" + (ok ? "right" : "wrong"))).json();
       if (wait) return { ok: false, wait };
     } catch (e) { console.log("login guard: " + e.message); }      // if the counter is down, the password still protects the page
   }
-  const ok = await passwordOk(request, env);
-  if (ok && guard) ctx.waitUntil(guard.fetch("https://guard/ok").catch(() => {}));
   return { ok, wait: 0 };
 }
 
@@ -241,8 +239,8 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!env.STATS_PASSWORD) return respond("This page isn't set up yet: its password hasn't been added in Cloudflare.", 503, "text/plain; charset=utf-8");
-    const entry = await login(request, env, ctx);
-    if (entry.wait) return respond("Too many wrong passwords. Try again in " + Math.ceil(entry.wait / 60) + " minutes.", 429, "text/plain; charset=utf-8", { "Retry-After": String(entry.wait) });
+    const entry = await login(request, env);
+    if (entry.wait) return respond("Too many wrong passwords. Try again in " + (entry.wait > 60 ? Math.ceil(entry.wait / 60) + " minutes." : "a minute."), 429, "text/plain; charset=utf-8", { "Retry-After": String(entry.wait) });
     if (!entry.ok) {
       return respond("Password needed.", 401, "text/plain; charset=utf-8", { "WWW-Authenticate": 'Basic realm="raredisease.tools stats", charset="UTF-8"' });
     }

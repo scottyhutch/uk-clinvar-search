@@ -164,6 +164,7 @@
   /* phones: every table becomes one card per row */
   @media (max-width: 40rem) {
     main { padding: 20px 16px 48px; }
+    td.d { white-space: normal; }
     h1 { font-size: 1.4rem; }
     .panel { padding: 14px; }
     table.cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -575,40 +576,44 @@ function group(text) {
   return "other";
 }
 const child = (node, tag) => [...node.children].find(c => c.tagName === tag);
+const NO_CLASS = /^(not classified|not provided|no classification provided)?$/i;
 function parseVcv(xml) {
-  const doc = new DOMParser().parseFromString(xml, "text/xml"), rows = [], got = new Set();
+  const doc = new DOMParser().parseFromString(xml, "text/xml"), rows = [], got = new Set(), about = {};
   if (doc.getElementsByTagName("parsererror").length) throw new Error("ClinVar sent a reply this page could not read");
   for (const va of doc.getElementsByTagName("VariationArchive")) {
     const vid = va.getAttribute("VariationID") || ""; got.add(vid);
     const rec = child(va, "ClassifiedRecord"), all = rec && child(rec, "Classifications"), germ = all && child(all, "GermlineClassification"), say = tag => { const c = germ && child(germ, tag); return c ? c.textContent.trim() : ""; };
     const overall = overallView(say("Description"), reviewKind(say("ReviewStatus")));
+    const tally = {}; let n = 0;      // everyone's submissions except tumour-only ones, as in the weekly data
     for (const ca of va.getElementsByTagName("ClinicalAssertion")) {
       const acc = child(ca, "ClinVarAccession"); if (!acc) continue;
-      const org = UK[acc.getAttribute("OrgID") || ""]; if (!org) continue;
       const cls = child(ca, "Classification"); let text = "";
       if (cls) for (const tag of ["GermlineClassification", "SomaticClinicalImpact", "OncogenicityClassification"]) { const c = child(cls, tag); if (c && c.textContent.trim()) { text = c.textContent.trim(); break; } }
-      const origins = [...new Set([...ca.getElementsByTagName("Origin")].map(o => o.textContent.trim()).filter(Boolean))];
+      const origins = [...new Set([...ca.getElementsByTagName("Origin")].map(o => o.textContent.trim()).filter(Boolean))], somaticOnly = origins.length > 0 && origins.every(o => o.toLowerCase() === "somatic");
+      if (!somaticOnly) { n++; const k = NO_CLASS.test(text) ? "not classified" : text.toLowerCase(); tally[k] = (tally[k] || 0) + 1; }
+      const org = UK[acc.getAttribute("OrgID") || ""]; if (!org) continue;
       rows.push({ vid, variant: va.getAttribute("VariationName") || "", type: va.getAttribute("VariationType") || "", scv: acc.getAttribute("Accession") || "",
         submitter: (acc.getAttribute("SubmitterName") || "").trim(), orgId: org.id, cat: org.cat, hub: org.hub,
         created: ca.getAttribute("DateCreated") || acc.getAttribute("DateCreated") || "", evaluated: (cls && cls.getAttribute("DateLastEvaluated")) || "", overall, classification: text, grp: group(text),
-        origin: origins.join("; "), somaticOnly: origins.length > 0 && origins.every(o => o.toLowerCase() === "somatic") });
+        origin: origins.join("; "), somaticOnly });
     }
+    about[vid] = { n, cls: classList(tally) };
   }
-  return { rows, got };
+  return { rows, got, about };
 }
 // every record asked for has to come back; any that don't are asked for again, and what is still missing is returned
 async function fetchRecords(ids, onStep) {
-  let rows = [], want = ids;
+  let rows = [], want = ids; const about = {};
   for (let round = 0; round < 3 && want.length; round++) {
     const got = new Set();
     for (let i = 0; i < want.length; i += 40) {
       const part = parseVcv(await eutils("efetch.fcgi", { db: "clinvar", rettype: "vcv", is_variationid: "", id: want.slice(i, i + 40).join(","), retmode: "xml" }, true));
-      rows = rows.concat(part.rows); part.got.forEach(v => got.add(v));
+      rows = rows.concat(part.rows); part.got.forEach(v => got.add(v)); Object.assign(about, part.about);
       if (!round) onStep(Math.min(ids.length, i + 40));
     }
     want = want.filter(v => !got.has(v));
   }
-  return { rows, missing: want };
+  return { rows, missing: want, about };
 }
 
 // ---------- weekly data (clinvar-data.raredisease.tools) ----------
@@ -698,9 +703,15 @@ async function run() {
     }
     const liveNote = pct => (preview ? "Showing this week's figures. Checking ClinVar live for anything newer: " : "Reading the UK records: ") + pct + "%";
     const liveHits = async (g, clause) => {
-      const a = (await eutils("esearch.fcgi", { db: "clinvar", term: g + "[gene] AND " + clause, retmax: "5000", retmode: "json" })).esearchresult;
-      if (a.idlist.length < Math.min(5000, Number(a.count))) throw new Error("ClinVar sent only part of the list");
-      return a.idlist;
+      // ClinVar sends up to PAGE at a time: keep asking until the whole list is in
+      const PAGE = 5000, got = new Set();
+      for (let at = 0, count = 1; at < count; at += PAGE) {
+        const a = (await eutils("esearch.fcgi", { db: "clinvar", term: g + "[gene] AND " + clause, retstart: String(at), retmax: String(PAGE), retmode: "json" })).esearchresult;
+        count = Number(a.count);
+        if (a.idlist.length < Math.min(PAGE, count - at)) throw new Error("ClinVar sent only part of the list");
+        a.idlist.forEach(v => got.add(v));
+      }
+      return [...got];
     };
     prog.max = genes.length + 1;
     for (const g of genes) {
@@ -711,7 +722,7 @@ async function run() {
     const ids = [...new Set(Object.values(hits).flat())];
     const BATCH = 250;
     prog.max = prog.value + Math.max(1, Math.ceil(ids.length / 40));
-    let { rows, missing } = await fetchRecords(ids, n => { prog.value++; $("status").textContent = liveNote(Math.round(n / ids.length * 100)); });
+    let { rows, missing, about } = await fetchRecords(ids, n => { prog.value++; $("status").textContent = liveNote(Math.round(n / ids.length * 100)); });
     // worldwide and international figures: from the weekly data when it's there, else counted live
     const w = await withTimeout(wP, 20000);
     if (w && my === runToken) {
@@ -733,18 +744,19 @@ async function run() {
     }
     // no weekly data: ask ClinVar for the international databases and the worldwide counts too
     if (genes.every(g => failed[g])) { $("status").textContent = "ClinVar didn't answer just now, so there are no figures to show. Try again in a few minutes."; return; }
+    const intlMissing = new Set();
     for (const g of genes) {
       if (failed[g]) continue;
       try {
         const more = (await liveHits(g, INTL_CLAUSE)).filter(v => !hits[g].includes(v)), x = await fetchRecords(more, () => {});
-        hits[g] = hits[g].concat(more); rows = rows.concat(x.rows);
+        hits[g] = hits[g].concat(more); rows = rows.concat(x.rows); Object.assign(about, x.about); x.missing.forEach(v => intlMissing.add(v));
         const a = (await eutils("esearch.fcgi", { db: "clinvar", term: g + "[gene]", retmax: "0", usehistory: "y", retmode: "json" })).esearchresult;
         world[g] = { n: Number(a.count), we: a.webenv, qk: a.querykey };
       } catch (e) { if (stopFlag) throw e; wfail[g] = e.message; }      // the UK figures still stand
     }
     live = true;
     pending = new Set(genes.filter(g => world[g] && !failed[g]));
-    show = () => render(sel, { recsOf, recScv, recTitle, recCls, recAll, pending, wfail }, hits, rows, failed);
+    show = () => render(sel, { recsOf, recScv, recTitle, recCls, recAll, pending, wfail, about }, hits, rows, failed);
     show();
     prog.max = prog.value + genes.reduce((a, g) => a + (world[g] && !failed[g] ? Math.ceil(world[g].n / BATCH) : 0), 0);
     const wTotal = [...pending].reduce((a, g) => a + world[g].n, 0) || 1; let wDone = 0;
@@ -757,7 +769,7 @@ async function run() {
         try { r = await eutils("esummary.fcgi", { db: "clinvar", query_key: world[g].qk, WebEnv: world[g].we, retstart: String(start), retmax: String(batch), retmode: "json" }); }
         catch (e) { if (stopFlag) throw e; wfail[g] = e.message; break; }
         if (!r || !r.result) { if (batch > 25) { batch = Math.floor(batch / 2); continue; } wfail[g] = "ClinVar could not send the record summaries"; break; }
-        for (const uid of r.result.uids || []) { const d = r.result[uid] || {}; got.push(uid); recScv[uid] = ((d.supporting_submissions || {}).scv || []).length; recTitle[uid] = d.title || ""; const gc = d.germline_classification || {}; recCls[uid] = gc.description || ""; recAll[uid] = overallView(gc.description, reviewKind(gc.review_status)); }
+        for (const uid of r.result.uids || []) { const d = r.result[uid] || {}; got.push(uid); recScv[uid] = ((d.supporting_submissions || {}).scv || []).length; recTitle[uid] = d.title || ""; const gc = d.germline_classification || {}; recCls[uid] = gc.description || ""; if (about[uid]) { recScv[uid] = about[uid].n; recCls[uid] = about[uid].cls; } recAll[uid] = overallView(gc.description, reviewKind(gc.review_status)); }
         start += batch; prog.value++;
       }
       wDone += world[g].n;
@@ -765,7 +777,7 @@ async function run() {
       pending.delete(g); show();
     }
     const nf = Object.keys(failed), nw = Object.keys(wfail);
-    $("status").textContent = "Search complete." + (missing.length ? " ClinVar didn't send " + pl(missing.length, "UK record", "UK records") + ", so the UK figures may be a little low." : "") + (nf.length ? " ClinVar did not answer for: " + nf.join(", ") + "." : "") + (nw.length ? " Worldwide figures could not be counted for: " + nw.join(", ") + "." : "") + (nf.length || nw.length ? " Search again to retry." : "");
+    $("status").textContent = "Search complete." + (missing.length ? " ClinVar didn't send " + pl(missing.length, "UK record", "UK records") + ", so the UK figures may be a little low." : "") + (intlMissing.size ? " ClinVar didn't send " + pl(intlMissing.size, "record", "records") + " from international databases listed under the UK, so that count may be a little low." : "") + (nf.length ? " ClinVar did not answer for: " + nf.join(", ") + "." : "") + (nw.length ? " Worldwide figures could not be counted for: " + nw.join(", ") + "." : "") + (nf.length || nw.length ? " Search again to retry." : "");
   } catch (e) {
     if (show) { for (const g of pending) wfail[g] = stopFlag ? "stopped" : e.message; pending.clear(); show(); }
     if (!live && !(stopFlag && !preview)) { const w = await withTimeout(wP, 5000); if (w && my === runToken) { preview = true; render(sel, w, w.hits, w.rows, {}, "offline"); } }
@@ -872,9 +884,9 @@ function render(sel, world, hits, rows, failed, preview) {
   const cOf = g => Object.entries(sel).filter(([c, gs]) => c !== SINGLE && gs.includes(g)).map(([c]) => c);
   const seen = new Set(), ukList = []; lastDetail = [];
   for (const r of rows) { if (r.somaticOnly || seen.has(r.scv)) continue; seen.add(r.scv);
-    ukList.push({ scv: r.scv, vid: r.vid, variant: r.variant || r.type, submitter: r.submitter, source: catLabel(r.cat, r.hub), classification: r.classification || "not given", created: r.created, evaluated: r.evaluated, overall: r.overall });
+    ukList.push({ scv: r.scv, vid: r.vid, variant: r.variant || r.type, submitter: r.submitter, source: catLabel(r.cat, r.hub), classification: NO_CLASS.test(r.classification) ? "not classified" : r.classification, created: r.created, evaluated: r.evaluated, overall: r.overall });
     const gs = [...(gOf[r.vid] || [])]; lastDetail.push({ condition: [...new Set(gs.flatMap(cOf))].join("; "), genes: gs.join("; "), submitter: r.submitter, source: catLabel(r.cat, r.hub),
-      variant: r.variant || r.type, classification: r.classification || "not given", created: r.created, scv: r.scv, clinvar_record: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + r.vid + "/" }); }
+      variant: r.variant || r.type, classification: NO_CLASS.test(r.classification) ? "not classified" : r.classification, created: r.created, scv: r.scv, clinvar_record: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + r.vid + "/" }); }
   lastDetail.sort((a, b) => (a.condition + a.genes + a.submitter).localeCompare(b.condition + b.genes + b.submitter));
   const showCond = lastDetail.some(d => d.condition);
   if (!showCond) lastDetail.forEach(d => delete d.condition);
@@ -975,6 +987,19 @@ function checkVariant(auto) {
   const uids = [...new Set(L.genes.flatMap(g => w.recsOf[g] || []))], title = u => w.recTitle[u] || "";
   const F = VariantName.find([...L.uk.map(r => r.variant), ...uids.map(title)], v), isIt = new Set(F.exact), near = F.near;
   const ukExact = L.uk.filter(r => isIt.has(r.variant)), wExact = uids.filter(u => isIt.has(title(u)));
+  const unread = w.about && !ukExact.length && !pend && new Set(wExact.map(title)).size === 1 ? wExact.filter(u => !w.about[u]) : [];
+  const gaveUp = w.unreadable = w.unreadable || new Set();      // records ClinVar wouldn't send; pressing Check again asks once more
+  if (unread.length && (auto !== true || !unread.some(u => gaveUp.has(u)))) {
+    if (auto !== true) vAwaiting = true;
+    lastOutcome = ""; lastMatch = ""; fillMsg();
+    box.append(el("p", { text: "It's in ClinVar. Reading who has shared it." }));
+    const again = () => { if (lastCheck && lastCheck.world.about === w.about && $("v").value.trim() === raw) checkVariant(true); };
+    fetchRecords(unread, () => {}).then(x => {
+      Object.assign(w.about, x.about); x.missing.forEach(u => gaveUp.add(u));
+      for (const u in x.about) { w.recScv[u] = x.about[u].n; w.recCls[u] = x.about[u].cls; }
+    }).catch(() => unread.forEach(u => gaveUp.add(u))).then(again);
+    return;
+  }
   const wsubs = wExact.reduce((a, u) => a + (w.recScv[u] || 0), 0);
   // a result this check can't read, or part of a name that nothing in ClinVar starts with: not the same as "not found"
   const cant = !isIt.size && !near.length && !v.whole;
@@ -1001,7 +1026,7 @@ function checkVariant(auto) {
   } else if (ukExact.length) {
     const wn = txWarn(ukExact[0].variant);
     box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Yes, your variant is included." }), el("p", { text: ukExact[0].variant + " has been shared from the UK by:" }));
-    const ul = el("ul"); ukExact.forEach(r => ul.append(el("li", { text: r.submitter + " (" + r.source + "), " + labDates(/^(not given|not provided|no classification provided)?$/i.test(r.classification) ? "not classified" : "classified as " + r.classification.toLowerCase(), r.evaluated, r.created) + "." }))); box.append(ul);
+    const ul = el("ul"); ukExact.forEach(r => ul.append(el("li", { text: r.submitter + " (" + r.source + "), " + labDates(NO_CLASS.test(r.classification) ? "not classified" : "classified as " + r.classification.toLowerCase(), r.evaluated, r.created) + "." }))); box.append(ul);
     if (wn) box.append(wn);
     if (ukExact.some(r => /uncertain|conflicting/i.test(r.classification))) box.append(el("p", {}, el("strong", { text: "Uncertain or conflicting results can change as more evidence is shared." }), " Ask your genetics team when yours was last reviewed."));
     const ukN = new Set(ukExact.map(r => r.scv)).size;
@@ -1017,9 +1042,10 @@ function checkVariant(auto) {
   } else if (wExact.length) {
     const wn = txWarn(w.recTitle[wExact[0]]);
     box.append(el("span", { class: "ans", text: wn ? "Possible match outside the UK, but check the NM_ code." : "Your variant is in ClinVar, but not from the UK yet." }),
-      el("p", { text: w.recTitle[wExact[0]] + " has been shared " + times(wsubs) + " by laboratories outside the UK." + (w.recCls[wExact[0]] ? (w.weekly ? (/^not classified( \(\d+\))?$/.test(w.recCls[wExact[0]]) ? " No classification was given." : " Classified as " + w.recCls[wExact[0]] + ".") : "") : "") }));
+      el("p", { text: w.recTitle[wExact[0]] + " has been shared " + times(wsubs) + " by laboratories outside the UK." + (w.recCls[wExact[0]] ? (w.weekly || (w.about || {})[wExact[0]] ? (/^not classified( \(\d+\))?$/.test(w.recCls[wExact[0]]) ? " No classification was given." : " Classified as " + w.recCls[wExact[0]] + ".") : "") : "") }));
     if (wn) box.append(wn);
-    box.append(...overallLine(wExact[0], "", w.weekly ? wsubs : 0));      // without the weekly data this line is the only classification shown
+    if (unread.length) box.append(el("p", { text: "We couldn't check whether any of these came from tests on tumours." }));
+    box.append(...overallLine(wExact[0], "", unread.length ? 0 : wsubs));      // if the record couldn't be read, this line is the only classification shown
     if (/uncertain|conflicting/i.test(w.recCls[wExact[0]] || "")) box.append(el("p", {}, el("strong", { text: "Uncertain or conflicting results can change as more evidence is shared." }), " Ask your genetics team when yours was last reviewed."));
     box.append(link(wExact[0]), toDo(), foundHelp("your genetics team"));
   } else if (near.length && !pend) {
