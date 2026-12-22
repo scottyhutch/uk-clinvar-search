@@ -1076,6 +1076,7 @@ function checkVariant(auto) {
     box.append(link(wExact[0]), toDo(), foundHelp("your genetics team"));
   } else if (near.length && !pend) {
     box.append(el("span", { class: "ans", text: nearHead }), el("p", { text: nearWhy }), ...alts());
+    if (uncounted) box.append(el("p", { text: "Some of ClinVar's records for " + what + " didn't load just now, so yours may be missing from this list. Search again in a few minutes." }));
     if (v.kind === "p") box.append(el("p", { class: "muted", text: nearNone }));
   } else if (uncounted && !v.why) {
     box.append(el("span", { class: "ans", text: "We couldn't check all of ClinVar just now." }), el("p", { text: "We didn't find " + raw + " in the records we could read, but some for " + what + " didn't load, so it may still be there. Search again in a few minutes." }));

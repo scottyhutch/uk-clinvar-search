@@ -17,7 +17,8 @@ out = {
     "quarters": [[q["q"], q["label"], q["tests"], q["new_records"]] for q in nat["quarters"]],
 }
 inside = [q for q in out["quarters"] if out["since"]["from"] <= q[0] < out["since"]["to"]]
-assert sum(q[2] for q in inside) == out["since"]["tests"] and sum(q[3] for q in inside) == out["since"]["new_records"], "the quarters don't add up to the totals"
+if all(q[2] is not None for q in inside):      # a quarter with a month still to be published has no test figure yet
+    assert sum(q[2] for q in inside) == out["since"]["tests"] and sum(q[3] for q in inside) == out["since"]["new_records"], "the quarters don't add up to the totals"
 target = here.parent / "public" / "lists" / "england.json"
 target.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 print(target, out["since"])
