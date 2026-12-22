@@ -1,6 +1,7 @@
 #!/bin/bash
 # Reads every monthly copy ClinVar keeps, from August 2016, and writes the starting history: events.tsv and last.bin.
-# Only needed when there is no history from last week to carry on from. About 20 GB is read, one month at a time; none of it is kept.
+# Only needed when there is no history from last week to carry on from. About 20 GB is read, three months at a time;
+# only a small extract of each is kept while it runs (about 3 GB in all).
 # Usage: history_seed.sh OUT_DIR
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); mkdir -p "$1/months"; cd "$1"
@@ -10,7 +11,7 @@ month() {
   # earlier years are moved into a folder of their own after a while: try both places
   for t in 1 2 3 4; do
     for a in "$u" "$B/$y/submission_summary_$m.txt.gz" "$B/submission_summary_$m.txt.gz"; do
-      if curl -sS --fail --retry 3 "$a" | gzip -dc 2>/dev/null | mawk -f "$HERE/history_month.awk" > "months/$m.tmp" && [ -s "months/$m.tmp" ]; then mv "months/$m.tmp" "months/$m.tsv"; return 0; fi
+      if curl -sS --fail --retry 3 "$a" | gzip -dc 2>/dev/null | mawk -f "$HERE/history_month.awk" | gzip -1 > "months/$m.tmp" && [ "$(stat -c %s "months/$m.tmp")" -gt 1000 ]; then mv "months/$m.tmp" "months/$m.tsv.gz"; return 0; fi
     done; sleep 10
   done
   echo "couldn't read ClinVar's copy for $m" >&2; return 1
@@ -21,5 +22,5 @@ end=$(date -u +%Y-%m); curl -sS --fail -I "$B/submission_summary_$end.txt.gz" >/
 m=2016-08; list=(); while [[ ! "$m" > "$end" ]]; do list+=("$m"); m=$(date -u -d "$m-15 +1 month" +%Y-%m); done
 printf '%s\n' "${list[@]}" | xargs -P 3 -I{} bash -euo pipefail -c 'month {}'
 gcc -O2 -o months/run "$here/history_months.c"
-months/run $(printf 'months/%s.tsv ' "${list[@]}") | tail -3
+months/run $(printf 'months/%s.tsv.gz ' "${list[@]}") | tail -3
 rm -r months
