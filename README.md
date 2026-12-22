@@ -4,20 +4,20 @@ A single web page that shows how many different variants UK laboratories have sh
 
 **Live page:** https://clinvar.raredisease.tools/ (also reached from raredisease.tools and rarecommunity.tools)
 
-The old address, https://scottyhutch.github.io/uk-clinvar-search/, still works: GitHub Pages serves the root `index.html`, a short page that sends visitors to the new address.
+The old address, https://scottyhutch.github.io/uk-clinvar-search/, still works: GitHub Pages serves the root `index.html` and `404.html`, short pages that send visitors to the new address. `_config.yml` stops it publishing anything else in this repository.
 
 ## How it works
 
 - You type your gene, pick it from the list and press Search. If you don't know the gene, a link switches to searching by condition name; picking a condition searches every gene ClinVar links to it.
-- This week's figures appear within a couple of seconds, from the weekly ClinVar data that ClinVar by Country also uses (`clinvar-data.raredisease.tools`). The page then reads ClinVar live and replaces the UK figures with live ones; the worldwide figures stay weekly. If the weekly data can't be reached, the page counts worldwide live, as it used to; if ClinVar can't be reached, it shows the weekly figures and says so.
-- "Is your variant included?" takes the c. number (or p. number) from the genetic report and says whether a UK laboratory has shared it, whether it is in ClinVar only from laboratories outside the UK, or whether it is not in ClinVar at all. The check happens in your browser; the variant you type is not sent anywhere.
+- This week's figures appear within a couple of seconds, from the weekly ClinVar data that ClinVar by Country also uses (`clinvar-data.raredisease.tools`). The page then reads ClinVar live and replaces the UK figures with live ones; the worldwide figures, and those from the ten international databases, stay weekly (searching for them live made BRCA1 and BRCA2 take minutes). If the weekly data can't be reached, the page counts worldwide live, as it used to; if ClinVar can't be reached, it shows the weekly figures and says so. An error inside an answer, a missing count, records that don't come back, or fewer than half the UK variants in this week's data all count as "ClinVar didn't answer": they are never shown as zero.
+- "Is your variant included?" takes the c. number (or p. number) from the genetic report and says whether a UK laboratory has shared it, whether it is in ClinVar only from laboratories outside the UK, or whether it is not in ClinVar at all. The check happens in your browser; the variant you type is not sent anywhere. The matching rules are in `public/shared/variant.js`, which ClinVar by Country also loads. They read older and shorter spellings (c.68_69delAG, p.R398*, F508del), offer a list to pick from when a name could be several variants (p.Arg398, p.(Glu23Valfs*17)), and say so when a result isn't a c. or p. name instead of answering "not found". Run `node monitor/variant_test.mjs` after changing them.
 - The page asks ClinVar directly from your browser, through NCBI's public E-utilities service (`eutils.ncbi.nlm.nih.gov`), and reads the weekly data from `clinvar-data.raredisease.tools`. No figures are stored in the page.
 - Usage is counted with GoatCounter (cookie-free): page views, which gene or condition was searched, how variant checks came out and how often the message to the geneticist was copied. The variant someone types is never sent anywhere.
 
 ## Where the lists in the page come from
 
 - **Conditions and genes** (`public/lists/genes.json`, loaded with the page, and `public/lists/conditions.json`, loaded only when someone searches by condition; conditions refer to genes by their place in the gene list): ClinVar's gene–condition file (`gene_condition_source_id`, 15 December 2026 release) with condition synonyms from MedGen and gene names from NCBI Gene (18 December 2026).
-- **UK organisations (103, of which 93 count as UK):** the 94 that ClinVar's organisation summary lists with a UK address on 18 December 2026, plus seven it lists with no country that are plainly UK by name. All 151 organisations with no country were checked by hand. On 20 December 2026 two more were added that ClinVar lists under the United States but are plainly UK: Genomics England Pilot Project (508170) and the University of Manchester's Dept. of Evolution and Genomic Sciences (506958). A UK organisation that first submits after that date will not be counted until the list is updated. Ten of the 103 are international databases and consortia that ClinVar files under the UK (CIMBA, InSiGHT, LDLR-LOVD, the TSC1 and TSC2 databases, three osteogenesis imperfecta databases, DECIPHER and EVA). The page still searches them, but shows their submissions on a separate line and leaves them out of the UK totals.
+- **UK organisations (103, of which 93 count as UK):** the 94 that ClinVar's organisation summary lists with a UK address on 18 December 2026, plus seven it lists with no country that are plainly UK by name. All 151 organisations with no country were checked by hand. On 20 December 2026 two more were added that ClinVar lists under the United States but are plainly UK: Genomics England Pilot Project (508170) and the University of Manchester's Dept. of Evolution and Genomic Sciences (506958). A UK organisation that first submits after that date will not be counted until the list is updated. Ten of the 103 are international databases and consortia that ClinVar files under the UK (CIMBA, InSiGHT, LDLR-LOVD, the TSC1 and TSC2 databases, three osteogenesis imperfecta databases, DECIPHER and EVA). The page shows their submissions on a separate line, from the weekly data, and leaves them out of the UK totals.
 
 ## Notes
 
@@ -40,7 +40,7 @@ The page is hosted on Cloudflare (a Worker with static assets, named `uk-clinvar
 
 ## Usage page
 
-`stats/` holds a small Cloudflare Worker (`raredisease-stats`) that serves a usage page at https://stats.raredisease.tools, behind a username and password. It reads GoatCounter's API on the server, so the GoatCounter key never reaches the browser, and counts from 5pm on 19 December 2026, when the page moved to Cloudflare. It is deployed through the Cloudflare API, not by the Workers Build above. The GoatCounter key (`GOATCOUNTER_KEY`) and the password (`STATS_PASSWORD`) are secrets added in the Cloudflare dashboard and are not in this repository.
+`stats/` holds a small Cloudflare Worker (`raredisease-stats`) that serves a usage page at https://stats.raredisease.tools, behind a username and password. It reads GoatCounter's API on the server, so the GoatCounter key never reaches the browser, and counts from 5pm on 19 December 2026, when the page moved to Cloudflare. It counts up to 1,000 different searches in a period. After ten wrong passwords in 15 minutes an address has to wait 15 minutes (the Durable Object `LoginGuard` in `stats/worker.js`; the scorecard's login counts towards the same limit). It is deployed through the Cloudflare API, not by the Workers Build above. The GoatCounter key (`GOATCOUNTER_KEY`) and the password (`STATS_PASSWORD`) are secrets added in the Cloudflare dashboard and are not in this repository.
 
 ## Hub scorecard
 
@@ -50,7 +50,7 @@ The page is hosted on Cloudflare (a Worker with static assets, named `uk-clinvar
 - `scan_clinvar.awk`: pulls those labs' submissions out of ClinVar's full weekly XML release.
 - `build_data.py`: reads NHS England's Genomic Testing activity workbooks (Tab 5) and the scan, and writes `data.json` and `scorecard.csv`.
 - `index.html` and `worker.js`: the page, with the figures built into the Worker.
-- `.github/workflows/scorecard-refresh.yml`: reruns the scan and the build and commits the new figures. It runs by hand while the page is in review; its weekly schedule goes back in when the page goes public.
+- `.github/workflows/scorecard-refresh.yml`: reruns the scan and the build and commits the new figures. It runs by hand while the page is in review; its weekly schedule goes back in when the page goes public. **It commits the figures to this repository, which is public, so don't run it before the scorecard goes public or moves to a private repository.**
 
 ## Weekly organisation check
 

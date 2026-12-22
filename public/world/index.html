@@ -318,7 +318,7 @@
           <p class="small vscope" id="vscope">This check works for changes written as a c. or p. name. It can't match results written in other ways, such as a missing or extra piece of a chromosome, a repeat that has grown too long, or a change starting m., n. or g. You may still find yours in the list that comes up when you search your gene. If your result isn't written like this, or you're unsure, ask your genetics team.</p>
           <details class="help" id="vhelp">
             <summary>Where to find it on the report</summary>
-            <p>It usually starts with c. and sits next to the gene name, such as CACNA1C. If a code starting NM_ is beside it, keep that to hand too. The p. version also works, for example p.Arg398Ter.</p>
+            <p>It usually starts with c. and sits next to the gene name, such as CACNA1C. If a code starting NM_ is beside it, keep that to hand too. The p. version also works, for example p.Arg398Ter. If you only type part of it, such as p.Arg398, you'll get a list to pick from.</p>
             <p>The c. name is the most exact: it describes the change in the DNA. The p. name describes the likely effect on the protein, and two different variants can share one.</p>
             <p>ClinVar holds no names, dates of birth or anything else that identifies a person: a submission records the variant and how the lab classified it, not who had the test.</p>
           </details>
@@ -390,6 +390,7 @@
   </footer>
 </main>
 
+<script src="/shared/variant.js"></script>
 <script>
 "use strict";
 const DATA = "https://clinvar-data.raredisease.tools";
@@ -826,7 +827,7 @@ function renderDetail(c) {
     : "Each of the " + pl(lastDetail.length, "submission", "submissions") + " " + inC(c) + " behind the figures above.";
 }
 
-// ---------- is your variant included? (matching as on the UK page; the NM_ version after the dot is ignored) ----------
+// ---------- is your variant included? (matching is in /shared/variant.js, as on the UK page; the NM_ version after the dot is ignored) ----------
 const txOf = name => ((name || "").match(/^(N[MR]_\d+)(\.\d+)?/) || []);
 function mainTx(recs) { const cnt = {}; for (const r of recs || []) { const m = txOf(r.name); if (m[1]) cnt[m[1]] = (cnt[m[1]] || 0) + 1; } return (Object.entries(cnt).sort((a, b) => b[1] - a[1])[0] || [""])[0]; }
 function fullTx(recs, base) { for (const r of recs) { const m = txOf(r.name); if (m[1] === base) return m[0]; } return base; }
@@ -843,25 +844,9 @@ function setupVariantGene() {
   V.sel.genes.forEach(g => s.append(el("option", { value: g, text: g })));
   box.classList.remove("hidden"); $("vtx").textContent = "";
 }
-const vkey = n => "|" + String(n).toLowerCase().replace(/\*/g, "ter").replace(/\s+/g, "").replace(/[()]/g, "|") + "|";
-function vquery(raw) {
-  let s = raw.trim(); const cm = s.match(/c\.\S+/i), p = s.match(/p\.?\(?[a-z]{3}\d+[a-z*=]{1,3}\)?/i);
-  if (cm) s = cm[0]; else if (p) s = p[0];
-  s = s.replace(/^.*:/, "").toLowerCase().replace(/\*/g, "ter").replace(/[\s()]/g, "");
-  if (/^\d/.test(s)) s = "c." + s; else if (/^[a-z]{3}\d/.test(s)) s = "p." + s;
-  return s;
-}
-function vmatch(name, q) {
-  const k = vkey(name); let best = 0;
-  for (let i = k.indexOf(q); i >= 0; i = k.indexOf(q, i + 1)) {
-    if (/[0-9a-z]/.test(k[i - 1] || "|")) continue;
-    if (/[0-9a-z_>+\-]/.test(k[i + q.length] || "|")) best = 1; else return 2;
-  }
-  return best;
-}
 async function checkVariant(auto) {
   const box = $("vres"), raw = $("v").value.trim();
-  V && (V.outcome = "", V.matchGene = "", V.matchName = ""); fillMsg();
+  V && (V.outcome = "", V.matchGene = "", V.matchName = "", V.plain = false); fillMsg();
   if (!V) return;
   box.textContent = "";
   if (!raw) { if (auto !== true) box.append(el("p", { class: "muted", text: "Type the variant from the report first, for example c.1192C>T." })); return; }
@@ -886,21 +871,31 @@ async function checkVariant(auto) {
   if (my !== runId) return;
   box.textContent = "";
   if (isMulti()) { if (gene) showTx(recs, gene); else $("vtx").textContent = ""; if (!gene && !$("detail").children.length && V.full) renderDetail(country); }
-  const c = country, q = vquery(raw);
-  const exact = recs.filter(r => vmatch(r.name, q) === 2);
-  const near = exact.length ? [] : [...new Set(recs.filter(r => vmatch(r.name, q) === 1).map(r => r.name))].slice(0, 6);
-  const alts = list => { const d = el("div", { class: "alts" }); list.forEach(n => { const m = n.match(/c\.[^\s(]+/), b = el("button", { type: "button", class: "link", text: n }); b.addEventListener("click", () => { $("v").value = m ? m[0] : n; checkVariant(); }); d.append(b); }); return d; };
+  const c = country, v = VariantName.read(raw), F = VariantName.find(recs.map(r => r.name), v), isIt = new Set(F.exact), near = F.near;
+  const exact = recs.filter(r => isIt.has(r.name));
+  // a result this check can't read, or part of a name that nothing in ClinVar starts with: not the same as "not found"
+  const cant = !exact.length && !near.length && !v.whole;
+  const SHOW = 12;
+  const alts = list => {
+    const d = el("div", { class: "alts" });
+    list.slice(0, SHOW).forEach(n => { const m = n.match(/c\.[^\s]+/), b = el("button", { type: "button", class: "link", text: n }); b.addEventListener("click", () => { $("v").value = m ? m[0] : n; checkVariant(); }); d.append(b); });
+    return list.length > SHOW ? [d, el("p", { class: "small muted", text: "And " + fmt(list.length - SHOW) + " more. Type more of the name to narrow the list." })] : [d];
+  };
+  const nearWhy = F.shared ? "ClinVar shortens this kind of p. name, so different variants can have the same one. Check the c. name on the report and pick yours:"
+    : F.pBased ? "We couldn't find that c. name, but " + (near.length === 1 ? "this one has" : "these have") + " the same p. name. Check the c. name and NM_ code on the report before you pick one:"
+    : near.length === 1 ? "It starts the same way as " + raw + ". Check it against the report:" : "These start the same way as " + raw + ". Pick the one that matches the report:";
+  const nearHead = near.length === 1 ? "Is it this one?" : "Is it one of these?", nearNone = near.length === 1 ? "If it isn't yours, type the c. name from the report instead." : "If none of these is yours, type the c. name from the report instead.";
   const link = vid => el("p", {}, el("a", { href: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + vid + "/", target: "_blank", rel: "noopener", text: "See it in ClinVar" }));
   const txIn = ((raw.match(/N[MR]_\d+/i) || [""])[0]).toUpperCase();
   const txWarn = name => { const m = txOf(name); return txIn && m[1] && m[1] !== txIn ? el("p", {}, el("strong", { text: "Check the NM_ code. " }), "Your report uses " + txIn + ", but ClinVar names this variant on " + m[0] + ". The same c. name on a different NM_ code can be a different change, so ask your genetics team to confirm it's yours.") : null; };
   const askLink = () => { $("ask").classList.remove("hidden"); return el("p", {}, "To ask whether it could be shared " + inC(c) + ", see ", el("a", { href: "#ask", text: "Ask about sharing your variant" }), " below."); };
   const uncertain = list => list.some(s => /uncertain|conflicting/i.test(s.cls)) ? el("p", {}, el("strong", { text: "Uncertain or conflicting results can change as more evidence is shared." }), " Ask your genetics team when yours was last reviewed.") : null;
   const scope = gene ? gene : isMulti() ? "the " + V.sel.genes.length + " genes for " + V.sel.label : V.sel.genes[0];
-  const pNames = q.startsWith("p.") ? [...new Set(exact.map(r => r.name))] : [];
+  const pNames = v.kind === "p" ? [...new Set(exact.map(r => r.name))] : [];
   let outcome;
   if (pNames.length > 1) {
     outcome = "several-p-names";
-    box.append(el("span", { class: "ans", text: "More than one variant has this p. name." }), el("p", { text: "Check the c. name on the report and pick yours, or type the c. name instead:" }), alts(pNames));
+    box.append(el("span", { class: "ans", text: "More than one variant has this p. name." }), el("p", { text: "Check the c. name on the report and pick yours, or type the c. name instead:" }), ...alts(pNames));
   } else if (exact.length) {
     const r = exact[0], here = exact.flatMap(x => x.subs.filter(s => s.country === c)), all = exact.flatMap(x => x.subs), wn = txWarn(r.name);
     V.matchGene = gene || ([...r.genes].length === 1 ? [...r.genes][0] : "");
@@ -918,37 +913,48 @@ async function checkVariant(auto) {
       const where = {}; all.forEach(s => { where[s.country] = (where[s.country] || 0) + 1; });
       const top = Object.entries(where).sort((a, b) => b[1] - a[1]).map(([k, n]) => k + (n > 1 ? " (" + n + ")" : ""));
       const cls = {}; all.forEach(s => { const k = notClassified(s) ? "not classified" : s.cls.toLowerCase(); cls[k] = (cls[k] || 0) + 1; });
-      box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Your variant is in ClinVar, but nobody " + inC(c) + " has shared it yet." }),
-        el("p", { text: all.length ? r.name + " has been shared " + times(all.length) + ", " + inC(top.length === 1 ? Object.keys(where)[0] : "elsewhere") + (top.length > 1 ? ": " + top.slice(0, 5).join(", ") + (top.length > 5 ? " and others" : "") : "") + ". Classified as " + Object.entries(cls).map(([k, n]) => k + (all.length > 1 ? " (" + n + ")" : "")).join(", ") + "." : r.name + " is in ClinVar only from tests on tumours." }));
+      box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : all.length ? "Your variant is in ClinVar, but nobody " + inC(c) + " has shared it yet." : "Your variant is in ClinVar, but only from tests on tumours." }),
+        el("p", { text: all.length ? r.name + " has been shared " + times(all.length) + ", " + inC(top.length === 1 ? Object.keys(where)[0] : "elsewhere") + (top.length > 1 ? ": " + top.slice(0, 5).join(", ") + (top.length > 5 ? " and others" : "") : "") + "." + (Object.keys(cls).join() === "not classified" ? " No classification was given." : " Classified as " + Object.entries(cls).map(([k, n]) => k + (all.length > 1 ? " (" + n + ")" : "")).join(", ") + ".") : r.name + " hasn't been shared from a test for an inherited or rare condition yet." }));
       if (wn) box.append(wn);
       const u = uncertain(all); if (u) box.append(u);
       box.append(link(r.vid), askLink());
     }
   } else if (near.length) {
     outcome = "close-matches";
-    box.append(el("span", { class: "ans", text: "Is it one of these?" }), el("p", { text: "These start the same way as " + raw + ". Check them against the report, letter for letter." }), alts(near));
+    box.append(el("span", { class: "ans", text: nearHead }), el("p", { text: nearWhy }), ...alts(near));
+    if (v.kind === "p") box.append(el("p", { class: "muted", text: nearNone }));
+  } else if (cant) {
+    outcome = "cant-check";
+    V.matchGene = gene;
+    const [head, text] = v.why === "several" ? ["That looks like more than one variant.", "Check them one at a time, for example c.1192C>T."]
+      : v.why === "old" ? ["That looks like an older way of numbering.", "Older reports numbered variants differently, so this check can't look up " + raw + ". It may still be in ClinVar. Ask your genetics team for its c. name."]
+      : v.kind === "c" || v.kind === "p" ? ["We couldn't match that.", "Nothing in ClinVar for " + scope + " starts with " + raw + ". Check it against the report, and type the whole c. name if you can."]
+      : ["This check can't look that up.", raw + " isn't written as a c. or p. name, so we can't tell you whether it's in ClinVar. It may still be there. Ask your genetics team, or look through the submissions at the bottom of this page."];
+    box.append(el("span", { class: "ans", text: head }), el("p", { text }));
+    if (v.why !== "several") box.append(askLink());
   } else {
     outcome = "not-found";
     V.matchGene = gene;
     box.append(el("span", { class: "ans", text: "Not found in ClinVar." }), el("p", { text: "We couldn't find " + raw + " for " + scope + " in ClinVar's release of " + relDate() + ", " + inC(c) + " or from anywhere else. A variant shared in the last week or so may not show yet." }));
     const top = mainTx(recs);
-    box.append(el("p", { class: "muted", text: "The c. name has to match the report letter for letter." + (txIn && top && txIn !== top && (gene || !isMulti()) ? " Your report uses " + txIn + ", but ClinVar names most " + (gene || V.sel.genes[0]) + " variants on " + fullTx(recs, top) + ", so the same change may be numbered differently here. Your genetics team can tell you its name on " + fullTx(recs, top) + "." : "")
+    box.append(el("p", { class: "muted", text: "Check it against the report: one different letter or number is a different variant. An older report may use an older name for the same change." + (txIn && top && txIn !== top && (gene || !isMulti()) ? " Your report uses " + txIn + ", but ClinVar names most " + (gene || V.sel.genes[0]) + " variants on " + fullTx(recs, top) + ", so the same change may be numbered differently here. Your genetics team can tell you its name on " + fullTx(recs, top) + "." : "")
       + (isMulti() && gene ? " Only " + gene + " was checked: choose \"Any of the " + V.sel.genes.length + " genes\" above to check them all." : "") }));
     box.append(askLink());
   }
   const names = [...new Set(exact.map(r => r.name))];
   V.matchName = outcome !== "several-p-names" && names.length === 1 && !txWarn(names[0]) ? names[0] : "";
-  V.outcome = outcome; fillMsg();
+  V.outcome = outcome; V.plain = !exact.length && (v.kind === "other" || v.kind === "n"); fillMsg();
   if (auto !== true) track("variant-check/" + V.sel.kind + "/" + c + "/" + outcome, "Variant check (" + V.sel.kind + ", " + c + "): " + outcome.replace(/-/g, " "));
 }
 
 // ---------- the "ask about sharing" note ----------
 // the variant as the message names it: ClinVar's full name (NM_ code, c. and p. names) when the check found exactly one
 // record, otherwise what was typed, with a gap to fill for the NM_ code or c. name it lacks
-function letterVariant(typed, gene, matched) {
+function letterVariant(typed, gene, matched, plain) {
   if (matched) return matched;
   if (!typed) return (gene ? gene + " " : "") + "[NM_ code and c. name from the report]";
   const lead = gene && !typed.toLowerCase().includes(gene.toLowerCase()) ? gene + " " : "";
+  if (plain) return lead + typed;      // a result that has no c. name, such as a missing piece of a chromosome
   const miss = [!/N[MR]_\d+/i.test(typed) && "NM_ code", !/(^|[\s:(])c\./i.test(typed) && "c. name"].filter(Boolean);
   return lead + typed + (miss.length ? " (" + miss.join(" and ") + ": [from the report])" : "");
 }
@@ -956,7 +962,7 @@ function fillMsg() {
   const v = $("v").value.trim(), child = document.querySelector('input[name="who"]:checked').value === "child";
   const g = V ? (V.matchGene || (V.sel.genes.length === 1 ? V.sel.genes[0] : $("vgene").value || "[gene]")) : "[gene]";
   const whose = child ? "my child's" : "my", c = country ? theC(country) : "this country";
-  const found = "Dear [name of your genetics clinic or genetic counsellor],\n\n" + (child ? "My child's" : "My") + " genetic test found a variant in " + g + ": " + letterVariant(v, "", V ? V.matchName : "") + ".";
+  const found = "Dear [name of your genetics clinic or genetic counsellor],\n\n" + (child ? "My child's" : "My") + " genetic test found a variant in " + g + ": " + letterVariant(v, "", V ? V.matchName : "", V && V.plain) + ".";
   const tail = "\n\nSharing records the variant and how it was classified, not who had the test. I understand that sharing practices and consent rules differ between countries and laboratories.\n\nThank you,\n[your name]";
   let body;
   if (V && V.outcome === "elsewhere-only")
@@ -1032,8 +1038,8 @@ $("mode").addEventListener("click", () => setMode(MODE === "gene" ? "condition" 
 $("run").addEventListener("click", () => search());
 $("vgo").addEventListener("click", () => checkVariant());
 $("v").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); checkVariant(); } });
-$("v").addEventListener("input", () => { if (V) { V.outcome = ""; V.matchGene = ""; V.matchName = ""; } fillMsg(); });
-$("vgene").addEventListener("change", () => { if (V) { V.outcome = ""; V.matchGene = ""; V.matchName = ""; } $("vres").textContent = ""; $("vtx").textContent = ""; fillMsg(); });
+$("v").addEventListener("input", () => { if (V) { V.outcome = ""; V.matchGene = ""; V.matchName = ""; V.plain = false; } fillMsg(); });
+$("vgene").addEventListener("change", () => { if (V) { V.outcome = ""; V.matchGene = ""; V.matchName = ""; V.plain = false; } $("vres").textContent = ""; $("vtx").textContent = ""; fillMsg(); });
 $("gcopy").addEventListener("click", copyMsg);
 document.querySelectorAll('input[name="who"]').forEach(r => r.addEventListener("change", fillMsg));
 $("csv1").addEventListener("click", csvSubmissions);

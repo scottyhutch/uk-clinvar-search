@@ -1,0 +1,5 @@
+# GitHub Pages only keeps the old address (scottyhutch.github.io/uk-clinvar-search/) forwarding to
+# clinvar.raredisease.tools. It publishes index.html and 404.html and nothing else in this repository,
+# whatever is added later. The pages themselves are published by Cloudflare.
+exclude: ["*", ".*"]
+include: ["index.html", "404.html"]
