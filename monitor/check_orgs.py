@@ -242,7 +242,7 @@ def stale_data():
         with urllib.request.urlopen(urllib.request.Request(DATA_URL, headers=UA), timeout=60) as r:
             release = json.load(r)["release"]
         days = (datetime.date.today() - datetime.date.fromisoformat(release)).days
-        return [("Weekly data", "The weekly data is from ClinVar's release of %s, %d days ago. Look at the \"ClinVar by Country data\" job in the Actions tab." % (release, days))] if days > 12 else []
+        return [("Weekly data", "The weekly data is still from ClinVar's release of %s, more than 12 days ago. Look at the \"ClinVar by Country data\" job in the Actions tab." % release)] if days > 12 else []
     except Exception as e:
         return [("Weekly data", "The weekly data couldn't be read (%s). Check https://clinvar-data.raredisease.tools/latest.json opens." % type(e).__name__)]
 

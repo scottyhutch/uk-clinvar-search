@@ -156,9 +156,9 @@ const VariantName = (() => {
     if (!typedTx && new Set(exact.map(geneOf)).size === 1 && usual.length === 1) return { use: usual[0], others: exact.filter(n => n !== usual[0]) };
     return { use: "", others: exact };
   }
-  // the NM_ code, with its version, that most of a gene's names are on
+  // the NM_ code, with its version, that most of a gene's names are on, each name counted once
   function mainTx(names, gene) {
-    const c = {}; for (const n of names) { const m = String(n || "").match(/^N[MR]_\d+\.\d+/); if (m && (!gene || geneOf(n).toUpperCase() === gene.toUpperCase())) c[m[0]] = (c[m[0]] || 0) + 1; }
+    const c = {}; for (const n of new Set(names)) { const m = String(n || "").match(/^N[MR]_\d+\.\d+/); if (m && (!gene || geneOf(n).toUpperCase() === gene.toUpperCase())) c[m[0]] = (c[m[0]] || 0) + 1; }
     return (Object.entries(c).sort((a, b) => b[1] - a[1])[0] || [""])[0];
   }
   // a c. name and a p. name were both typed, and ClinVar's p. name for that c. name is a different one: what ClinVar has, else ""
