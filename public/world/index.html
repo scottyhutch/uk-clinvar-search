@@ -4,6 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ClinVar by Country</title>
+<meta name="description" content="See how many genetic variants labs in any country have shared with ClinVar, and check whether yours is one of them.">
+<link rel="canonical" href="https://clinvar.raredisease.tools/world/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/shared/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="raredisease.tools">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="ClinVar by Country">
+<meta property="og:description" content="See how many genetic variants labs in any country have shared with ClinVar, and check whether yours is one of them.">
+<meta property="og:url" content="https://clinvar.raredisease.tools/world/">
+<meta property="og:image" content="https://clinvar.raredisease.tools/shared/link-world.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Has your variant been shared? ClinVar by Country">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root { --bg:#fbfaf7; --panel:#ffffff; --ink:#1c1b19; --muted:#5f5b53; --line:#dcd8cf; --accent:#1f5f8b; --accent-ink:#ffffff; --zebra:#f3f1ec; --warn:#8a4b00; --hub:#1f5f8b; }
   @media (prefers-color-scheme: dark) {
@@ -261,6 +277,10 @@
   .check .priv { font-size: .93rem; margin: 0 0 12px; }
   .check details.help { margin: 8px 0 4px; font-size: .9rem; }
   .check details.help summary { cursor: pointer; color: var(--accent); }
+  .check details.more2 { border-top: 1px solid var(--line); margin: 10px 0 0; padding-top: 8px; }
+  .check details.more2 + details.more2 { margin-top: 0; }
+  .check details.more2 ul, .check details.more2 ol { margin: 6px 0 0; padding-left: 1.3em; color: var(--muted); }
+  .check details.more2 li { margin: 3px 0; }
   .check details.help p { margin: 6px 0 0; color: var(--muted); }
   .vgene { margin: 0 0 12px; }
   select { font: inherit; padding: 8px 10px; border-radius: 8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); max-width:100%; }
@@ -907,7 +927,7 @@ async function checkVariant(auto) {
       const u = uncertain(here); if (u) box.append(u);
       if (all.length > here.length) box.append(el("p", { text: pl(all.length, "submission", "submissions") + " worldwide (" + fmt(here.length) + " " + inC(c) + "; " + fmt(all.length - here.length) + " elsewhere or no country given)." }));
       else box.append(el("p", { text: here.length === 1 ? "Its only submission is " + inC(c) + "." : "All " + fmt(here.length) + " submissions are " + inC(c) + "." }));
-      box.append(link(r.vid));
+      box.append(link(r.vid), foundHelp("your genetics clinic or genetic counsellor"));
     } else {
       outcome = all.length ? "elsewhere-only" : "in-clinvar-tumour-only";
       const where = {}; all.forEach(s => { where[s.country] = (where[s.country] || 0) + 1; });
@@ -918,6 +938,7 @@ async function checkVariant(auto) {
       if (wn) box.append(wn);
       const u = uncertain(all); if (u) box.append(u);
       box.append(link(r.vid), askLink());
+      if (all.length) box.append(foundHelp("your genetics clinic or genetic counsellor"));
     }
   } else if (near.length) {
     outcome = "close-matches";
@@ -948,6 +969,24 @@ async function checkVariant(auto) {
 }
 
 // ---------- the "ask about sharing" note ----------
+// under a found variant: what a different classification can mean, and how to get ClinVar's email alerts
+function foundHelp(team) {
+  const d1 = el("details", { class: "help more2" }, el("summary", { text: "If your report says something different" }),
+    el("p", { text: "Classifications often differ. Each lab classifies a variant with the evidence it has at the time, and sometimes for a different condition. A difference doesn't on its own mean your result, or ClinVar's, is wrong: your lab may have known things others didn't, such as your family history, or other labs may have newer evidence." }),
+    el("ul", {},
+      el("li", {}, el("strong", { text: "Your report says uncertain, ClinVar says (likely) pathogenic or (likely) benign: " }), "the evidence may have moved on since your test."),
+      el("li", {}, el("strong", { text: "Your report says (likely) pathogenic, ClinVar says uncertain or benign: " }), "your lab may have had information others don't, or the evidence may have changed since.")),
+    el("p", { text: "Compare the date on your report with the date of each classification (\u201clast evaluated\u201d on the ClinVar record). Don't change any treatment or plans because of ClinVar alone. Instead, ask " + team + " whether your variant could be looked at again, and mention what ClinVar shows. Classifications can change as evidence grows, and labs aren't always able to contact everyone when they do, so it's worth asking." }));
+  const d2 = el("details", { class: "help more2" }, el("summary", { text: "Get an email if ClinVar's classification changes" }),
+    el("ol", {},
+      el("li", { text: "Open your variant with \u201cSee it in ClinVar\u201d above." }),
+      el("li", { text: "Log in at the top right of ClinVar. It's free, and you can use a Google account." }),
+      el("li", { text: "Confirm your email address when NCBI emails you." }),
+      el("li", {}, "Press ", el("strong", { text: "Follow" }), " on the variant's page.")),
+    el("p", {}, "ClinVar will email you in any week the variant's overall classification changes. It won't tell you when one lab updates its own record without changing the overall picture, so it's still worth asking " + team + " from time to time. ",
+      el("a", { href: "https://www.ncbi.nlm.nih.gov/clinvar/docs/alerts/", target: "_blank", rel: "noopener", text: "ClinVar's help on alerts" }), "."));
+  const f = document.createDocumentFragment(); f.append(d1, d2); return f;
+}
 // the variant as the message names it: ClinVar's full name (NM_ code, c. and p. names) when the check found exactly one
 // record, otherwise what was typed, with a gap to fill for the NM_ code or c. name it lacks
 function letterVariant(typed, gene, matched, plain) {
