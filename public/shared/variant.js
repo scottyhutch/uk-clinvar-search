@@ -38,7 +38,9 @@ const VariantName = (() => {
     if ((m = t.match(/Δ([a-z])(\d+)/i)) && AA[m[1].toUpperCase()]) return { q: "p." + aa3(m[1]) + m[2] + "del", whole: true };      // ΔF508
     if ((m = t.match(new RegExp("(?:^|p\\.?|[^a-z])[\\[(]*(" + THREE + ")\\s?(\\d+)(.*)$", "i")))) [, ref, pos, rest] = m;            // p.Arg398..., Arg398...
     else if ((m = t.match(/(?:^|[^a-z])p\.?\s*[\[(]*([a-z*])(\d+)(.*)$/i)) && AA[m[1].toUpperCase()]) [, ref, pos, rest] = m;        // p.R398...
-    else if ((m = t.match(/^\s*\(?([a-z])(\d+)((?:[a-z*]|del|dup|stop|fs|[a-z]fs)?.*)$/i)) && AA[m[1].toUpperCase()] && /^(?:[a-z*](?![a-z])|del|dup|stop|[a-z]?fs)/i.test(m[3])) [, ref, pos, rest] = m;   // R398X, F508del
+    else if ((m = t.match(/^\s*\(?([a-z])(\d+)((?:[a-z*]|del|dup|stop|fs|[a-z]fs)?.*)$/i)) && AA[m[1].toUpperCase()] && /^(?:[a-z*](?![a-z])|del|dup|stop|ter(?![a-z])|[a-z]?fs)/i.test(m[3])) [, ref, pos, rest] = m;   // R398X, F508del
+    else if ((m = t.match(/^\s*\(?([a-z])(\d+)()\)?\s*$/i)) && AA[m[1].toUpperCase()]) [, ref, pos, rest] = m;                 // R398
+    else if ((m = t.match(/[\s:,(_-]([a-z])(\d+)((?:[a-z*](?![a-z0-9])|del(?![a-z])|dup(?![a-z])|stop|ter(?![a-z])|[a-z]?fs).*)$/i)) && AA[m[1].toUpperCase()]) [, ref, pos, rest] = m;   // CACNA1C G406R, as papers write it
     if (!ref) return null;
     const at = "p." + aa3(ref) + pos; rest = rest.trim();
     let x;
