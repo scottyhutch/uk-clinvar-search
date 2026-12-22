@@ -13,7 +13,7 @@ Builds the data behind ClinVar by Country (clinvar.raredisease.tools/world) from
 ## Rules a rebuild must keep
 
 - **Counting:** a submission is counted once per record; tumour-only submissions (every origin "somatic") are left out of all four classification groups and kept in their own slot. The groups are fixed in `stage_b.py` (`GROUP`), and `make_conditions.py` and the page use the same table, so rows always add up to the summaries.
-- **Countries:** `config/country_overrides.json` (24 entries) wins over ClinVar's country; `config/international_ids.json` (82 entries) puts a body on the "International organisations, such as databases and registries" row, with its `host` country shown on that country's muted second line (`""` for none). Both are listed in full below.
+- **Countries:** `config/country_overrides.json` (42 entries) wins over ClinVar's country; `config/international_ids.json` (82 entries) puts a body on the "International organisations, such as databases and registries" row, with its `host` country shown on that country's muted second line (`""` for none). Both are listed in full below.
 - **Conditions with several genes:** count each VariationID once across the genes' own lists (records with 2 to 10 genes) and their CNV references (records with more than 10 genes).
 - **Cache-busting:** dated folders are cached for 7 days (`immutable`) and `latest.json` for 5 minutes. The page adds `?v=<built>` from `latest.json` to every file it fetches from a dated folder, so a forced rebuild of the same release shows within 5 minutes.
 - **Headers:** `make_site.py` writes `_headers`: `Access-Control-Allow-Origin: *` (the data is public, and branch previews of the page can read it) and `X-Content-Type-Options: nosniff` everywhere, plus the caching above.
@@ -68,7 +68,7 @@ Needs Python 3 with lxml. Before downloading, compare ClinVar's `.md5` file with
 - `sanity.py`: the checks a build must pass before it is published.
 - `make_site.py`: assembles this week's and last week's folders, `latest.json` and `_headers`.
 - `check.py`: Phase 1 checks for CHAMP1, TSC1, BRCA1, CFTR and TTN.
-- `config/country_overrides.json`: 24 organisations ClinVar files wrongly, with no country, or not at all (8 UK, 16 decided in Phase 2), keyed by OrgID. An optional `name` gives the name to show for an organisation missing from `organization_summary.txt`.
+- `config/country_overrides.json`: 42 organisations ClinVar files wrongly, with no country, or not at all (8 UK, 16 decided in Phase 2, and 18 filed under the United States but plainly elsewhere by their address, found on 22 December 2026), keyed by OrgID. An optional `name` gives the name to show for an organisation missing from `organization_summary.txt`.
 - `config/international_ids.json`: 82 international databases and consortia, keyed by OrgID: the UK's 10 plus 72 decided in Phase 2. `host` is the country whose muted second line shows them; `""` means none (ENIGMA).
 - `uk_orgs.json`: the live UK page's 103-organisation list, read from the page on 21 December 2026.
 
@@ -94,7 +94,7 @@ Conditions, for searching by condition name:
 - `conditions.json` (about 1.9 MB; the page loads it only when someone switches to searching by condition): `{"release", "built", "conds": [[name, "other|names", [genes], "OMIM numbers", file], ...]}`. Conditions are grouped by ClinVar's condition name; genes are the associated and related genes that have ClinVar records this week; other names are MedGen's, up to 10, shortest first. `file` is 0 for a one-gene condition, which the page shows from that gene's own summary.
 - `conditions/NN.json` (32 files, `NN = file - 1`): for a condition with several genes, `{name: {"s": {OrgID: [PLP, VUS, BLB, other, 0, tumour-only]}, "r": records, "v": {country: variants}, "mb": MB to fetch every record, "packs": files}}`, with each VariationID counted once.
 
-## The 24 country overrides
+## The 42 country overrides
 
 `config/country_overrides.json`. The 8 UK entries match the live UK page's list.
 
@@ -124,6 +124,24 @@ Conditions, for searching by condition name:
 | 505696 | Next Generation Diagnostics; Novartis Institutes for BioMedical Research, Inc. | United States | Next Generation Diagnostics; Novartis Institutes for BioMedical Research, Inc., no country in ClinVar; Phase 2 sign-off, 21 Dec 2026 |
 | 505698 | Center for Pediatric Genomic Medicine; Children's Mercy Hospital and Clinics | United States | Center for Pediatric Genomic Medicine; Children's Mercy Hospital and Clinics, no country in ClinVar; Phase 2 sign-off, 21 Dec 2026 |
 | 509054 | Cohesion Phenomics | United States | Cohesion Phenomics, no country in ClinVar; Phase 2 sign-off, 21 Dec 2026 |
+| 319965 | Clinical Genetics; Academic Medical Center | Netherlands | Clinical Genetics; Academic Medical Center, filed as Amsterdam, United States. Decided 22 Dec 2026 |
+| 506395 | Laboratory of Diagnostic Genome Analysis; Leiden University Medical Center (LUMC) | Netherlands | Laboratory of Diagnostic Genome Analysis; Leiden University Medical Center (LUMC), filed as Leiden, United States. Decided 22 Dec 2026 |
+| 507063 | Genetics Department; Polish Mother's Memorial Hospital Research Institute | Poland | Genetics Department; Polish Mother's Memorial Hospital Research Institute, filed as Lodz, United States. Decided 22 Dec 2026 |
+| 505550 | Laboratory of Genomics; National Research Institute of Animal Production | Poland | Laboratory of Genomics; National Research Institute of Animal Production, filed as Balice, United States. Decided 22 Dec 2026 |
+| 507610 | Diagnostic Genetics; Severance Hospital, Yonsei University College of Medicine | South Korea | Diagnostic Genetics; Severance Hospital, Yonsei University College of Medicine, filed as Seoul, United States. Decided 22 Dec 2026 |
+| 320294 | Department of Clinical Genetics; Aarhus University Hospital | Denmark | Department of Clinical Genetics; Aarhus University Hospital, filed as Aarhus, United States. Decided 22 Dec 2026 |
+| 504814 | Laboratory for Molecular Psychiatry; RIKEN | Japan | Laboratory for Molecular Psychiatry; RIKEN, filed as Wako, United States. Decided 22 Dec 2026 |
+| 506032 | Bruce Lefroy Centre; Murdoch Childrens Research Institute | Australia | Bruce Lefroy Centre; Murdoch Childrens Research Institute, filed as Parkville, United States. Decided 22 Dec 2026 |
+| 505249 | Simons Lab; The University of Queensland | Australia | Simons Lab; The University of Queensland, filed as Brisbane, United States. Decided 22 Dec 2026 |
+| 506971 | Hematology laboratory; Robert Debré Hospital | France | Hematology laboratory; Robert Debré Hospital, filed as Paris, United States. Decided 22 Dec 2026 |
+| 505749 | Neurogenetics Laboratory; Gh Pitie Salpetriere Aphp | France | Neurogenetics Laboratory; Gh Pitie Salpetriere Aphp, filed as Paris, United States. Decided 22 Dec 2026 |
+| 506967 | Medical Genetics Department; Assistance Publique Hopitaux de Marseille | France | Medical Genetics Department; Assistance Publique Hopitaux de Marseille, filed as Marseille, United States. Decided 22 Dec 2026 |
+| 506330 | Pediatrie Multidisciplinaire; Assitance Publique des Hopitaux de Marseille | France | Pediatrie Multidisciplinaire; Assitance Publique des Hopitaux de Marseille, filed as Marseille, United States. Decided 22 Dec 2026 |
+| 510668 | Laboratory of Clinical Immunology, Infection and Allergy, Faculty of Medicine and Pharmacy of Casablanca; University of Hassan II Casablanca | Morocco | Laboratory of Clinical Immunology, Infection and Allergy, Faculty of Medicine and Pharmacy of Casablanca; University of Hassan II Casablanca, filed as Casablanca, United States. Decided 22 Dec 2026 |
+| 505357 | Hyderabad Eye Research Foundation; L V Prasad Eye Institute | India | Hyderabad Eye Research Foundation; L V Prasad Eye Institute, filed as Hyderabad, United States. Decided 22 Dec 2026 |
+| 506235 | Obstetrics and Gynaecology Department; Chinese University of Hong Kong | Hong Kong | Obstetrics and Gynaecology Department; Chinese University of Hong Kong, filed as Hong Kong, United States. Decided 22 Dec 2026 |
+| 505774 | Human Genetics and Genome Research Institute; National Research Centre | Egypt | Human Genetics and Genome Research Institute; National Research Centre, filed as Giza, United States. Decided 22 Dec 2026 |
+| 506962 | Jianshe Wang Lab, Department of Pediatrics; Jinshan Hospital of Fudan University | China | Jianshe Wang Lab, Department of Pediatrics; Jinshan Hospital of Fudan University, filed as Shanghai, United States. Decided 22 Dec 2026 |
 
 ## The 82 international databases and consortia
 

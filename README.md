@@ -71,7 +71,7 @@ The same job also checks ClinVar by Country's lists, from `organization_summary.
 
 - a consortium, LSDB, registry, database or other resource that isn't on the international list and passes 250 submissions;
 - an organisation with no country in ClinVar, and no override, that passes 100 submissions (it counts under "Country not given");
-- a new name, a new country, a new institution type or a disappearance in ClinVar for any of the 24 organisations in `clinvar-data/config/country_overrides.json` or the 82 in `international_ids.json`, including when ClinVar starts to agree with an override, so it can be removed.
+- a new name, a new country, a new institution type or a disappearance in ClinVar for any of the 42 organisations in `clinvar-data/config/country_overrides.json` or the 82 in `international_ids.json`, including when ClinVar starts to agree with an override, so it can be removed.
 
 Its state is in `monitor/world_state.json`.
 
