@@ -335,7 +335,7 @@ details th, details td { text-align: left; padding: 3px 14px 3px 0; font-variant
     rankTable("w-checkres", w.checks, { empty: "No variant checks yet.", keepZero: true, colour: outcomeColour });
     rankTable("w-genes", w.genes, { empty: "No gene searches yet.", limit: 15 });
     rankTable("w-conds", w.conditions, { empty: "No condition searches yet." });
-    var m = $("msg"); m.hidden = !d.truncated; if (d.truncated) m.textContent = "More than 100 different searches in this period: the least common ones aren't counted here.";
+    var m = $("msg"); m.hidden = !d.truncated; if (d.truncated) m.textContent = "More than 1,000 different searches in this period: the least common ones aren't counted here.";
   }
 
   function load(fresh) {

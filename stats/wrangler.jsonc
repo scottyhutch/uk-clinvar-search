@@ -7,5 +7,8 @@
 	"compatibility_date": "2026-12-19",
 	"workers_dev": false,
 	"vars": { "GC_SITE": "ukclinvarsearch", "STATS_USERS": "SMuir,SHutchings" },
+	// counts wrong passwords, so the login can't be guessed by brute force
+	"durable_objects": { "bindings": [{ "name": "GUARD", "class_name": "LoginGuard" }] },
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["LoginGuard"] }],
 	"routes": [{ "pattern": "stats.raredisease.tools", "custom_domain": true }]
 }

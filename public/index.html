@@ -252,14 +252,14 @@
   </header>
   <p class="muted hidden" id="where"></p>
   <noscript><div class="callout"><strong>This page is not running.</strong> It has been opened somewhere that does not run it, such as a message or file preview. Open <a href="https://clinvar.raredisease.tools/">clinvar.raredisease.tools</a> in Chrome, Edge, Safari or Firefox instead.</div></noscript>
-  <div class="callout hidden" id="cantreach" role="alert"><strong>This page could not reach ClinVar.</strong> Nothing is wrong with your search. The usual reasons are: the page is open inside a preview (WhatsApp, email, a phone's file viewer, Google Drive or a chat app) instead of a web browser; you are offline; or a work or hospital network is blocking <span style="white-space:nowrap">eutils.ncbi.nlm.nih.gov</span>. Save the file, open it in Chrome, Edge, Safari or Firefox on a computer, and try again, on a home connection if you can.</div>
+  <div class="callout hidden" id="cantreach" role="alert"><strong>This page could not reach ClinVar.</strong> Nothing is wrong with your search. The usual reasons are: ClinVar is busy or down; you are offline; or a work or hospital network is blocking <span class="nw">eutils.ncbi.nlm.nih.gov</span>. Try again in a few minutes, on a home connection or mobile data if you can. If you opened this page inside another app, such as WhatsApp or email, open it in Chrome, Edge, Safari or Firefox instead.</div>
 
   <section class="search" aria-labelledby="pickhead">
     <h2 id="pickhead" class="vh">Find your gene</h2>
     <div class="srow">
       <div>
         <label for="q" class="lbl" id="qlabel">Gene name</label>
-        <input type="search" id="q" class="q" placeholder="e.g. CHAMP1" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-controls="hits">
+        <input type="search" id="q" class="q" placeholder="e.g. CHAMP1, CACNA1C" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-controls="hits">
         <div id="hits" class="hits" role="region" aria-label="Suggestions" aria-live="polite"></div>
         <p class="modeln"><button type="button" class="link" id="mode">Don't know your gene? Search by condition name instead</button></p>
       </div>
@@ -282,7 +282,7 @@
       <p class="small vscope" id="vscope">This check works for changes written as a c. or p. name. It can't match results written in other ways, such as a missing or extra piece of a chromosome, a repeat that has grown too long, or a change starting m., n. or g. You may still find yours in the list that comes up when you search your gene. If your result isn't written like this, or you're unsure, ask your genetics team.</p>
       <details class="help" id="vhelp">
         <summary>Where to find it on the report</summary>
-        <p>It usually starts with c. and sits next to the gene name, such as CACNA1C. If a code starting NM_ is beside it, keep that to hand too. The p. version also works, for example p.Arg398Ter.</p>
+        <p>It usually starts with c. and sits next to the gene name, such as CACNA1C. If a code starting NM_ is beside it, keep that to hand too. The p. version also works, for example p.Arg398Ter. If you only type part of it, such as p.Arg398, you'll get a list to pick from.</p>
         <p>The c. name is the most exact: it describes the change in the DNA. The p. name describes the likely effect on the protein, and two different variants can share one.</p>
         <p>If you had NHS genetic testing anywhere in the UK, the consent form or discussion usually covers your results being compared with other patients' results, without naming you. ClinVar holds no names, dates of birth or anything else that identifies a person: a submission records the variant and how the lab classified it, not who had the test.</p>
       </details>
@@ -334,7 +334,7 @@
       <li>Other sources include other NHS labs, research groups, databases and companies.</li>
       <li>Results from tests on tumours alone are left out of the UK figures.</li>
       <li>Variants a lab has shared only in DECIPHER or <span class="nw">CanVar-UK</span> aren't counted here, as many of them aren't freely accessible. This is why this page searches ClinVar only.</li>
-      <li>UK figures come live from ClinVar. Worldwide figures come from ClinVar's weekly release, updated every week; while the live search runs, this week's UK figures show first. We count which genes are searched, whether a variant was found, how often the message is copied and how many people open the page from a link to Why sharing your variant matters, but not who searched or which variant. Your variant never leaves your device.</li>
+      <li>UK figures come live from ClinVar. Worldwide figures, and those from international databases, come from ClinVar's weekly release, updated every week; while the live search runs, this week's UK figures show first. We count which genes are searched, whether a variant was found, how often the message is copied and how many people open the page from a link to Why sharing your variant matters, but not who searched or which variant. Your variant never leaves your device.</li>
     </ul>
     <details class="orgs">
       <summary>The <span class="n-all">103</span> organisations this page looks for</summary>
@@ -358,6 +358,7 @@
   </footer>
 </main>
 
+<script src="/shared/variant.js"></script>
 <script>
 "use strict";
 const UK_ORGS = [{"id": "118451", "name": "Clinical Biochemistry Laboratory, Health Services Laboratory", "cat": "Other NHS lab or clinical service (no hub named)", "hub": ""}, {"id": "229552", "name": "Exeter Genomics Laboratory, Royal Devon University Healthcare NHS Foundation Trust", "cat": "NHS Genomic Laboratory Hub (lab within the hub)", "hub": "South West"}, {"id": "243174", "name": "Northern Molecular Genetics Service, Newcastle Upon Tyne Hospitals NHS Foundation Trust", "cat": "Other NHS lab or clinical service (no hub named)", "hub": ""}, {"id": "280848", "name": "Genetics - Synnovis, NHS South East Genomic Laboratory Hub", "cat": "NHS Genomic Laboratory Hub (named in ClinVar entry)", "hub": "South East"}, {"id": "283808", "name": "North West Genomic Laboratory Hub, Manchester University NHS Foundation Trust", "cat": "NHS Genomic Laboratory Hub (named in ClinVar entry)", "hub": "North West"}, {"id": "288359", "name": "Cambridge Genomics Laboratory, East Genomic Laboratory Hub, NHS Genomic Medicine Service", "cat": "NHS Genomic Laboratory Hub (named in ClinVar entry)", "hub": "East"}, {"id": "320095", "name": "Bristol Genetics Laboratory, North Bristol NHS Trust", "cat": "NHS Genomic Laboratory Hub (lab within the hub)", "hub": "South West"}, {"id": "500020", "name": "Osteogenesis Imperfecta Variant Database (PPIB)", "cat": "International database or consortium listed under the UK", "hub": "", "short": "an osteogenesis imperfecta database", "kind": "database"}, {"id": "500021", "name": "Osteogenesis Imperfecta Variant Database (SERPINF1)", "cat": "International database or consortium listed under the UK", "hub": "", "short": "an osteogenesis imperfecta database", "kind": "database"}, {"id": "500022", "name": "Osteogenesis Imperfecta Variant Database (SP7)", "cat": "International database or consortium listed under the UK", "hub": "", "short": "an osteogenesis imperfecta database", "kind": "database"}, {"id": "500074", "name": "Tuberous sclerosis database (TSC2)", "cat": "International database or consortium listed under the UK", "hub": "", "short": "the TSC2 database", "kind": "database"}, {"id": "500075", "name": "Tuberous sclerosis database (TSC1)", "cat": "International database or consortium listed under the UK", "hub": "", "short": "the TSC1 database", "kind": "database"}, {"id": "500134", "name": "Gray Institute for Radiation Oncology & Biology, University of Oxford", "cat": "University or research group", "hub": ""}, {"id": "500163", "name": "Cardiovascular Biomedical Research Unit, Royal Brompton & Harefield NHS Foundation Trust", "cat": "University or research group", "hub": ""}, {"id": "500174", "name": "Department of Medicine, University of Cambridge", "cat": "University or research group", "hub": ""}, {"id": "500185", "name": "Academic Department of Medical Genetics, University of Cambridge", "cat": "University or research group", "hub": ""}, {"id": "500189", "name": "International Society for Gastrointestinal Hereditary Tumours (InSiGHT)", "cat": "International database or consortium listed under the UK", "hub": "", "short": "InSiGHT", "kind": "consortium"}, {"id": "500210", "name": "Willoughby Group, Queen's University Belfast", "cat": "University or research group", "hub": ""}, {"id": "500222", "name": "Human Genetics Research Centre, St George's University of London", "cat": "University or research group", "hub": ""}, {"id": "500250", "name": "Academic Unit of Haematology, University of Sheffield", "cat": "University or research group", "hub": ""}, {"id": "500276", "name": "Birmingham Platelet Group; University of Birmingham", "cat": "University or research group", "hub": ""}, {"id": "500289", "name": "Genetics Laboratories, Oxford Radcliffe Hospitals NHS Trust", "cat": "Other NHS lab or clinical service (no hub named)", "hub": ""}, {"id": "500536", "name": "LDLR-LOVD, British Heart Foundation", "cat": "International database or consortium listed under the UK", "hub": "", "short": "LDLR-LOVD", "kind": "database"}, {"id": "504862", "name": "Mitochondrial Research Group, Newcastle University", "cat": "University or research group", "hub": ""}, {"id": "505068", "name": "Medical Molecular Genetics, University of Birmingham", "cat": "University or research group", "hub": ""}, {"id": "505354", "name": "Bone Marrow Failure laboratory, Queen Mary University London", "cat": "University or research group", "hub": ""}, {"id": "505360", "name": "Institute of Molecular, Cell and Systems Biology, University of Glasgow", "cat": "University or research group", "hub": ""}, {"id": "505378", "name": "Centre for Translational Omics - GOSgene, University College London", "cat": "University or research group", "hub": ""}, {"id": "505453", "name": "Leeds Vision Research Group, University of Leeds", "cat": "University or research group", "hub": ""}, {"id": "505534", "name": "Department of Clinical Genetics, Oxford University Hospitals NHS Trust", "cat": "Other NHS lab or clinical service (no hub named)", "hub": ""}, {"id": "505568", "name": "Institute of metabolic science", "cat": "University or research group", "hub": ""}, {"id": "505630", "name": "Centre for Genomic and Experimental Medicine, University of Edinburgh", "cat": "University or research group", "hub": ""}, {"id": "505638", "name": "Genomic Medicine Lab, University of Southampton", "cat": "University or research group", "hub": ""}, {"id": "505642", "name": "Centre for Genomic Medicine, Manchester, Central Manchester University Hospitals", "cat": "Other NHS lab or clinical service (no hub named)", "hub": ""}, {"id": "505647", "name": "Oxford Medical Genetics Laboratories, Oxford University Hospitals NHS Foundation Trust", "cat": "Other NHS lab or clinical service (no hub named)", "hub": ""}, {"id": "505685", "name": "Molecular and Medical Genetics Group, King's College London", "cat": "University or research group", "hub": ""}, {"id": "505736", "name": "Leeds Amelogenesis Imperfecta Research Group, University of Leeds", "cat": "University or research group", "hub": ""}, {"id": "505912", "name": "Korbonits Lab, Queen Mary University of London", "cat": "University or research group", "hub": ""}, {"id": "505954", "name": "Consortium of Investigators of Modifiers of BRCA1/2 (CIMBA), c/o University of Cambridge", "cat": "International database or consortium listed under the UK", "hub": "", "short": "CIMBA", "kind": "consortium"}, {"id": "505972", "name": "MRC Institute of Genetics and Molecular Medicine, University of Edinburgh", "cat": "University or research group", "hub": ""}, {"id": "505998", "name": "NIHR Bioresource Rare Diseases, University of Cambridge", "cat": "Database, consortium or research programme", "hub": ""}, {"id": "506020", "name": "Human Development and Health, University of Southampton", "cat": "University or research group", "hub": ""}, {"id": "506072", "name": "Oxford Haemato-Oncology Service, Oxford University Hospitals NHS Foundation Trust", "cat": "Other NHS lab or clinical service (no hub named)", "hub": ""}, {"id": "506074", "name": "Leeds Institute of Biomedical and Clinical Sciences, University of Leeds", "cat": "University or research group", "hub": ""}, {"id": "506166", "name": "Royal Brompton Clinical Genetics And Genomics Laboratory, NHS South East Genomic Laboratory Hub", "cat": "NHS Genomic Laboratory Hub (named in ClinVar entry)", "hub": "South East"}, {"id": "506216", "name": "Barrett Group, Wellcome Trust Sanger Institute", "cat": "University or research group", "hub": ""}, {"id": "506222", "name": "Department of Immunology, University Hospital Southampton NHSFT", "cat": "Other NHS lab or clinical service (no hub named)", "hub": ""}, {"id": "506246", "name": "North East and Yorkshire NHS Genomic Laboratory Hub", "cat": "NHS Genomic Laboratory Hub (named in ClinVar entry)", "hub": "North East and Yorkshire"}, {"id": "506306", "name": "Hardcastle Lab, UCL Institute of Ophthalmology", "cat": "University or research group", "hub": ""}, {"id": "506401", "name": "Histocompatability and Immunogenetics, National Health Service Blood and Transplant", "cat": "Other NHS lab or clinical service (no hub named)", "hub": ""}, {"id": "506519", "name": "Paediatric Endocrinology - Genetics and Genomic Medicine Program, University College London - Great Ormond Street Institute of Child Health", "cat": "University or research group", "hub": ""}, {"id": "506644", "name": "Raymond Lab, University of Cambridge", "cat": "University or research group", "hub": ""}, {"id": "506645", "name": "Clinical and Biomedical Sciences, University of Exeter", "cat": "University or research group", "hub": ""}, {"id": "506655", "name": "Cancer Variant Interpretation Group UK, Institute of Cancer Research, London", "cat": "Database, consortium or research programme", "hub": ""}, {"id": "506665", "name": "Zeviani Lab, University of Cambridge", "cat": "University or research group", "hub": ""}, {"id": "506684", "name": "Stewart Lab, University of Birmingham", "cat": "University or research group", "hub": ""}, {"id": "506698", "name": "Institute of Genetic Medicine, Newcastle University", "cat": "University or research group", "hub": ""}, {"id": "506713", "name": "GOSgene, University College London Great Ormond Street Institute of Child Health", "cat": "University or research group", "hub": ""}, {"id": "506718", "name": "Human Genetics Group at Institute of Prion Diseases London, University College London", "cat": "University or research group", "hub": ""}, {"id": "506853", "name": "Inherited Eye Disorders lab, UCL Institute of Ophthalmology", "cat": "University or research group", "hub": ""}, {"id": "506897", "name": "Department of Clinical and Movement Neurosciences, Institute of Neurology, University College London", "cat": "University or research group", "hub": ""}, {"id": "506919", "name": "Leeds Institute of Medical Research, University of Leeds", "cat": "University or research group", "hub": ""}, {"id": "506925", "name": "Wessex Regional Genetics Laboratory, Salisbury District Hospital", "cat": "Other NHS lab or clinical service (no hub named)", "hub": ""}, {"id": "507034", "name": "John Walton Muscular Dystrophy Research Centre, Newcastle University", "cat": "University or research group", "hub": ""}, {"id": "507163", "name": "Daan van Aalten Lab, University of Dundee", "cat": "University or research group", "hub": ""}, {"id": "507166", "name": "Manchester Centre for Genomic Medicine, The University of Manchester", "cat": "University or research group", "hub": ""}, {"id": "507387", "name": "Translational Omics Lab at Great Ormond Street Institute of Child Health, University College London", "cat": "University or research group", "hub": ""}, {"id": "507445", "name": "St George's Genomics Service, St George's University Hospitals NHS FT", "cat": "Other NHS lab or clinical service (no hub named)", "hub": ""}, {"id": "507449", "name": "Rare Disease Group, University of Exeter", "cat": "University or research group", "hub": ""}, {"id": "507479", "name": "Moosajee Lab, UCL Institute of Ophthalmology", "cat": "University or research group", "hub": ""}, {"id": "507586", "name": "The William Harvey Research Institute, Queen Mary University", "cat": "University or research group", "hub": ""}, {"id": "507941", "name": "UCL Queen Square Institute of Neurology, University College London", "cat": "University or research group", "hub": ""}, {"id": "507949", "name": "Sayer Lab, Translational and Clinical Research Institute, Newcastle Unversity", "cat": "University or research group", "hub": ""}, {"id": "508046", "name": "Wilkie Group, Clinical Genetics Lab, WIMM, University of Oxford", "cat": "University or research group", "hub": ""}, {"id": "508059", "name": "Molecular Pathology Laboratory, Viapath at King's College Hospital", "cat": "Other NHS lab or clinical service (no hub named)", "hub": ""}, {"id": "508071", "name": "Genetics of Obesity Study, University of Cambridge", "cat": "University or research group", "hub": ""}, {"id": "508123", "name": "DECIPHER, Wellcome Sanger Institute", "cat": "International database or consortium listed under the UK", "hub": "", "short": "DECIPHER", "kind": "database"}, {"id": "508188", "name": "Houlden Lab, UCL Institute of Neurology", "cat": "University or research group", "hub": ""}, {"id": "508213", "name": "Children's Services, Oxford University Hospitals NHS Foundation Trust", "cat": "Other NHS lab or clinical service (no hub named)", "hub": ""}, {"id": "508573", "name": "Molecular Genetics of Human Eye Development, Oxford Brookes University", "cat": "University or research group", "hub": ""}, {"id": "508585", "name": "Clinical Genetics Department, Nottingham University Hospitals NHS Trust", "cat": "Other NHS lab or clinical service (no hub named)", "hub": ""}, {"id": "508888", "name": "Newman Lab, University of Manchester", "cat": "University or research group", "hub": ""}, {"id": "508985", "name": "Centre for Endocrinology, Queen Mary University of London", "cat": "University or research group", "hub": ""}, {"id": "509113", "name": "Wales Gene Park, Division Of Cancer and Genetics, Cardiff University", "cat": "University or research group", "hub": ""}, {"id": "509173", "name": "Genetics Laboratory, Great Ormond Street Hospital NHS Foundation Trust, North Thames Genomic Laboratory Hub", "cat": "NHS Genomic Laboratory Hub (named in ClinVar entry)", "hub": "North Thames"}, {"id": "509328", "name": "Institute Of Liver Studies, NHS South East Genomic Laboratory Hub", "cat": "NHS Genomic Laboratory Hub (named in ClinVar entry)", "hub": "South East"}, {"id": "509378", "name": "Curation Department, Healx", "cat": "Company", "hub": ""}, {"id": "509428", "name": "Genomics and Molecular Medicine Service, East Genomic Laboratory Hub, NHS Genomic Medicine Service", "cat": "NHS Genomic Laboratory Hub (named in ClinVar entry)", "hub": "East"}, {"id": "509447", "name": "Rare Disease Genomics Group, St George's University of London", "cat": "University or research group", "hub": ""}, {"id": "509453", "name": "Monogenic Research Group, University Of Exeter Medical School", "cat": "University or research group", "hub": ""}, {"id": "509539", "name": "NHS Central & South Genomic Laboratory Hub", "cat": "NHS Genomic Laboratory Hub (named in ClinVar entry)", "hub": "Central and South"}, {"id": "509563", "name": "GENinCode PLC", "cat": "Company", "hub": ""}, {"id": "509664", "name": "Davidson Lab, University College London", "cat": "University or research group", "hub": ""}, {"id": "509821", "name": "Smedley Team, Phenogenomics Group, Queen Mary University of London", "cat": "University or research group", "hub": ""}, {"id": "509945", "name": "Futema Lab, City St. George's, University of London", "cat": "University or research group", "hub": ""}, {"id": "510172", "name": "Department of Paediatrics at Addenbrookes, Cambridge University Hospitals NHS Foundation Trust (UK)", "cat": "Other NHS lab or clinical service (no hub named)", "hub": ""}, {"id": "510365", "name": "Infection and Global Health Division, University of St Andrews", "cat": "University or research group", "hub": ""}, {"id": "510613", "name": "Immune regulation group, Newcastle University", "cat": "University or research group", "hub": ""}, {"id": "510753", "name": "Hambleton Lab, Translational and Clinical Research Institute, Newcastle University", "cat": "University or research group", "hub": ""}, {"id": "505637", "name": "UCL Genetics Institute, UCL", "cat": "University or research group", "hub": ""}, {"id": "505264", "name": "EVA, EMBL-EBI", "cat": "International database or consortium listed under the UK", "hub": "", "short": "EVA", "kind": "database"}, {"id": "508170", "name": "Genomics England Pilot Project, Genomics England", "cat": "Database, consortium or research programme", "hub": ""}, {"id": "506958", "name": "Dept. of Evolution and Genomic Sciences, University of Manchester", "cat": "University or research group", "hub": ""}];
@@ -370,7 +371,10 @@ const UK = Object.fromEntries(UK_ORGS.map(o => [o.id, o]));
 const INTL_CAT = "International database or consortium listed under the UK";
 // how a family sees each kind of submitter
 const catLabel = (cat, hub) => cat.startsWith(HUB_CAT) ? (hub ? "NHS hub: " + hub : "NHS hub") : /^Other NHS lab/.test(cat) ? "NHS lab" : cat;
-const SUB_CLAUSE = "(" + UK_ORGS.map(o => '"' + o.name.replace(/"/g, "") + '"[Submitter]').join(" OR ") + ")";
+const clauseFor = orgs => "(" + orgs.map(o => '"' + o.name.replace(/"/g, "") + '"[Submitter]').join(" OR ") + ")";
+// the live search asks for UK organisations only: the international databases (CIMBA alone has most of BRCA1 and BRCA2)
+// come from the weekly data, and are searched live only when that can't be reached
+const SUB_CLAUSE = clauseFor(UK_ORGS.filter(o => o.cat !== INTL_CAT)), INTL_CLAUSE = clauseFor(UK_ORGS.filter(o => o.cat === INTL_CAT));
 const $ = id => document.getElementById(id);
 const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) { if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else e.setAttribute(k, v); } for (const k of kids) e.append(k); return e; };
 if (location.protocol === "file:") {
@@ -379,7 +383,7 @@ if (location.protocol === "file:") {
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fmt = n => Number(n).toLocaleString("en-GB");
-let stopFlag = false, inflight = null, lastSummary = [], lastDetail = [], vChecked = false, lastCheck = null, vAwaiting = false, lastOutcome = "", lastMatch = "";
+let stopFlag = false, inflight = null, lastSummary = [], lastDetail = [], vChecked = false, lastCheck = null, vAwaiting = false, lastOutcome = "", lastMatch = "", lastPlain = false;
 const pl = (n, one, many) => fmt(n) + " " + (n === 1 ? one : many);
 const times = n => n === 1 ? "once" : n === 2 ? "twice" : fmt(n) + " times";
 const CALC = "calculating...", REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -520,6 +524,15 @@ function picked() { const out = {}; for (const [label, set] of SEL) if (set.size
 function track(path, title) { try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: path, title: title || path, event: true }); } catch (e) {} }
 
 // ---------- ClinVar calls ----------
+// ClinVar can answer "200 OK" with an error inside, or with no count. That is a failed request, to be tried again: never a zero.
+function answerProblem(endpoint, out) {
+  if (endpoint === "esearch.fcgi") {
+    const e = out && out.esearchresult;
+    if (!e || out.error || e.ERROR || !/^\d+$/.test(String(e.count)) || !Array.isArray(e.idlist)) return "ClinVar sent an error instead of an answer";
+  } else if (endpoint === "esummary.fcgi") { if (out && /rate limit/i.test(String(out.error || ""))) return "ClinVar is busy"; }
+  else if (endpoint === "efetch.fcgi") { if (!/<ClinVarResult-Set/.test(out) || /<ERROR>|<error>/.test(out)) return "ClinVar sent an error instead of the records"; }
+  return "";
+}
 async function eutils(endpoint, params, asText) {
   const body = new URLSearchParams({ ...params, tool: TOOL, email: EMAIL });
   let lastErr;
@@ -530,7 +543,8 @@ async function eutils(endpoint, params, asText) {
       const r = await fetch(EUTILS + endpoint, { method: "POST", body, signal: inflight.signal });
       if (r.status === 429 || r.status >= 500) throw new Error("ClinVar answered " + r.status);
       if (!r.ok) throw new Error("ClinVar answered " + r.status);
-      const out = asText ? await r.text() : await r.json();
+      const out = asText ? await r.text() : await r.json(), problem = answerProblem(endpoint, out);
+      if (problem) throw new Error(problem);
       await sleep(380);            // stay under ClinVar's limit of three requests a second
       return out;
     } catch (e) { if (stopFlag) throw new Error("stopped"); lastErr = e; await sleep(1500 * (attempt + 1)); }
@@ -546,10 +560,10 @@ function group(text) {
 }
 const child = (node, tag) => [...node.children].find(c => c.tagName === tag);
 function parseVcv(xml) {
-  const doc = new DOMParser().parseFromString(xml, "text/xml"), rows = [];
+  const doc = new DOMParser().parseFromString(xml, "text/xml"), rows = [], got = new Set();
   if (doc.getElementsByTagName("parsererror").length) throw new Error("ClinVar sent a reply this page could not read");
   for (const va of doc.getElementsByTagName("VariationArchive")) {
-    const vid = va.getAttribute("VariationID") || "";
+    const vid = va.getAttribute("VariationID") || ""; got.add(vid);
     for (const ca of va.getElementsByTagName("ClinicalAssertion")) {
       const acc = child(ca, "ClinVarAccession"); if (!acc) continue;
       const org = UK[acc.getAttribute("OrgID") || ""]; if (!org) continue;
@@ -562,7 +576,21 @@ function parseVcv(xml) {
         origin: origins.join("; "), somaticOnly: origins.length > 0 && origins.every(o => o.toLowerCase() === "somatic") });
     }
   }
-  return rows;
+  return { rows, got };
+}
+// every record asked for has to come back; any that don't are asked for again, and what is still missing is returned
+async function fetchRecords(ids, onStep) {
+  let rows = [], want = ids;
+  for (let round = 0; round < 3 && want.length; round++) {
+    const got = new Set();
+    for (let i = 0; i < want.length; i += 40) {
+      const part = parseVcv(await eutils("efetch.fcgi", { db: "clinvar", rettype: "vcv", is_variationid: "", id: want.slice(i, i + 40).join(","), retmode: "xml" }, true));
+      rows = rows.concat(part.rows); part.got.forEach(v => got.add(v));
+      if (!round) onStep(Math.min(ids.length, i + 40));
+    }
+    want = want.filter(v => !got.has(v));
+  }
+  return { rows, missing: want };
 }
 
 // ---------- weekly data (clinvar-data.raredisease.tools) ----------
@@ -600,7 +628,7 @@ async function weekly(genes) {
           created: ymd8(s[3]), evaluated: ymd8(s[5]), classification: text, grp: group(text), origin: origins.join("; "), somaticOnly });
       }
       out.recScv[u] = n;
-      out.recCls[u] = Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([k, c]) => k + (n > 1 ? " (" + c + ")" : "")).join(", ");
+      out.recCls[u] = classList(tally);
     }
     if (ukVids.has(u)) out.hits[g].push(u);
   };
@@ -632,7 +660,7 @@ async function run() {
   stopFlag = false; $("run").disabled = true; $("stop").classList.remove("hidden"); $("results").classList.add("hidden");
   const prog = $("prog"); prog.classList.remove("hidden"); prog.max = genes.length * 2 + 1; prog.value = 0;
   const world = {}, hits = {}, failed = {}, recsOf = {}, recScv = {}, recTitle = {}, recCls = {}, wfail = {};
-  $("vres").textContent = ""; $("v").value = ""; vChecked = false; lastCheck = null; vAwaiting = false; lastOutcome = ""; lastMatch = "";
+  $("vres").textContent = ""; $("v").value = ""; vChecked = false; lastCheck = null; vAwaiting = false; lastOutcome = ""; lastMatch = ""; lastPlain = false;
   let pending = new Set(), show = null, preview = false, live = false;
   $("cantreach").classList.add("hidden");
   // this week's figures, fetched alongside the live search; shown as soon as they arrive, then replaced by the live UK figures
@@ -650,33 +678,52 @@ async function run() {
       $("cantreach").classList.remove("hidden"); $("cantreach").scrollIntoView({ block: "nearest" }); $("status").textContent = "The search did not run: this page could not reach ClinVar. See the note at the top of the page."; return;
     }
     const liveNote = pct => (preview ? "Showing this week's figures. Checking ClinVar live for anything newer: " : "Reading the UK records: ") + pct + "%";
+    const liveHits = async (g, clause) => {
+      const a = (await eutils("esearch.fcgi", { db: "clinvar", term: g + "[gene] AND " + clause, retmax: "5000", retmode: "json" })).esearchresult;
+      if (a.idlist.length < Math.min(5000, Number(a.count))) throw new Error("ClinVar sent only part of the list");
+      return a.idlist;
+    };
+    prog.max = genes.length + 1;
     for (const g of genes) {
       $("status").textContent = preview ? liveNote(0) : "Asking ClinVar about " + (genes.length === 1 ? g : "your genes") + ": " + Math.round(Object.keys(hits).length / genes.length * 100) + "%";
-      try {
-        const a = (await eutils("esearch.fcgi", { db: "clinvar", term: g + "[gene]", retmax: "0", usehistory: "y", retmode: "json" })).esearchresult; prog.value++;
-        world[g] = { n: Number(a.count || 0), we: a.webenv, qk: a.querykey };
-        const b = (await eutils("esearch.fcgi", { db: "clinvar", term: g + "[gene] AND " + SUB_CLAUSE, retmax: "5000", retmode: "json" })).esearchresult; prog.value++;
-        hits[g] = b.idlist || [];
-      } catch (e) { if (stopFlag) throw e; failed[g] = e.message; hits[g] = []; prog.value += 2; }
+      try { hits[g] = await liveHits(g, SUB_CLAUSE); } catch (e) { if (stopFlag) throw e; failed[g] = e.message; hits[g] = []; }
+      prog.value++;
     }
     const ids = [...new Set(Object.values(hits).flat())];
     const BATCH = 250;
     prog.max = prog.value + Math.max(1, Math.ceil(ids.length / 40));
-    let rows = [];
-    for (let i = 0; i < ids.length; i += 40) {
-      $("status").textContent = liveNote(Math.round(i / ids.length * 100));
-      const xml = await eutils("efetch.fcgi", { db: "clinvar", rettype: "vcv", is_variationid: "", id: ids.slice(i, i + 40).join(","), retmode: "xml" }, true);
-      rows = rows.concat(parseVcv(xml)); prog.value++;
-    }
-    live = true;
-    // worldwide: from the weekly data when it's there, else counted live as before
+    let { rows, missing } = await fetchRecords(ids, n => { prog.value++; $("status").textContent = liveNote(Math.round(n / ids.length * 100)); });
+    // worldwide and international figures: from the weekly data when it's there, else counted live
     const w = await withTimeout(wP, 20000);
     if (w && my === runToken) {
-      render(sel, w, hits, rows, failed);
-      const nf = Object.keys(failed);
-      $("status").textContent = "Search complete. UK figures are live from ClinVar; worldwide figures are from its weekly release of " + relDate() + "." + (nf.length ? " ClinVar did not answer for: " + nf.join(", ") + ". Search again to retry." : "");
+      live = true;
+      // a live answer that failed, or that finds less than half of what this week's data has, isn't believed: the weekly figures stay
+      const natl = new Set(w.rows.filter(r => r.cat !== INTL_CAT).map(r => r.vid));
+      const doubt = missing.length > ids.length / 2 ? genes : genes.filter(g => failed[g] || hits[g].length < w.hits[g].filter(v => natl.has(v)).length / 2);
+      if (doubt.length) {
+        render(sel, w, w.hits, w.rows, {}, "offline");
+        $("status").textContent = "ClinVar didn't give a full answer just now" + (genes.length > 1 ? " for " + (doubt.length <= 3 ? doubt.join(", ") : doubt.length + " of the genes") : "") + ", so these are this week's figures, from its release of " + relDate() + ". Search again later for live ones.";
+        return;
+      }
+      if (missing.length) { const m = new Set(missing); rows = rows.concat(w.rows.filter(r => m.has(r.vid))); }
+      const intl = w.rows.filter(r => r.cat === INTL_CAT), iv = new Set(intl.map(r => r.vid)), all = {};
+      for (const g of genes) all[g] = [...new Set([...hits[g], ...w.hits[g].filter(v => iv.has(v))])];
+      render(sel, w, all, rows.concat(intl), failed);
+      $("status").textContent = "Search complete. UK figures are live from ClinVar; worldwide figures are from its weekly release of " + relDate() + ".";
       return;
     }
+    // no weekly data: ask ClinVar for the international databases and the worldwide counts too
+    if (genes.every(g => failed[g])) { $("status").textContent = "ClinVar didn't answer just now, so there are no figures to show. Try again in a few minutes."; return; }
+    for (const g of genes) {
+      if (failed[g]) continue;
+      try {
+        const more = (await liveHits(g, INTL_CLAUSE)).filter(v => !hits[g].includes(v)), x = await fetchRecords(more, () => {});
+        hits[g] = hits[g].concat(more); rows = rows.concat(x.rows);
+        const a = (await eutils("esearch.fcgi", { db: "clinvar", term: g + "[gene]", retmax: "0", usehistory: "y", retmode: "json" })).esearchresult;
+        world[g] = { n: Number(a.count), we: a.webenv, qk: a.querykey };
+      } catch (e) { if (stopFlag) throw e; wfail[g] = e.message; }      // the UK figures still stand
+    }
+    live = true;
     pending = new Set(genes.filter(g => world[g] && !failed[g]));
     show = () => render(sel, { recsOf, recScv, recTitle, recCls, pending, wfail }, hits, rows, failed);
     show();
@@ -699,10 +746,10 @@ async function run() {
       pending.delete(g); show();
     }
     const nf = Object.keys(failed), nw = Object.keys(wfail);
-    $("status").textContent = "Search complete." + (nf.length ? " ClinVar did not answer for: " + nf.join(", ") + "." : "") + (nw.length ? " Worldwide figures could not be counted for: " + nw.join(", ") + "." : "") + (nf.length || nw.length ? " Search again to retry." : "");
+    $("status").textContent = "Search complete." + (missing.length ? " ClinVar didn't send " + pl(missing.length, "UK record", "UK records") + ", so the UK figures may be a little low." : "") + (nf.length ? " ClinVar did not answer for: " + nf.join(", ") + "." : "") + (nw.length ? " Worldwide figures could not be counted for: " + nw.join(", ") + "." : "") + (nf.length || nw.length ? " Search again to retry." : "");
   } catch (e) {
     if (show) { for (const g of pending) wfail[g] = stopFlag ? "stopped" : e.message; pending.clear(); show(); }
-    if (preview && !live && lastCheck) { const w = await withTimeout(wP, 5000); if (w) render(sel, w, w.hits, w.rows, {}, "offline"); }
+    if (!live && !(stopFlag && !preview)) { const w = await withTimeout(wP, 5000); if (w && my === runToken) { preview = true; render(sel, w, w.hits, w.rows, {}, "offline"); } }
     $("status").textContent = preview && !live ? (stopFlag ? "Stopped. These are this week's figures; the live check of ClinVar didn't finish." : "The live check of ClinVar could not finish (" + e.message + "), so these are this week's figures.")
       : stopFlag ? "Stopped." + (show ? " The UK figures are complete; worldwide figures stopped where marked." : "")
       : "The search could not finish: " + e.message + ". Check your connection and try again.";
@@ -794,6 +841,8 @@ function render(sel, world, hits, rows, failed, preview) {
   }
   // preview: weekly figures while the live search runs; "offline": ClinVar couldn't be reached, so weekly figures only
   if (world.weekly && !preview) fnd.append(el("p", { class: "foot1", text: "UK figures are live from ClinVar. Worldwide figures are from ClinVar's weekly release of " + relDate() + "." }));
+  const left = allGenes.filter(g => failed[g]);
+  if (left.length) fnd.append(el("p", { class: "foot1 note", text: "These figures leave out " + (left.length <= 6 ? left.join(", ") : left.length + " genes") + ", because ClinVar didn't answer. Search again to add " + (left.length === 1 ? "it." : "them.") }));
   if (preview === true) fnd.append(el("p", { class: "foot1 note", text: "These are this week's figures, from ClinVar's weekly release of " + relDate() + ". The page is checking ClinVar live for anything newer and will update them." }));
   if (preview === "offline") fnd.append(el("p", { class: "foot1 note", text: "All these figures, the UK ones included, are from ClinVar's weekly release of " + relDate() + ", because the live check of ClinVar didn't finish. Search again for live UK figures." }));
   const gi = one ? GENE_INFO.find(g => g.sym === allGenes[0]) : null;
@@ -804,7 +853,7 @@ function render(sel, world, hits, rows, failed, preview) {
   const cOf = g => Object.entries(sel).filter(([c, gs]) => c !== SINGLE && gs.includes(g)).map(([c]) => c);
   const seen = new Set(), ukList = []; lastDetail = [];
   for (const r of rows) { if (r.somaticOnly || seen.has(r.scv)) continue; seen.add(r.scv);
-    ukList.push({ vid: r.vid, variant: r.variant || r.type, submitter: r.submitter, source: catLabel(r.cat, r.hub), classification: r.classification || "not given", created: r.created, evaluated: r.evaluated || "" });
+    ukList.push({ scv: r.scv, vid: r.vid, variant: r.variant || r.type, submitter: r.submitter, source: catLabel(r.cat, r.hub), classification: r.classification || "not given", created: r.created, evaluated: r.evaluated });
     const gs = [...(gOf[r.vid] || [])]; lastDetail.push({ condition: [...new Set(gs.flatMap(cOf))].join("; "), genes: gs.join("; "), submitter: r.submitter, source: catLabel(r.cat, r.hub),
       variant: r.variant || r.type, classification: r.classification || "not given", created: r.created, scv: r.scv, clinvar_record: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + r.vid + "/" }); }
   lastDetail.sort((a, b) => (a.condition + a.genes + a.submitter).localeCompare(b.condition + b.genes + b.submitter));
@@ -818,7 +867,7 @@ function render(sel, world, hits, rows, failed, preview) {
   for (const d of lastDetail) {
     const a = el("a", { href: d.clinvar_record, target: "_blank", rel: "noopener", text: d.variant });
     db.append(el("tr", {}, ...(showCond ? [el("td", { class: "t", "data-label": "Condition", text: d.condition })] : []), el("td", { class: "t", "data-label": "Gene", text: d.genes }), el("td", { class: "t", "data-label": "Submitted by", text: d.submitter }),
-      el("td", { class: "t", "data-label": "Type", text: d.source }), el("td", { class: "t lead" }, a), el("td", { class: "t", "data-label": "Classification", text: d.classification }), el("td", { class: "t d", "data-label": "First submitted", text: d.created })));
+      el("td", { class: "t", "data-label": "Type", text: d.source }), el("td", { class: "t lead" }, a), el("td", { class: "t", "data-label": "Classification", text: d.classification }), el("td", { class: "t d", "data-label": "First submitted", text: longDate(d.created) })));
   }
   $("shown").textContent = lastDetail.length ? "Each of the " + pl(lastDetail.length, "UK submission", "UK submissions") + " behind the figures above, with the variant and who submitted it." : "";
   $("results").classList.remove("hidden", "whyonly");
@@ -827,7 +876,7 @@ function render(sel, world, hits, rows, failed, preview) {
   showTx(); fillMsg();
   if (vChecked) checkVariant(true);
 }
-// ---------- is your variant included? ----------
+// ---------- is your variant included? (matching is in /shared/variant.js, as on ClinVar by Country) ----------
 const txOf = name => ((name || "").match(/^(N[MR]_\d+)(\.\d+)?/) || []);
 function mainTx(L) {
   const w = L.world, c = {}, names = L.genes.flatMap(g => w.recsOf[g] || []).map(u => w.recTitle[u]);
@@ -836,10 +885,11 @@ function mainTx(L) {
 }
 // the variant as the message names it: ClinVar's full name (NM_ code, c. and p. names) when the check found exactly one
 // record, otherwise what was typed, with a gap to fill for the NM_ code or c. name it lacks
-function letterVariant(typed, gene, matched) {
+function letterVariant(typed, gene, matched, plain) {
   if (matched) return matched;
   if (!typed) return (gene ? gene + " " : "") + "[NM_ code and c. name from the report]";
   const lead = gene && !typed.toLowerCase().includes(gene.toLowerCase()) ? gene + " " : "";
+  if (plain) return lead + typed;      // a result that has no c. name, such as a missing piece of a chromosome
   const miss = [!/N[MR]_\d+/i.test(typed) && "NM_ code", !/(^|[\s:(])c\./i.test(typed) && "c. name"].filter(Boolean);
   return lead + typed + (miss.length ? " (" + miss.join(" and ") + ": [from the report])" : "");
 }
@@ -849,8 +899,8 @@ function foundHelp(team) {
     el("p", { text: "Classifications often differ. Each lab classifies a variant with the evidence it has at the time, and sometimes for a different condition. A difference doesn't on its own mean your result, or ClinVar's, is wrong: your lab may have known things others didn't, such as your family history, or other labs may have newer evidence." }),
     el("ul", {},
       el("li", {}, el("strong", { text: "Your report says uncertain, ClinVar says (likely) pathogenic or (likely) benign: " }), "the evidence may have moved on since your test."),
-      el("li", {}, el("strong", { text: "Your report says (likely) pathogenic, ClinVar says uncertain or benign: " }), "your lab may have had information that others don't.")),
-    el("p", { text: "Compare the date on your report with the \u201clast evaluated\u201d dates here or on the ClinVar record. Don't change any treatment or plans because of ClinVar alone. Instead, ask " + team + " whether your variant could be looked at again, and mention what ClinVar shows. Classifications can change as evidence grows, and labs aren't always able to contact everyone when they do, so it's worth asking." }));
+      el("li", {}, el("strong", { text: "Your report says (likely) pathogenic, ClinVar says uncertain or benign: " }), "your lab may have had information others don't, or the evidence may have changed since.")),
+    el("p", { text: "Compare the date on your report with the date of each classification (\u201clast evaluated\u201d on the ClinVar record). Don't change any treatment or plans because of ClinVar alone. Instead, ask " + team + " whether your variant could be looked at again, and mention what ClinVar shows. Classifications can change as evidence grows, and labs aren't always able to contact everyone when they do, so it's worth asking." }));
   const d2 = el("details", { class: "help more2" }, el("summary", { text: "Get an email if ClinVar's classification changes" }),
     el("ol", {},
       el("li", { text: "Open your variant with \u201cSee it in ClinVar\u201d above." }),
@@ -865,13 +915,15 @@ function fillMsg() {
   const genes = lastCheck ? lastCheck.genes : [], v = $("v").value.trim();
   const gene = genes.length === 1 ? genes[0] : "[gene]";
   const child = document.querySelector('input[name="who"]:checked').value === "child";
-  const whose = child ? "my child's" : "my", variant = letterVariant(v, gene, lastMatch);
+  const whose = child ? "my child's" : "my", variant = letterVariant(v, gene, lastMatch, lastPlain);
   // a variant a UK lab has already shared needs no message
   const done = lastOutcome === "included";
   $("msgwrap").classList.toggle("hidden", done); $("msgdone").classList.toggle("hidden", !done);
   let ask;
   if (lastOutcome === "outside-uk-only")
     ask = "Please could you ask the lab that did " + whose + " test to share " + (child ? "their" : "my") + " variant, " + variant + ", with ClinVar?\n\nI've checked, and labs outside the UK have shared it on ClinVar, but as far as I can tell no UK lab has yet.";
+  else if (lastOutcome === "in-clinvar-tumour-only")
+    ask = "Please could you ask the lab that did " + whose + " test to share " + (child ? "their" : "my") + " variant, " + variant + ", with ClinVar?\n\nI've checked, and as far as I can tell it's only on ClinVar from tests on tumours.";
   else if (lastOutcome === "not-found")
     ask = "Please could you ask the lab that did " + whose + " test to share " + (child ? "their" : "my") + " variant, " + variant + ", with ClinVar?\n\nI've checked, and as far as I can tell no lab has shared it on ClinVar yet, in the UK or anywhere else.";
   else
@@ -892,22 +944,6 @@ function showTx() {
   const tx = mainTx(lastCheck), g = lastCheck.genes[0]; if (!tx) return;
   box.append("ClinVar names most " + g + " variants on ", el("strong", { text: tx }), ". If the NM_ code on your report is different, its c. name may be numbered differently, so the same change can look different here. Ask your genetics team if you're unsure.");
 }
-const vkey = n => "|" + String(n).toLowerCase().replace(/\*/g, "ter").replace(/\s+/g, "").replace(/[()]/g, "|") + "|";
-function vquery(raw) {
-  let s = raw.trim(); const c = s.match(/c\.\S+/i), p = s.match(/p\.?\(?[a-z]{3}\d+[a-z*=]{1,3}\)?/i);
-  if (c) s = c[0]; else if (p) s = p[0];
-  s = s.replace(/^.*:/, "").toLowerCase().replace(/\*/g, "ter").replace(/[\s()]/g, "");
-  if (/^\d/.test(s)) s = "c." + s; else if (/^[a-z]{3}\d/.test(s)) s = "p." + s;
-  return s;
-}
-function vmatch(name, q) {            // 2: the whole change matches, 1: only the start of it
-  const k = vkey(name); let best = 0;
-  for (let i = k.indexOf(q); i >= 0; i = k.indexOf(q, i + 1)) {
-    if (/[0-9a-z]/.test(k[i - 1] || "|")) continue;
-    if (/[0-9a-z_>+\-]/.test(k[i + q.length] || "|")) best = 1; else return 2;
-  }
-  return best;
-}
 function checkVariant(auto) {
   const box = $("vres"), raw = $("v").value.trim();
   fillMsg();
@@ -915,60 +951,86 @@ function checkVariant(auto) {
   if (!lastCheck) return;
   box.textContent = "";
   if (!raw) { if (auto !== true) box.append(el("p", { class: "muted", text: "Type the variant from the report first, for example c.1192C>T." })); return; }
-  const q = vquery(raw), L = lastCheck, w = L.world, what = L.genes.length === 1 ? L.genes[0] : "these genes";
+  const v = VariantName.read(raw), L = lastCheck, w = L.world, what = L.genes.length === 1 ? L.genes[0] : "these genes";
   const pend = L.genes.some(g => w.pending && w.pending.has(g));
-  const uids = [...new Set(L.genes.flatMap(g => w.recsOf[g] || []))];
-  const ukExact = L.uk.filter(r => vmatch(r.variant, q) === 2), wExact = uids.filter(u => vmatch(w.recTitle[u] || "", q) === 2);
+  const uids = [...new Set(L.genes.flatMap(g => w.recsOf[g] || []))], title = u => w.recTitle[u] || "";
+  const F = VariantName.find([...L.uk.map(r => r.variant), ...uids.map(title)], v), isIt = new Set(F.exact), near = F.near;
+  const ukExact = L.uk.filter(r => isIt.has(r.variant)), wExact = uids.filter(u => isIt.has(title(u)));
   const wsubs = wExact.reduce((a, u) => a + (w.recScv[u] || 0), 0);
-  const near = ukExact.length || wExact.length ? [] : [...new Set([...L.uk.filter(r => vmatch(r.variant, q) === 1).map(r => r.variant), ...uids.filter(u => vmatch(w.recTitle[u] || "", q) === 1).map(u => w.recTitle[u])])].slice(0, 6);
-  const alts = (list = near) => { const d = el("div", { class: "alts" }); list.forEach(n => { const m = n.match(/c\.[^\s(]+/), b = el("button", { type: "button", class: "link", text: n }); b.addEventListener("click", () => { $("v").value = m ? m[0] : n; checkVariant(); }); d.append(b); }); return d; };
+  // a result this check can't read, or part of a name that nothing in ClinVar starts with: not the same as "not found"
+  const cant = !isIt.size && !near.length && !v.whole;
+  const SHOW = 12;
+  const alts = (list = near) => {
+    const d = el("div", { class: "alts" });
+    list.slice(0, SHOW).forEach(n => { const m = n.match(/c\.[^\s]+/), b = el("button", { type: "button", class: "link", text: n }); b.addEventListener("click", () => { $("v").value = m ? m[0] : n; checkVariant(); }); d.append(b); });
+    return list.length > SHOW ? [d, el("p", { class: "small muted", text: "And " + fmt(list.length - SHOW) + " more. Type more of the name to narrow the list." })] : [d];
+  };
+  const nearWhy = F.shared ? "ClinVar shortens this kind of p. name, so different variants can have the same one. Check the c. name on the report and pick yours:"
+    : F.pBased ? "We couldn't find that c. name, but " + (near.length === 1 ? "this one has" : "these have") + " the same p. name. Check the c. name and NM_ code on the report before you pick one:"
+    : near.length === 1 ? "It starts the same way as " + raw + ". Check it against the report:" : "These start the same way as " + raw + ". Pick the one that matches the report:";
+  const nearHead = near.length === 1 ? "Is it this one?" : "Is it one of these?", nearNone = near.length === 1 ? "If it isn't yours, type the c. name from the report instead." : "If none of these is yours, type the c. name from the report instead.";
   const link = vid => el("p", {}, el("a", { href: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + vid + "/", target: "_blank", rel: "noopener", text: "See it in ClinVar" }));
   const txIn = ((raw.match(/N[MR]_\d+/i) || [""])[0]).toUpperCase();
   const txWarn = name => { const m = txOf(name); return txIn && m[1] && m[1] !== txIn ? el("p", {}, el("strong", { text: "Check the NM_ code. " }), "Your report uses " + txIn + ", but ClinVar names this variant on " + m[0] + ". The same c. name on a different NM_ code can be a different change, so ask your genetics team to confirm it's yours.") : null; };
   const toDo = () => { const a = el("a", { href: "#why", text: "Why sharing your variant matters" }); return el("p", {}, "To get it shared from the UK, see ", a, " below."); };
-  const pNames = q.startsWith("p.") ? [...new Set([...ukExact.map(r => r.variant), ...wExact.map(u => w.recTitle[u])])] : [];
+  const pNames = v.kind === "p" ? [...new Set([...ukExact.map(r => r.variant), ...wExact.map(title)])] : [];
+  const tumourOnly = !ukExact.length && wExact.length > 0 && !wsubs;
   if (pNames.length > 1) {
-    box.append(el("span", { class: "ans", text: "More than one variant has this p. name." }), el("p", { text: "Check the c. name on the report and pick yours, or type the c. name instead:" }), alts(pNames));
+    box.append(el("span", { class: "ans", text: "More than one variant has this p. name." }), el("p", { text: "Check the c. name on the report and pick yours, or type the c. name instead:" }), ...alts(pNames));
   } else if (ukExact.length) {
     const wn = txWarn(ukExact[0].variant);
     box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Yes, your variant is included." }), el("p", { text: ukExact[0].variant + " has been shared from the UK by:" }));
-    const ul = el("ul"); ukExact.forEach(r => ul.append(el("li", { text: r.submitter + " (" + r.source + "), " + (/^(not given|not provided|no classification provided)?$/i.test(r.classification) ? "not classified" : "classified as " + r.classification.toLowerCase()) + ", first submitted " + r.created + (r.evaluated ? ", last evaluated " + r.evaluated : "") + "." }))); box.append(ul);
+    const ul = el("ul"); ukExact.forEach(r => ul.append(el("li", { text: r.submitter + " (" + r.source + "), " + labDates(/^(not given|not provided|no classification provided)?$/i.test(r.classification) ? "not classified" : "classified as " + r.classification.toLowerCase(), r.evaluated, r.created) + "." }))); box.append(ul);
     if (wn) box.append(wn);
     if (ukExact.some(r => /uncertain|conflicting/i.test(r.classification))) box.append(el("p", {}, el("strong", { text: "Uncertain or conflicting results can change as more evidence is shared." }), " Ask your genetics team when yours was last reviewed."));
     const ukN = new Set(ukExact.map(r => r.scv)).size;
-    if (wsubs > ukN) box.append(el("p", { text: pl(wsubs, "submission", "submissions") + " worldwide (" + fmt(ukN) + " from the UK; " + fmt(wsubs - ukN) + " elsewhere or unmapped)." }));
+    if (wsubs > ukN) box.append(el("p", { text: pl(wsubs, "submission", "submissions") + " worldwide (" + fmt(ukN) + " from the UK; " + fmt(wsubs - ukN) + " elsewhere or no country given)." }));
     else if (wsubs) box.append(el("p", { text: ukN === 1 ? "Its only submission is from the UK." : "All " + fmt(ukN) + " submissions are from the UK." }));
     box.append(link(ukExact[0].vid), foundHelp("your genetics team"));
+  } else if (tumourOnly) {
+    const wn = txWarn(title(wExact[0]));
+    box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Your variant is in ClinVar, but only from tests on tumours." }),
+      el("p", { text: title(wExact[0]) + " hasn't been shared from a test for an inherited or rare condition yet." }));
+    if (wn) box.append(wn);
+    box.append(link(wExact[0]), toDo());
   } else if (wExact.length) {
     const wn = txWarn(w.recTitle[wExact[0]]);
     box.append(el("span", { class: "ans", text: wn ? "Possible match outside the UK, but check the NM_ code." : "Your variant is in ClinVar, but not from the UK yet." }),
-      el("p", { text: w.recTitle[wExact[0]] + " has been shared " + times(wsubs) + " by laboratories outside the UK." + (w.recCls[wExact[0]] ? (w.weekly ? " Classified as " + w.recCls[wExact[0]] + "." : " ClinVar's overall classification: " + w.recCls[wExact[0]].toLowerCase() + ".") : "") }));
+      el("p", { text: w.recTitle[wExact[0]] + " has been shared " + times(wsubs) + " by laboratories outside the UK." + (w.recCls[wExact[0]] ? (w.weekly ? (/^not classified( \(\d+\))?$/.test(w.recCls[wExact[0]]) ? " No classification was given." : " Classified as " + w.recCls[wExact[0]] + ".") : " ClinVar's overall classification: " + w.recCls[wExact[0]].toLowerCase() + ".") : "") }));
     if (wn) box.append(wn);
     if (/uncertain|conflicting/i.test(w.recCls[wExact[0]] || "")) box.append(el("p", {}, el("strong", { text: "Uncertain or conflicting results can change as more evidence is shared." }), " Ask your genetics team when yours was last reviewed."));
     box.append(link(wExact[0]), toDo(), foundHelp("your genetics team"));
   } else if (near.length && !pend) {
-    box.append(el("span", { class: "ans", text: "Is it one of these?" }), el("p", { text: "These start the same way as " + raw + ". Check them against the report, letter for letter." }), alts());
+    box.append(el("span", { class: "ans", text: nearHead }), el("p", { text: nearWhy }), ...alts());
+    if (v.kind === "p") box.append(el("p", { class: "muted", text: nearNone }));
+  } else if (cant && !(pend && v.kind !== "other")) {
+    const [head, text] = v.why === "several" ? ["That looks like more than one variant.", "Check them one at a time, for example c.1192C>T."]
+      : v.why === "old" ? ["That looks like an older way of numbering.", "Older reports numbered variants differently, so this check can't look up " + raw + ". It may still be in ClinVar. Ask your genetics team for its c. name."]
+      : v.kind === "c" || v.kind === "p" ? ["We couldn't match that.", "Nothing in ClinVar for " + what + " starts with " + raw + ". Check it against the report, and type the whole c. name if you can."]
+      : ["This check can't look that up.", raw + " isn't written as a c. or p. name, so we can't tell you whether it's in ClinVar. It may still be there. Ask your genetics team, or look through the UK submissions under See more detail."];
+    box.append(el("span", { class: "ans", text: head }), el("p", { text }));
   } else if (pend) {
     box.append(el("span", { class: "ans", text: "Not among the UK submissions." }), el("p", { text: "Still checking ClinVar's worldwide records for " + what + ", so this answer will update by itself." }));
   } else {
     box.append(el("span", { class: "ans", text: "Not found in ClinVar." }), el("p", { text: "We couldn't find " + raw + " for " + what + " in ClinVar, from the UK or anywhere else." }));
     const top = mainTx(L), topBase = txOf(top)[1];
-    box.append(el("p", { class: "muted", text: "The c. name has to match the report letter for letter." + (txIn && topBase && txIn !== topBase ? " Your report uses " + txIn + ", but ClinVar names most " + what + " variants on " + top + ", so the same change may be numbered differently here. Your genetics team can tell you its name on " + top + "." : "") }));
+    box.append(el("p", { class: "muted", text: "Check it against the report: one different letter or number is a different variant. An older report may use an older name for the same change." + (txIn && topBase && txIn !== topBase ? " Your report uses " + txIn + ", but ClinVar names most " + what + " variants on " + top + ", so the same change may be numbered differently here. Your genetics team can tell you its name on " + top + "." : "") }));
     box.append(toDo());
   }
-  if (pend && near.length) box.append(el("p", { text: "Close matches among the UK submissions so far:" }), alts());
+  if (pend && near.length) box.append(el("p", { text: "Close matches among the UK submissions so far:" }), ...alts());
   // what the copied message says depends on this answer
   const one = list => new Set(list).size === 1 && !txWarn(list[0]) ? list[0] : "";
   lastMatch = pNames.length > 1 ? "" : ukExact.length ? one(ukExact.map(r => r.variant)) : wExact.length ? one(wExact.map(u => w.recTitle[u])) : "";
-  lastOutcome = pNames.length > 1 ? "several-p-names" : ukExact.length ? "included" : wExact.length ? "outside-uk-only" : near.length && !pend ? "close-matches" : pend ? "" : "not-found";
+  const outcome = pNames.length > 1 ? "several-p-names" : ukExact.length ? "included" : tumourOnly ? "in-clinvar-tumour-only" : wExact.length ? "outside-uk-only" : near.length && !pend ? "close-matches" : cant && !(pend && v.kind !== "other") ? "cant-check" : pend ? "" : "not-found";
+  lastOutcome = outcome; lastPlain = !isIt.size && (v.kind === "other" || v.kind === "n");
   fillMsg();
   // count each check once, with its final answer: a check made while worldwide figures are still counting waits for them
   if (auto !== true) vAwaiting = true;
-  if (vAwaiting && (!pend || ukExact.length)) {
+  if (vAwaiting && (!pend || ukExact.length || outcome === "cant-check")) {
     vAwaiting = false;
     const notCounted = L.genes.some(g => w.wfail && w.wfail[g]) && !ukExact.length && !wExact.length;
-    const outcome = pNames.length > 1 ? "several-p-names" : ukExact.length ? "included" : wExact.length ? "outside-uk-only" : near.length ? "close-matches" : notCounted ? "worldwide-not-counted" : "not-found";
-    track("variant-check/" + outcome, "Variant check: " + outcome.replace(/-/g, " "));
+    const counted = outcome === "not-found" && notCounted ? "worldwide-not-counted" : outcome;
+    track("variant-check/" + counted, "Variant check: " + counted.replace(/-/g, " "));
   }
 }
 function download(name, rows) {
@@ -997,7 +1059,7 @@ function fitHint() {
   const q = $("q"), cs = getComputedStyle(q), c = document.createElement("canvas").getContext("2d");
   c.font = cs.fontSize + " " + cs.fontFamily;
   const room = q.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4;
-  const opts = MODE === "gene" ? ["e.g. CHAMP1, KAT6A, CACNA1C", "e.g. CHAMP1, KAT6A", "e.g. CHAMP1"] : ["e.g. Timothy syndrome"];
+  const opts = MODE === "gene" ? ["e.g. CHAMP1, CACNA1C", "e.g. CHAMP1"] : ["e.g. Timothy syndrome"];
   q.placeholder = opts.find(o => c.measureText(o).width <= room) || opts[opts.length - 1];
 }
 addEventListener("resize", fitHint);
@@ -1007,7 +1069,7 @@ $("run").addEventListener("click", searchNow);
 $("stop").addEventListener("click", () => { stopFlag = true; if (inflight) inflight.abort(); });
 $("vgo").addEventListener("click", checkVariant);
 $("gcopy").addEventListener("click", copyMsg);
-$("v").addEventListener("input", () => { lastOutcome = ""; lastMatch = ""; fillMsg(); });
+$("v").addEventListener("input", () => { lastOutcome = ""; lastMatch = ""; lastPlain = false; fillMsg(); });
 $("v").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); checkVariant(); } });
 $("csv1").addEventListener("click", () => download("uk_clinvar_summary.csv", lastSummary));
 $("csv2").addEventListener("click", () => download("uk_clinvar_uk_submissions.csv", lastDetail));
