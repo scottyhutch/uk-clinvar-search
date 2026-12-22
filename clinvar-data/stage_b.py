@@ -3,9 +3,10 @@
 Usage: python3 stage_b.py STAGE_A_DIR organization_summary.txt CONFIG_DIR OUT_DIR
 
 CONFIG_DIR holds country_overrides.json and international_ids.json (keyed by ClinVar OrgID).
-OUT_DIR/<release>/ gets manifest.json, submitters.json, countries.json, genes/pack-NNNN.json, cnv/pack-NNNN.json.
+OUT_DIR/<release>/ gets manifest.json, submitters.json, countries.json, genes/pack-NNNN.json, cnv/pack-NNNN.json,
+and england.json (stage A's monthly count for the NHS labs in England, copied as it is).
 """
-import json, os, sys, glob, time, zlib
+import json, os, shutil, sys, glob, time, zlib
 from collections import Counter, defaultdict
 
 src, orgfile, cfg, outroot = sys.argv[1:5]
@@ -17,6 +18,7 @@ release = astats["release"]
 out = f"{outroot}/{release}"
 os.makedirs(f"{out}/genes", exist_ok=True)
 os.makedirs(f"{out}/cnv", exist_ok=True)
+shutil.copy(f"{src}/england.json", f"{out}/england.json")
 
 # ---- submitters -------------------------------------------------------------
 overrides = json.load(open(f"{cfg}/country_overrides.json"))

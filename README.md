@@ -13,7 +13,7 @@ The old address, https://scottyhutch.github.io/uk-clinvar-search/, still works: 
 - "Is your variant included?" takes the c. number (or p. number) from the genetic report and says whether a UK laboratory has shared it, whether it is in ClinVar only from laboratories outside the UK, or whether it is not in ClinVar at all. The check happens in your browser; the variant you type is not sent anywhere. The matching rules are in `public/shared/variant.js`, which ClinVar by Country also loads. They read older and shorter spellings (c.68_69delAG, p.R398*, F508del), offer a list to pick from when a name could be several variants (p.Arg398, p.(Glu23Valfs*17)), and say so when a result isn't a c. or p. name instead of answering "not found". Run `node monitor/variant_test.mjs` after changing them.
 - The page asks ClinVar directly from your browser, through NCBI's public E-utilities service (`eutils.ncbi.nlm.nih.gov`), and reads the weekly data from `clinvar-data.raredisease.tools`. The only figures stored with the page are the England totals below.
 - A final answer can be printed, saved as a PDF or copied (`public/shared/result.js`, on both pages). The sheet is built from the answer on screen, on the device, and sent nowhere. It carries the date checked, as does the message to the geneticist.
-- "How much do NHS labs in England share?" shows England's tests and new ClinVar records by quarter, from `public/lists/england.json`. It doesn't update itself: after `scorecard/build_data.py`, run `python3 scorecard/england.py`, which writes the England totals only.
+- "How much do NHS labs in England share?" shows England's tests and new ClinVar records by quarter. The records update themselves every week: the weekly data build counts them for the 17 labs in `scorecard/hub_labs.csv` and publishes England's total by month (`england.json`). The tests are in `public/lists/england.json` and need adding by hand each quarter, because NHS England's site doesn't let scripts fetch its files: download the new workbook and run `python3 scorecard/england.py <workbook>.xlsx`. NHS England's statistics calendar gives the dates; the next is 11 March 2027 (October to December 2026).
 - Usage is counted with GoatCounter (cookie-free): page views, which gene or condition was searched, how variant checks came out and how often the message to the geneticist was copied. The variant someone types is never sent anywhere.
 
 ## Where the lists in the page come from
@@ -51,7 +51,7 @@ The page is hosted on Cloudflare (a Worker with static assets, named `uk-clinvar
 - `hub_labs.csv`: the ClinVar labs counted for each hub.
 - `scan_clinvar.awk`: pulls those labs' submissions out of ClinVar's full weekly XML release.
 - `build_data.py`: reads NHS England's Genomic Testing activity workbooks (Tab 5) and the scan, and writes `data.json` and `scorecard.csv`.
-- `england.py`: writes the England totals for the UK page's chart from `data.json`.
+- `england.py`: adds a new NHS England workbook's England totals to `public/lists/england.json`, for the UK page's chart.
 - `index.html` and `worker.js`: the page, with the figures built into the Worker.
 - `.github/workflows/scorecard-refresh.yml`: reruns the scan and the build and commits the new figures. It runs by hand while the page is in review; its weekly schedule goes back in when the page goes public. **It commits the figures to this repository, which is public, so don't run it before the scorecard goes public or moves to a private repository.**
 
