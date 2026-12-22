@@ -1,0 +1,11 @@
+{
+	// The test site, https://clinvar-dev.raredisease.tools: a copy of the pages for trying changes before they go live.
+	// Cloudflare builds it from the dev branch only, and it is a Worker of its own, so nothing here can touch the live pages.
+	"name": "uk-clinvar-search-dev",
+	"compatibility_date": "2026-12-19",
+	"assets": {
+		"directory": "./site"
+	},
+	"workers_dev": false,
+	"preview_urls": false
+}
