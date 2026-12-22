@@ -339,7 +339,7 @@
           <p class="small vscope" id="vscope">This check works for changes written as a c. or p. name. It can't match results written in other ways, such as a missing or extra piece of a chromosome, a repeat that has grown too long, or a change starting m., n. or g. You may still find yours in the list that comes up when you search your gene. If your result isn't written like this, or you're unsure, ask your genetics team.</p>
           <details class="help" id="vhelp">
             <summary>Where to find it on the report</summary>
-            <p>It usually starts with c. and sits next to the gene name, such as CACNA1C. If a code starting NM_ is beside it, keep that to hand too. The p. version also works, for example p.Arg398Ter. If you only type part of it, such as p.Arg398, you'll get a list to pick from.</p>
+            <p>It usually starts with c. and sits next to the gene name, such as CACNA1C. If a code starting NM_ is beside it, keep that to hand too. The p. version also works, for example p.Arg398Ter, and so does the short form used in papers, such as G406R. If you only type part of it, such as p.Arg398, you'll get a list to pick from.</p>
             <p>The c. name is the most exact: it describes the change in the DNA. The p. name describes the likely effect on the protein, and two different variants can share one.</p>
             <p>ClinVar holds no names, dates of birth or anything else that identifies a person: a submission records the variant and how the lab classified it, not who had the test.</p>
           </details>
@@ -412,6 +412,7 @@
 </main>
 
 <script src="/shared/variant.js"></script>
+<script src="/shared/result.js"></script>
 <script>
 "use strict";
 const DATA = "https://clinvar-data.raredisease.tools";
@@ -906,10 +907,10 @@ async function checkVariant(auto) {
     : F.pBased ? "We couldn't find that c. name, but " + (near.length === 1 ? "this one has" : "these have") + " the same p. name. Check the c. name and NM_ code on the report before you pick one:"
     : near.length === 1 ? "It starts the same way as " + raw + ". Check it against the report:" : "These start the same way as " + raw + ". Pick the one that matches the report:";
   const nearHead = near.length === 1 ? "Is it this one?" : "Is it one of these?", nearNone = near.length === 1 ? "If it isn't yours, type the c. name from the report instead." : "If none of these is yours, type the c. name from the report instead.";
-  const link = vid => el("p", {}, el("a", { href: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + vid + "/", target: "_blank", rel: "noopener", text: "See it in ClinVar" }));
+  const link = vid => el("p", { class: "noprint" }, el("a", { href: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + vid + "/", target: "_blank", rel: "noopener", text: "See it in ClinVar" }));
   const txIn = ((raw.match(/N[MR]_\d+/i) || [""])[0]).toUpperCase();
   const txWarn = name => { const m = txOf(name); return txIn && m[1] && m[1] !== txIn ? el("p", {}, el("strong", { text: "Check the NM_ code. " }), "Your report uses " + txIn + ", but ClinVar names this variant on " + m[0] + ". The same c. name on a different NM_ code can be a different change, so ask your genetics team to confirm it's yours.") : null; };
-  const askLink = () => { $("ask").classList.remove("hidden"); return el("p", {}, "To ask whether it could be shared " + inC(c) + ", see ", el("a", { href: "#ask", text: "Ask about sharing your variant" }), " below."); };
+  const askLink = () => { $("ask").classList.remove("hidden"); return el("p", { class: "noprint" }, "To ask whether it could be shared " + inC(c) + ", see ", el("a", { href: "#ask", text: "Ask about sharing your variant" }), " below."); };
   const uncertain = list => list.some(s => /uncertain|conflicting/i.test(s.cls)) ? el("p", {}, el("strong", { text: "Uncertain or conflicting results can change as more evidence is shared." }), " Ask your genetics team when yours was last reviewed.") : null;
   const scope = gene ? gene : isMulti() ? "the " + V.sel.genes.length + " genes for " + V.sel.label : V.sel.genes[0];
   const pNames = v.kind === "p" ? [...new Set(exact.map(r => r.name))] : [];
@@ -968,6 +969,13 @@ async function checkVariant(auto) {
   }
   const names = [...new Set(exact.map(r => r.name))];
   V.matchName = outcome !== "several-p-names" && names.length === 1 && !txWarn(names[0]) ? names[0] : "";
+  V.at = new Date();
+  // a final answer can be kept
+  if (/^(included|elsewhere-only|in-clinvar-tumour-only|not-found)$/.test(outcome)) {
+    const bar = ResultSheet.buttons({ box, page: "ClinVar by Country page", home: "clinvar.raredisease.tools/world", gene: V.matchGene || gene || "", variant: exact.length ? exact[0].name : "", typed: raw, at: V.at,
+      record: exact.length ? "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + exact[0].vid + "/" : "", source: "Figures were from ClinVar's weekly release of " + relDate() + "." });
+    const help = box.querySelector("details"); help ? help.before(bar) : box.append(bar);
+  }
   V.outcome = outcome; V.plain = !exact.length && (v.kind === "other" || v.kind === "n"); fillMsg();
   if (auto !== true) track("variant-check/" + V.sel.kind + "/" + c + "/" + outcome, "Variant check (" + V.sel.kind + ", " + c + "): " + outcome.replace(/-/g, " "));
 }
@@ -1007,11 +1015,12 @@ function fillMsg() {
   const whose = child ? "my child's" : "my", c = country ? theC(country) : "this country";
   const found = "Dear [name of your genetics clinic or genetic counsellor],\n\n" + (child ? "My child's" : "My") + " genetic test found a variant in " + g + ": " + letterVariant(v, "", V ? V.matchName : "", V && V.plain) + ".";
   const tail = "\n\nSharing records the variant and how it was classified, not who had the test. I understand that sharing practices and consent rules differ between countries and laboratories.\n\nThank you,\n[your name]";
+  const checked = " I checked ClinVar, the free public database, on " + ResultSheet.day((V && V.at) || new Date());
   let body;
   if (V && V.outcome === "elsewhere-only")
-    body = " Laboratories in other countries have already shared this variant with ClinVar, the free public database, but no laboratory in " + c + " has yet. Could you ask the laboratory that did " + whose + " test whether it shares its variant classifications with ClinVar, and if so, whether this one could be added? Another laboratory's classification alongside the existing ones can make the picture clearer for other families.";
+    body = checked + ". Laboratories in other countries have already shared this variant there, but no laboratory in " + c + " has yet. Could you ask the laboratory that did " + whose + " test whether it shares its variant classifications with ClinVar, and if so, whether this one could be added? Another laboratory's classification alongside the existing ones can make the picture clearer for other families.";
   else if (V && V.outcome === "not-found")
-    body = " As far as I can see, this variant isn't in ClinVar, the free public database, from any country yet. Could you ask the laboratory that did " + whose + " test whether it shares its variant classifications with ClinVar, and if so, whether this one could be shared? It would be the first record of this variant there, which could help other laboratories and families who find it later.";
+    body = checked + ", and as far as I can see this variant isn't there from any country yet. Could you ask the laboratory that did " + whose + " test whether it shares its variant classifications with ClinVar, and if so, whether this one could be shared? It would be the first record of this variant there, which could help other laboratories and families who find it later.";
   else
     body = " Could you ask the laboratory that did " + whose + " test whether it shares its variant classifications with ClinVar, the free public database, and if so, whether " + (child ? "my child's" : "mine") + " could be shared? Sharing lets other laboratories and doctors see how this variant has been classified, which may help other families.";
   $("gmsg").textContent = found + body + tail;

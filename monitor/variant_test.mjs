@@ -21,6 +21,8 @@ t("CHAMP1", "p.Arg398", "near c.1192C>T,c.1193G>A"); t("CHAMP1", "Arg398", "near
 t("CHAMP1", "p.Arg39", "none partial"); t("CHAMP1", "p.Arg40", "near c.119G>A"); t("CHAMP1", "c.1192", "near c.1192C>T"); t("CHAMP1", "c.119", "near c.119G>A,c.1192C>T,c.1193G>A");
 t("CHAMP1", "p.Arg398Gln", "exact c.1193G>A"); t("CHAMP1", "c.1192C>G", "none notfound"); t("CHAMP1", "p.Arg398Trp", "none notfound");
 t("CHAMP1", "p.(Ser622Trpfs*4)", "near c.1866_1867del"); t("CHAMP1", "c.1866_1867delCA", "exact c.1866_1867del"); t("CHAMP1", "c.1866_1867delCA p.(Ser622fs)", "exact c.1866_1867del");
+for (const s of ["CHAMP1 R398X", "CHAMP1 R398*", "CHAMP1:R398X", "CHAMP1-R398X", "CHAMP1 (R398X)", "R398Ter", "CHAMP1 r398ter", "CHAMP1 R398stop"]) t("CHAMP1", s, stop);
+t("CHAMP1", "R398", "near c.1192C>T,c.1193G>A"); t("CHAMP1", "CHAMP1 R398W", "none notfound"); t("CHAMP1", "C9orf72", "cant other"); t("CHAMP1", "H3-3A", "cant other"); t("CFTR", "CFTR F508del", "exact c.1521_1523del,c.1522_1524del"); t("CFTR", "CFTR G551D", "exact c.1652G>A");
 for (const s of ["c.68_69del", "c.68_69delAG", "c.68_69 delAG", "c.68_69del2", "NM_007294.4:c.68_69delAG (p.Glu23Valfs*17)", "c.68_69delAG p.(Glu23Valfs)"]) t("BRCA1", s, ag);
 for (const s of ["p.(Glu23Valfs*17)", "p.Glu23ValfsTer17", "p.Glu23fs", "p.E23fs", "p.E23Vfs*17", "E23Vfs*17", "Glu23ValfsX17", "p.Glu23Val fs*17"]) t("BRCA1", s, "near c.66dup,c.68_69del");
 t("BRCA1", "p.Glu23Val", "exact c.68A>T"); t("BRCA1", "p.E23V", "exact c.68A>T"); t("BRCA1", "p.Glu23", "near c.68A>T,c.66dup,c.68_69del".replace("c.68A>T,c.66dup,c.68_69del", "c.66dup,c.68A>T,c.68_69del"));
