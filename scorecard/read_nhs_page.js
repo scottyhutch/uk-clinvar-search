@@ -23,12 +23,14 @@
   const tag = (d, t) => [...d.getElementsByTagNameNS("*", t)], book = await xml("xl/workbook.xml"), rels = await xml("xl/_rels/workbook.xml.rels");
   const id = tag(book, "sheet").find(s => s.getAttribute("name") === "Tab 5").getAttribute("r:id"), path = tag(rels, "Relationship").find(r => r.getAttribute("Id") === id).getAttribute("Target");
   const words = tag(await xml("xl/sharedStrings.xml"), "si").map(s => tag(s, "t").map(t => t.textContent).join(""));
-  const rows = tag(await xml(path.startsWith("/") ? path.slice(1) : "xl/" + path), "row").map(r => tag(r, "c").map(c => { const x = tag(c, "v")[0]; return !x ? "" : c.getAttribute("t") === "s" ? words[Number(x.textContent)] : c.getAttribute("t") === "str" ? x.textContent : Number(x.textContent); }).filter(x => x !== ""));
-  if (!rows.slice(0, 25).some(r => r.some(c => /Rare and Inherited Disease/.test(c)))) return JSON.stringify({ error: "Tab 5 isn't rare and inherited disease activity" });
-  const isDate = c => typeof c === "number" && c > 45000 && c < 60000, head = rows.find(r => r.filter(isDate).length > 2).filter(isDate);
-  const england = rows.find(r => /^national$/i.test(String(r[0]).trim()) && r.length > 3).slice(1).filter(c => typeof c === "number");
-  const month = n => new Date(Date.UTC(1899, 11, 30) + n * 86400000).toISOString().slice(0, 7);
-  const published = (rows.find(r => r[0] === "Published:") || [])[1] || "", months = {};
-  head.forEach((d, i) => { if (england[i] != null) months[month(d)] = Math.round(england[i]); });
-  return JSON.stringify({ file: links[0].split("/").pop(), published, dates: head.length, figures: england.length, months });
+  // each row as { column letter: value }, so a blank cell can't shift the figures onto the wrong months
+  const value = c => { const x = tag(c, "v")[0]; return !x ? "" : c.getAttribute("t") === "s" ? words[Number(x.textContent)] : c.getAttribute("t") === "str" ? x.textContent : Number(x.textContent); };
+  const rows = tag(await xml(path.startsWith("/") ? path.slice(1) : "xl/" + path), "row").map(r => Object.fromEntries(tag(r, "c").map(c => [c.getAttribute("r").replace(/\d+/, ""), value(c)]).filter(c => c[1] !== "")));
+  if (!rows.slice(0, 25).some(r => Object.values(r).some(x => /Rare and Inherited Disease/.test(x)))) return JSON.stringify({ error: "Tab 5 isn't rare and inherited disease activity" });
+  const isDate = x => typeof x === "number" && x > 45000 && x < 60000, head = rows.find(r => Object.values(r).filter(isDate).length > 2);
+  const england = rows.find(r => Object.keys(r).length > 2 && /^national$/i.test(String(Object.values(r)[0]).trim()));
+  const month = n => new Date(Date.UTC(1899, 11, 30) + n * 86400000).toISOString().slice(0, 7), months = {};
+  for (const [col, d] of Object.entries(head)) if (isDate(d) && typeof england[col] === "number") months[month(d)] = Math.round(england[col]);
+  const published = Object.values(rows.find(r => Object.values(r)[0] === "Published:") || {})[1] || "";
+  return JSON.stringify({ file: links[0].split("/").pop(), published, months });
 })();

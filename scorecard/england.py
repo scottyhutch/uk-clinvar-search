@@ -18,6 +18,8 @@ data = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {"
 old = data["tests"]
 if sys.argv[1:2] == ["--months"]:
     given = json.loads(sys.argv[2])
+    if "error" in given:
+        sys.exit("read_nhs_page.js couldn't read the figures: " + given["error"])
     new = given.get("months", given)      # read_nhs_page.js's whole answer will do too
 else:
     from build_data import read_tests
