@@ -8,8 +8,8 @@ name: ClinVar by Country data
 # release already published, and stops within seconds if nothing new is out.
 on:
   schedule:
-    - cron: "52 6 * * 4"   # Thursdays 06:52 UTC
-    - cron: "52 6 * * 5"   # Fridays 06:52 UTC: stops at once if Thursday already published
+    - cron: "47 6 * * 4"   # Thursdays 06:47 UTC
+    - cron: "47 6 * * 5"   # Fridays 06:47 UTC: stops at once if Thursday already published
   workflow_dispatch:
     inputs:
       force:
