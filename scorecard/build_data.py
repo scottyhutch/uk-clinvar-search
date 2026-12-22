@@ -6,7 +6,7 @@ Sources
   * ClinVar's weekly full XML release, cut down by scan_clinvar.awk to the submissions (SCVs) of the labs
     in hub_labs.csv, with the date each was first created. Germline submissions only.
 
-The weekly GitHub workflow (.github/workflows/scorecard-refresh.yml) makes uk_scv.tsv and runs:
+Run by hand after scan_clinvar.awk has made uk_scv.tsv from ClinVar's weekly release:
     python3 scorecard/build_data.py --scv uk_scv.tsv --release 2026-12-15 [--nhs-dir folder]
 Without --nhs-dir it downloads every workbook listed on NHS England's page.
 """

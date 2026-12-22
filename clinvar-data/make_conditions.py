@@ -26,7 +26,7 @@ t0 = time.time()
 INTL, NOT_GIVEN = "International organisations, such as databases and registries", "Country not given"
 GROUP = {"pathogenic": 0, "likely pathogenic": 0, "pathogenic/likely pathogenic": 0,
          "pathogenic, low penetrance": 0, "likely pathogenic, low penetrance": 0,
-         "uncertain significance": 1, "benign": 2, "likely benign": 2, "benign/likely benign": 2}   # as stage_b.py
+         "uncertain significance": 1, "vus-low": 1, "vus-mid": 1, "vus-high": 1, "benign": 2, "likely benign": 2, "benign/likely benign": 2}   # as stage_b.py
 
 manifest = json.load(open(f"{pub}/manifest.json"))
 subm = json.load(open(f"{pub}/submitters.json"))

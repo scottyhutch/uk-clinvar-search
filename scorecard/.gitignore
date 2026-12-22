@@ -1,2 +1,5 @@
 .wrangler/
 .dev.vars
+# the league table's figures: private, and this repository is public
+data.json
+scorecard.csv
