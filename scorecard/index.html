@@ -173,12 +173,12 @@
 
   <h2>League table</h2>
   <div class="panel">
-    <div class="colhead lt" aria-hidden="true"><span></span><span class="h">Hub</span><span class="r">New records per 1,000 tests</span><span class="f" id="formhead">Submitted so far this quarter, then per 1,000 tests</span><span class="g">Against England average</span></div>
+    <div class="colhead lt" aria-hidden="true"><span></span><span class="h">Hub</span><span class="r">New submissions per 1,000 tests</span><span class="f" id="formhead">Submitted so far this quarter, then per 1,000 tests</span><span class="g">Against England average</span></div>
     <div id="hubs"></div>
     <div id="england"></div>
   </div>
   <div class="legend muted small">
-    <p><strong>So far this quarter:</strong> records submitted; NHS England hasn't published the tests yet.</p>
+    <p><strong>So far this quarter:</strong> new submissions; NHS England hasn't published the tests yet.</p>
     <p><strong>Earlier quarters,</strong> per 1,000 tests: <span class="ck"><i class="sw none"></i>none</span> <span class="ck"><i class="sw low"></i>under 5</span> <span class="ck"><i class="sw good"></i>5 or more</span></p>
     <p>Open a hub for its quarter-by-quarter charts.</p>
   </div>
@@ -193,9 +193,9 @@
   <details class="more">
     <summary>What the numbers mean</summary>
     <ul class="notes">
-      <li>Per 1,000 tests is the number of new ClinVar records for every 1,000 rare and inherited disease tests a hub reported. It isn't a percentage of tests shared: many tests find nothing to share, and one record covers every family with that variant.</li>
-      <li>A new record is one lab's classification of one variant for one condition, added to ClinVar for the first time. Updates to older records are counted separately.</li>
-      <li>Against England average is how many more or fewer new records a hub added than it would have at England's overall rate, for the tests it reported.</li>
+      <li>Per 1,000 tests is the number of new ClinVar submissions for every 1,000 rare and inherited disease tests a hub reported. It isn't a percentage of tests shared: many tests find nothing to share, and one submission covers every family with that variant.</li>
+      <li>A new submission is one lab's classification of one variant for one condition, added to ClinVar for the first time. Updates to older submissions are counted separately.</li>
+      <li>Against England average is how many more or fewer new submissions a hub added than it would have at England's overall rate, for the tests it reported.</li>
       <li>A lab that uploads a backlog shows a spike in the quarter it did so.</li>
       <li>Tests are NHS England's figures for each hub, rounded to the nearest 5. They include inherited cancer tests but not tumour tests.</li>
       <li>Results from tests on tumours alone are left out.</li>
@@ -220,7 +220,7 @@
   function fmtMonth(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }); }
   function fmtDay(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); }
   function rate(v) { return v == null ? "–" : v.toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 }); }
-  // A rate that rounds to 0.0 though records were added shows as "under 0.1".
+  // A rate that rounds to 0.0 though submissions were added shows as "under 0.1".
   function rateOf(p) { return p.per_1000 === 0 && p.new_records > 0 ? "<0.1" : rate(p.per_1000); }
   function tick(v) { return v >= 1000 ? nf.format(Math.round(v / 100) / 10) + "k" : nf.format(Math.round(v)); }
   function niceMax(v) { if (v <= 4) return 4; var p = Math.pow(10, Math.floor(Math.log10(v))), m = v / p; return (m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; }
@@ -230,7 +230,7 @@
   function finding(data, hubs, nat) {
     var f = $("finding"), top = hubs[0], low = hubs[hubs.length - 1], since = fmtMonth(nat.since.from);
     // the full sentences, for screen readers; the strip shows the same figures
-    f.appendChild(el("p", { "class": "vh" }, "Since " + since + ", " + top.hub + " has added " + nf.format(top.since.new_records) + " new records to ClinVar from " + nf.format(top.since.tests) + " tests. " + low.hub + " has added " + nf.format(low.since.new_records) + " from " + nf.format(low.since.tests) + ". Across England it's " + rateOf(nat.since) + " new records for every 1,000 rare disease tests, up from " + rateOf(nat.year_before) + " before sharing became a requirement."));
+    f.appendChild(el("p", { "class": "vh" }, "Since " + since + ", " + top.hub + " has added " + nf.format(top.since.new_records) + " new submissions to ClinVar from " + nf.format(top.since.tests) + " tests. " + low.hub + " has added " + nf.format(low.since.new_records) + " from " + nf.format(low.since.tests) + ". Across England it's " + rateOf(nat.since) + " new submissions for every 1,000 rare disease tests, up from " + rateOf(nat.year_before) + " before sharing became a requirement."));
     var dl = el("dl", { "class": "kpis", "aria-hidden": "true" });
     function tile(cls, label, kids) { var k = el("div", { "class": "kpi" + (cls ? " " + cls : "") }), dd = el("dd"); k.appendChild(el("dt", null, label)); add(dd, kids); k.appendChild(dd); dl.appendChild(k); return k; }
     var cmp = el("div", { "class": "cmp" }), mx = Math.max(nat.since.per_1000 || 0, nat.year_before.per_1000 || 0) || 1;
@@ -238,10 +238,10 @@
       var bar = el("span", { "class": "bar" + r[2] }); bar.style.width = ((r[1].per_1000 || 0) / mx * 100) + "%";
       add(cmp, [el("span", null, r[0]), bar, el("b", null, rateOf(r[1]))]);
     });
-    tile("main", "England: new ClinVar records per 1,000 tests", [el("div", { "class": "num" }, rateOf(nat.since)), cmp]);
-    tile("", "Highest rate", [el("div", { "class": "name" }, top.hub), el("div", { "class": "of" }, rateOf(top.since) + " per 1,000 tests, " + nf.format(top.since.new_records) + " new records")]);
-    tile("", "Lowest rate", [el("div", { "class": "name" }, low.hub), el("div", { "class": "of" }, rateOf(low.since) + " per 1,000 tests, " + nf.format(low.since.new_records) + " new " + (low.since.new_records === 1 ? "record" : "records"))]);
-    tile("", "New records, all hubs", [el("div", { "class": "num" }, nf.format(nat.since.new_records)), el("div", { "class": "of" }, "from " + nf.format(nat.since.tests) + " tests")]);
+    tile("main", "England: new ClinVar submissions per 1,000 tests", [el("div", { "class": "num" }, rateOf(nat.since)), cmp]);
+    tile("", "Highest rate", [el("div", { "class": "name" }, top.hub), el("div", { "class": "of" }, rateOf(top.since) + " per 1,000 tests, " + nf.format(top.since.new_records) + " new submissions")]);
+    tile("", "Lowest rate", [el("div", { "class": "name" }, low.hub), el("div", { "class": "of" }, rateOf(low.since) + " per 1,000 tests, " + nf.format(low.since.new_records) + " new " + (low.since.new_records === 1 ? "submission" : "submissions"))]);
+    tile("", "New submissions, all hubs", [el("div", { "class": "num" }, nf.format(nat.since.new_records)), el("div", { "class": "of" }, "from " + nf.format(nat.since.tests) + " tests")]);
     f.appendChild(dl);
     f.appendChild(el("p", { "class": "foot1" }, "Since " + since + ". NHS labs in England have had to share their variants in ClinVar since February 2024."));
     var short = function (iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }); };
@@ -296,14 +296,14 @@
     if (pos === n) name.appendChild(el("span", { "class": "badge bottom" }, "Bottom"));
     var form = el("span", { "class": "form" });
     var qs = h.quarters, cur = qs[qs.length - 1];
-    var w = el("span", { "class": "fq now", title: cur.label + " so far: " + nf.format(cur.new_records) + " new records submitted. NHS England hasn't published this quarter's tests yet." });
+    var w = el("span", { "class": "fq now", title: cur.label + " so far: " + nf.format(cur.new_records) + " new submissions. NHS England hasn't published this quarter's tests yet." });
     add(w, [el("span", { "class": "ql" }, "So far this quarter"), el("span", { "class": "pill " + (cur.new_records ? "count" : "none") }, nf.format(cur.new_records) + " submitted")]);
     form.appendChild(w);
     var prev = el("span", { "class": "prev" }); form.appendChild(prev);
     prev.appendChild(el("span", { "class": "pl" }, "Per 1,000 tests:"));
     qs.slice(-4, -1).reverse().forEach(function (q) {
       var known = q.tests != null;
-      var w = el("span", { "class": "fq", title: q.label + ": " + nf.format(q.new_records) + " new records" + (known ? "" : ". NHS England hasn't published this quarter's tests yet.") });
+      var w = el("span", { "class": "fq", title: q.label + ": " + nf.format(q.new_records) + " new submissions" + (known ? "" : ". NHS England hasn't published this quarter's tests yet.") });
       add(w, [el("span", { "class": "ql" }, qName(q)), el("span", { "class": "pill " + (known ? band(q) : (q.new_records ? "count" : "none")) }, known ? (band(q) === "none" ? "0" : rateOf(q)) : nf.format(q.new_records) + " new")]);
       prev.appendChild(w);
     });
@@ -314,9 +314,9 @@
     add(s, [el("span", { "class": "pos" }, total ? "" : String(pos)), name, track, add(el("span", { "class": "v" }), [el("span", { "class": "u" }, "per 1,000 tests"), rateOf(h.since)]), form, gap, el("span", { "class": "chev", "aria-hidden": "true" })]);
     d.appendChild(s);
     var body = el("div", { "class": "body" });
-    var facts = nf.format(h.since.new_records) + " new records from " + nf.format(h.since.tests) + " tests since " + fmtMonth(h.since.from) + ". In the year before: " + rateOf(h.year_before) + " per 1,000.";
+    var facts = nf.format(h.since.new_records) + " new submissions from " + nf.format(h.since.tests) + " tests since " + fmtMonth(h.since.from) + ". In the year before: " + rateOf(h.year_before) + " per 1,000.";
     if (!total && short > 0) facts += " Sharing at England's average rate would have added about " + nf.format(short) + " more.";
-    if (h.last_new_record) facts += " Latest new record: " + fmtDay(h.last_new_record) + ".";
+    if (h.last_new_record) facts += " Latest new submission: " + fmtDay(h.last_new_record) + ".";
     body.appendChild(el("p", { "class": "small muted" }, facts));
     var chart = el("div", { "class": "chart" }), c1 = el("div"), c2 = el("div"), tip = el("div", { "class": "tip" });
     add(chart, [c1, c2, tip]); body.appendChild(chart);
@@ -328,7 +328,7 @@
     sub.appendChild(el("div", { "class": "scroll", style: "border:none" })).appendChild(t);
     body.appendChild(sub); d.appendChild(body);
     var mi = h.quarters.map(function (r) { return r.q; }).indexOf(markQ);
-    var draw = function () { barChart(c1, h.quarters, "tests", "Tests reported", "var(--tests)", mi, tip); barChart(c2, h.quarters, "new_records", "New ClinVar records", "var(--accent)", mi, tip); };
+    var draw = function () { barChart(c1, h.quarters, "tests", "Tests reported", "var(--tests)", mi, tip); barChart(c2, h.quarters, "new_records", "New ClinVar submissions", "var(--accent)", mi, tip); };
     d.addEventListener("toggle", function () { if (d.open) draw(); });
     drawn.push(function () { if (d.open) draw(); });
     return d;
@@ -336,7 +336,7 @@
 
   function summaryTable(hubs, nat) {
     var t = $("summary"), head = el("thead"), hr = el("tr"), body = el("tbody");
-    var cols = ["Hub", "Tests", "New records", "Per 1,000 tests", "Year before (per 1,000)", "All-time records"];
+    var cols = ["Hub", "Tests", "New submissions", "Per 1,000 tests", "Year before (per 1,000)", "All-time submissions"];
     cols.forEach(function (c) { hr.appendChild(el("th", { scope: "col" }, c)); }); head.appendChild(hr); t.appendChild(head);
     hubs.concat([nat]).forEach(function (h) {
       var tr = el("tr", h.hub === "National" ? { "class": "tot" } : null);
@@ -349,7 +349,7 @@
   }
 
   function notes(data, hubs) {
-    $("dates").textContent = "Tests run to " + fmtMonth(data.nhs.last_month) + ", the latest NHS England has published. ClinVar records run to its weekly release of " + fmtDay(data.clinvar.release) + ".";
+    $("dates").textContent = "Tests run to " + fmtMonth(data.nhs.last_month) + ", the latest NHS England has published. ClinVar submissions run to its weekly release of " + fmtDay(data.clinvar.release) + ".";
     var s = $("sources");
     add(s, ["Sources: ", el("a", { href: data.nhs.source }, "NHS England, Genomic Testing activity"), "; ", el("a", { href: data.clinvar.source }, "ClinVar's weekly release"), "; ", el("a", { href: data.guideline.url }, "ACGS variant classification guidelines 2024"), " (ratified " + fmtDay(data.guideline.date) + "); ", el("a", { href: "https://doi.org/10.1136/bmj-2026-101004" }, "The BMJ, October 2026"), "."]);
     var t = $("labs"), head = el("thead"), hr = el("tr"), body = el("tbody"), n = 0;
