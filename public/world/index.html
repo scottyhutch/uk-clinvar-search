@@ -955,7 +955,7 @@ async function checkVariant(auto) {
   // whether a lab has ever changed its mind about it: only for a sure match, and with a way to ask for the result to be looked at again
   const vids = exact.map(r => r.vid), names = [...new Set(exact.map(r => r.name))], matched = names.length === 1 && !warnOf(names[0]) ? names[0] : "";
   // no question or note while we're asking them to check it's their NM_ code: the wrong entry would look like a changed result
-  const movedNow = moved && matched && !offUsual(matched) && exact.some(r => r.subs.length) ? Reclass.letter(moved, vids) : null, history = () => moved && matched ? Reclass.answer(moved, vids) : [];
+  const movedNow = moved && matched && !offUsual(matched) && exact.some(r => r.subs.length) ? Reclass.letter(moved, vids) : null, history = () => moved && matched ? Reclass.answer(moved, vids, offUsual(matched)) : [];
   const askAgain = () => { $("ask").classList.remove("hidden"); return el("p", { class: "noprint" }, "There's ", el("a", { href: "#ask", text: "a note for that" }), " below."); };
   const uncertain = list => list.some(s => /uncertain|conflicting/i.test(s.cls)) ? el("p", {}, el("strong", { text: "Uncertain or conflicting results can change as more evidence is shared." }), " Ask your genetics team when yours was last reviewed.") : null;
   const scope = gene ? gene : isMulti() ? "the " + V.sel.genes.length + " genes for " + V.sel.label : V.sel.genes[0];
@@ -1074,7 +1074,7 @@ function fillMsg() {
   // if a lab has changed its mind, the page asks whether the report says something different: true, false, or null until it's answered
   const about = V && V.moved, differs = sayDiffers ? sayDiffers(about) : false, here = !!about && V.outcome === "included";
   $("askwhy").classList.toggle("hidden", here); $("askbody").classList.toggle("hidden", here && !differs); $("asknone").classList.toggle("hidden", !(here && differs === false));
-  $("askhead").textContent = !about ? "Ask about sharing your variant" : here ? "Ask for your variant to be looked at again" : "Ask about your variant";
+  $("askhead").textContent = !about ? "Ask about sharing your variant" : here && differs !== false ? "Ask for your variant to be looked at again" : "Ask about your variant";
   let body;
   if (differs) {
     const look = checked + ". It shows that " + about.text + (/\n$/.test(about.text) ? "" : " ") + (child ? "My child's" : "My") + " report is dated [date] and says [what the report says, such as uncertain].\n\nCould you ask the laboratory that did " + whose + " test whether this result should be looked at again, and let me know what happens next?";
