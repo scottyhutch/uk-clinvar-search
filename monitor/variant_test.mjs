@@ -41,4 +41,7 @@ d("not classified, shared with ClinVar on 16 August 2025", "not classified", "20
 const L = vm.runInNewContext(src + ";classList", {}), l = (want, o) => { n++; const got = L(o); if (got !== want) { bad++; console.log("FAIL order\n   want", want, "\n   got ", got); } };
 l("pathogenic (1), likely pathogenic (4), uncertain significance (2), likely benign (9), benign (1), drug response (1), not classified (3)", { "not classified": 3, "likely benign": 9, "drug response": 1, "benign": 1, "uncertain significance": 2, "likely pathogenic": 4, "pathogenic": 1 });
 l("likely pathogenic", { "likely pathogenic": 1 });
+const O = vm.runInNewContext(src + ";overallView", {}), o = (want, ...a) => { n++; const got = O(...a); if (got !== want) { bad++; console.log("FAIL overall\n   want", want, "\n   got ", got); } };
+o("conflicting, labs disagree", "Conflicting classifications of pathogenicity", ""); o("pathogenic", "Pathogenic", ""); o("benign, reviewed by an expert panel", "Benign", "panel"); o("pathogenic, from a practice guideline", "Pathogenic", "guideline");
+o("", "not provided", ""); o("", "", ""); o("pathogenic; drug response, reviewed by an expert panel", "Pathogenic; drug response", "panel"); o("likely benign", "Likely benign; other", ""); o("other", "other", ""); o("conflicting, labs disagree; risk factor", "Conflicting classifications of pathogenicity; other; risk factor", "");
 console.log(n + " cases, " + (bad ? bad + " failed" : "all passed")); process.exit(bad ? 1 : 0);

@@ -64,6 +64,14 @@ try:
                 sp = sl.get("stop") or sl.get("innerStop") or sl.get("outerStop")
                 loc = [sl.get("Chr"), int(st) if st else None, int(sp) if sp else None]
                 break
+        # ClinVar's own overall view of the variant (germline), and whether an expert panel or guideline set it
+        overall = ""
+        gc = cr.find("Classifications/GermlineClassification")
+        if gc is not None:
+            d, rs = (text(gc, "Description") or "").strip(), (text(gc, "ReviewStatus") or "").strip().lower()
+            if d:
+                overall = d + "|" + ("panel" if rs == "reviewed by expert panel" else "guideline" if rs == "practice guideline" else "")
+                stats["overall"] += 1
         # submitted condition names, by ClinicalAssertion ID
         conds = {}
         for tm in cr.iterfind("TraitMappingList/TraitMapping"):
@@ -102,7 +110,7 @@ try:
             stats[f"cls_{kind}"] += 1
         stats["submissions"] += len(subs)
         rec = {"v": int(el.get("VariationID")), "a": el.get("Accession"), "n": el.get("VariationName"),
-               "t": el.get("VariationType"), "d": el.get("DateCreated"), "g": genes, "loc": loc, "s": subs}
+               "t": el.get("VariationType"), "d": el.get("DateCreated"), "g": genes, "loc": loc, "s": subs, "o": overall}
         line = json.dumps(rec, separators=(",", ":")) + "\n"
         ng = len(genes)
         ngenes_hist[min(ng, 1000)] += 1

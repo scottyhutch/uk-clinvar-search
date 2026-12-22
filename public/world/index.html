@@ -279,7 +279,7 @@
   .check details.help summary { cursor: pointer; color: var(--accent); }
   .check details.more2 { border-top: 1px solid var(--line); margin: 10px 0 0; padding-top: 8px; }
   .check details.more2 + details.more2 { margin-top: 0; }
-  .check details.more2 ul, .check details.more2 ol { margin: 6px 0 0; padding-left: 1.3em; color: var(--muted); }
+  .check details.more2 ul, .check details.more2 ol, #vres details.more2 ul { margin: 6px 0 0; padding-left: 1.3em; color: var(--muted); }
   .check details.more2 li { margin: 3px 0; }
   .check details.help p { margin: 6px 0 0; color: var(--muted); }
   .vgene { margin: 0 0 12px; }
@@ -590,14 +590,14 @@ async function indexOf(genes) {
   const packs = {}; files.forEach((b, i) => { for (const g of genes) if (indexBucket(g) === b && idx[i][g]) packs[g] = idx[i][g]; });
   return packs;
 }
-function mkRec(v, subs, conds, nGenes) {
+function mkRec(v, subs, conds, nGenes, overall) {
   const list = [];
   for (const s of subs) {
     if (SOMATIC(s[8])) continue;   // tumour-only: left out, as in the summaries
     const o = sub(s[2]), c = CLS[s[6]] || { kind: "", desc: "not given", slot: 3 };
     list.push({ scv: scvId(s[0]), org: String(s[2]), orgName: o[0], country: ckey(o), tier: o[3], cls: c.desc, slot: c.slot, added: ymd(s[3]), evaluated: ymd(s[5]), conds: (s[9] || []).map(i => conds[i]).filter(Boolean) });
   }
-  return { vid: v[0], name: v[1], type: v[2], nGenes, genes: new Set(), subs: list };
+  return { vid: v[0], name: v[1], type: v[2], nGenes, genes: new Set(), subs: list, overall: overallView(...((MAN.overall || [])[overall] || "|").split("|")) };
 }
 async function loadRecords(genes, progress) {
   const packsOf = await indexOf(genes);
@@ -610,8 +610,8 @@ async function loadRecords(genes, progress) {
   const recs = new Map(), cnvRefs = new Map();
   for (const g of genes) for (const p of (packsOf[g] || [])) {
     const part = docs.get(p)[g]; if (!part) continue;
-    for (const v of part.vars) {   // [VariationID, name, type, created, submissions]; records with 2 to 10 genes sit in each gene's list
-      if (!recs.has(v[0])) recs.set(v[0], mkRec(v, v[4], part.conds, 1));
+    for (const v of part.vars) {   // [VariationID, name, type, created, submissions, overall]; records with 2 to 10 genes sit in each gene's list
+      if (!recs.has(v[0])) recs.set(v[0], mkRec(v, v[4], part.conds, 1, v[5]));
       recs.get(v[0]).genes.add(g);
     }
     for (const [vid, cp] of (part.cnv || [])) { if (!cnvRefs.has(vid)) cnvRefs.set(vid, { cp, genes: new Set() }); cnvRefs.get(vid).genes.add(g); }
@@ -621,9 +621,9 @@ async function loadRecords(genes, progress) {
   total += cps.length;
   await pool(cps, 4, async p => {
     const pack = await (multi ? fetchJSON(cnvUrl(p)) : getJSON(cnvUrl(p)));
-    for (const v of pack.vars) {   // [VariationID, name, type, created, n_genes, submissions], with the pack's own conds
+    for (const v of pack.vars) {   // [VariationID, name, type, created, n_genes, submissions, overall], with the pack's own conds
       const ref = cnvRefs.get(v[0]); if (!ref) continue;
-      if (!recs.has(v[0])) recs.set(v[0], mkRec(v, v[5], pack.conds, v[4]));
+      if (!recs.has(v[0])) recs.set(v[0], mkRec(v, v[5], pack.conds, v[4], v[6]));
       ref.genes.forEach(g => recs.get(v[0]).genes.add(g));
     }
     tick();
@@ -919,6 +919,8 @@ async function checkVariant(auto) {
   } else if (exact.length) {
     const r = exact[0], here = exact.flatMap(x => x.subs.filter(s => s.country === c)), all = exact.flatMap(x => x.subs), wn = txWarn(r.name);
     V.matchGene = gene || ([...r.genes].length === 1 ? [...r.genes][0] : "");
+    // ClinVar's own view of the variant; pointless when there is only one submission
+    const overallLine = r.overall && all.length > 1 ? [el("p", {}, el("strong", { text: "ClinVar's overall view: " }), r.overall + ".")] : [];
     if (here.length) {
       outcome = "included";
       box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Yes, your variant has been shared " + inC(c) + "." }), el("p", { text: r.name + " has been shared " + inC(c) + " by:" }));
@@ -927,7 +929,7 @@ async function checkVariant(auto) {
       const u = uncertain(here); if (u) box.append(u);
       if (all.length > here.length) box.append(el("p", { text: pl(all.length, "submission", "submissions") + " worldwide (" + fmt(here.length) + " " + inC(c) + "; " + fmt(all.length - here.length) + " elsewhere or no country given)." }));
       else box.append(el("p", { text: here.length === 1 ? "Its only submission is " + inC(c) + "." : "All " + fmt(here.length) + " submissions are " + inC(c) + "." }));
-      box.append(link(r.vid), foundHelp("your genetics clinic or genetic counsellor"));
+      box.append(...overallLine, link(r.vid), foundHelp("your genetics clinic or genetic counsellor"));
     } else {
       outcome = all.length ? "elsewhere-only" : "in-clinvar-tumour-only";
       const where = {}; all.forEach(s => { where[s.country] = (where[s.country] || 0) + 1; });
@@ -936,6 +938,7 @@ async function checkVariant(auto) {
       box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : all.length ? "Your variant is in ClinVar, but no lab " + inC(c) + " has shared it yet." : "Your variant is in ClinVar, but only from tests on tumours." }),
         el("p", { text: all.length ? r.name + " has been shared " + times(all.length) + ", " + inC(top.length === 1 ? Object.keys(where)[0] : "elsewhere") + (top.length > 1 ? ": " + top.slice(0, 5).join(", ") + (top.length > 5 ? " and others" : "") : "") + "." + (Object.keys(cls).join() === "not classified" ? " No classification was given." : " Classified as " + classList(cls) + ".") : r.name + " hasn't been shared from a test for an inherited or rare condition yet." }));
       if (wn) box.append(wn);
+      box.append(...overallLine);
       const u = uncertain(all); if (u) box.append(u);
       box.append(link(r.vid), askLink());
       if (all.length) box.append(foundHelp("your genetics clinic or genetic counsellor"));
