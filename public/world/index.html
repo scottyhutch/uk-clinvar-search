@@ -293,7 +293,7 @@
       </div>
       <div>
         <label for="q" class="lbl" id="qlabel">Gene name</label>
-        <input type="search" id="q" class="q" placeholder="e.g. CHAMP1" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-controls="hits">
+        <input type="search" id="q" class="q" placeholder="e.g. CHAMP1, CACNA1C" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-controls="hits">
         <div id="hits" class="hits" role="region" aria-label="Suggestions" aria-live="polite"></div>
         <p class="modeln"><button type="button" class="link" id="mode">Don't know your gene? Search by condition name instead</button></p>
       </div>
@@ -540,7 +540,7 @@ async function setMode(m, keep) {
   MODE = m; const gene = m === "gene";
   $("pickhead").textContent = gene ? "Pick a country and a gene" : "Pick a country and a condition";
   $("qlabel").textContent = gene ? "Gene name" : "Condition name";
-  $("q").placeholder = gene ? "e.g. CHAMP1" : "e.g. tuberous sclerosis";
+  $("q").placeholder = gene ? "e.g. CHAMP1, CACNA1C" : "e.g. tuberous sclerosis";
   $("q").setAttribute("autocapitalize", gene ? "characters" : "sentences");
   $("mode").textContent = gene ? "Don't know your gene? Search by condition name instead" : "Know your gene? Search by gene name instead";
   if (!keep) { $("q").value = ""; SEL = null; $("hits").textContent = ""; $("q").focus(); }

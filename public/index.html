@@ -255,7 +255,7 @@
     <div class="srow">
       <div>
         <label for="q" class="lbl" id="qlabel">Gene name</label>
-        <input type="search" id="q" class="q" placeholder="e.g. CHAMP1" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-controls="hits">
+        <input type="search" id="q" class="q" placeholder="e.g. CHAMP1, CACNA1C" autocomplete="off" spellcheck="false" autocapitalize="characters" aria-controls="hits">
         <div id="hits" class="hits" role="region" aria-label="Suggestions" aria-live="polite"></div>
         <p class="modeln"><button type="button" class="link" id="mode">Don't know your gene? Search by condition name instead</button></p>
       </div>
@@ -1037,7 +1037,7 @@ function fitHint() {
   const q = $("q"), cs = getComputedStyle(q), c = document.createElement("canvas").getContext("2d");
   c.font = cs.fontSize + " " + cs.fontFamily;
   const room = q.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4;
-  const opts = MODE === "gene" ? ["e.g. CHAMP1, KAT6A, CACNA1C", "e.g. CHAMP1, KAT6A", "e.g. CHAMP1"] : ["e.g. Timothy syndrome"];
+  const opts = MODE === "gene" ? ["e.g. CHAMP1, CACNA1C", "e.g. CHAMP1"] : ["e.g. Timothy syndrome"];
   q.placeholder = opts.find(o => c.measureText(o).width <= room) || opts[opts.length - 1];
 }
 addEventListener("resize", fitHint);
