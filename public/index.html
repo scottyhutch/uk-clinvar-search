@@ -165,8 +165,10 @@
   button.link { text-align: left; }
   td.d { white-space: nowrap; }
   /* England's tests and new records, by quarter */
-  .eng { margin-top: 28px; --tests:#7b8794; --grid:#ebe8e1; }
-  .eng h2 { margin-top: 0; }
+  .eng { --tests:#7b8794; --grid:#ebe8e1; }
+  .engline { display: block; font-weight: 400; color: var(--muted); padding-left: 1.1em; }
+  details[open] > summary .engcue { display: none; }
+  #whyclinvar { margin-top: 18px; } #whyclinvar h3 { margin: 16px 0 4px; }
   .echart { position: relative; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px 28px; margin: 4px 0 6px; }
   .echart svg { display: block; width: 100%; }
   .echart text { fill: var(--muted); font-size: 11px; font-family: inherit; }
@@ -221,6 +223,8 @@
   .top { display:flex; flex-wrap:wrap; align-items:baseline; gap: 6px 16px; margin-bottom: 4px; }
   .top h1 { font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.3rem); letter-spacing: -0.015em; line-height: 1.1; margin: 0; }
   .lede { color: var(--muted); margin: 6px 0 18px; max-width: 62ch; }
+  .whyline { margin: 18px 0 0; max-width: 62ch; }
+  main:has(#results:not(.hidden)) .whyline { display: none; }   /* once there are results they say why themselves */
   .search { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding: 16px 18px 14px; }
   .srow { display:grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px 14px; align-items:start; }
   .srow .go { padding-top: calc(1.5em + 6px); display:flex; gap:8px; }
@@ -279,7 +283,7 @@
 <main>
   <header>
     <div class="top"><h1>UK ClinVar record search</h1></div>
-    <p class="lede">See how many genetic variants UK labs have shared with ClinVar, the free public database, and whether yours is one of them.</p>
+    <p class="lede">Has a genetic test found a change in your genes, or your child's? Labs call it a variant. Check whether yours is on ClinVar, the free public database, and get a message to send if it isn't.</p>
   </header>
   <p class="muted hidden" id="where"></p>
   <noscript><div class="callout"><strong>This page is not running.</strong> It has been opened somewhere that does not run it, such as a message or file preview. Open <a href="https://clinvar.raredisease.tools/">clinvar.raredisease.tools</a> in Chrome, Edge, Safari or Firefox instead.</div></noscript>
@@ -299,6 +303,7 @@
     <div id="status" role="status" aria-live="polite" class="muted small"></div>
     <progress id="prog" class="hidden" value="0" max="1"></progress>
   </section>
+  <p class="whyline">When a lab shares a genetic variant, doctors anywhere can see how it was classified. That helps other families, and it helps your or your child's result be checked as evidence grows.</p>
 
   <section id="results" class="hidden">
     <div class="rhead"><h2 id="rtitle">Results</h2><p class="sub" id="rsub"></p></div>
@@ -374,8 +379,17 @@
     </details>
   </section>
 
-  <section class="panel eng hidden" id="england" aria-labelledby="enghead">
-    <h2 id="enghead">How much do NHS labs in England share?</h2>
+  <details class="more" id="whyclinvar">
+    <summary>What is ClinVar, and why does it matter to me?</summary>
+    <p>ClinVar is a free public database where labs around the world share the gene changes they've found, and whether they think each one causes a condition. Seeing how other labs have classified a variant can turn an uncertain result into a clear one. ClinVar is written for labs and doctors, not families, which is why we made this page.</p>
+    <h3>Aren't there other databases?</h3>
+    <p>There are other databases, and labs use several. In 2024, UK lab guidelines made sharing to ClinVar a requirement for NHS labs in England. The current guidelines (ACGS 2026) say variant classification data must be shared in public databases, and name ClinVar, <span class="nw">CanVar-UK</span> and DECIPHER. ClinVar is free, and anyone can see it, so doctors and labs anywhere in the world can check how a variant has been classified. Genomics England also uses it to help decide which variants to flag in the Generation Study, a research study offering genome sequencing to newborn babies.</p>
+    <p>Some labs share in other ways. In DECIPHER, a record only becomes open to everyone if the patient has given separate consent for it. Without that, it is visible only to the centre that entered it and to approved groups of centres, such as NHS centres sharing within DECIPHER. For cancer genes, UK labs share through <span class="nw">CanVIG-UK</span>, a national network whose <span class="nw">CanVar-UK</span> database uses a secure portal. Families, doctors outside these networks, and the patient groups funding research into treatments can't see records that aren't open. <span class="nw">CanVIG-UK</span> has also put some of its classifications on ClinVar, and this page counts them.</p>
+  </details>
+
+  <details class="more hidden" id="england">
+    <summary>How much do NHS labs in England share?<span class="engline"><span id="engline"></span><span class="engcue"> See the charts.</span></span></summary>
+    <div class="panel eng">
     <p id="englead"></p>
     <div class="echart"><div id="eng1"></div><div id="eng2"></div><div class="etip" aria-hidden="true"></div></div>
     <p class="small muted ekey">February 2024: UK lab guidelines made sharing with ClinVar a requirement for NHS labs in England</p>
@@ -383,12 +397,7 @@
       <div class="scroll" role="region" aria-label="Figures by quarter" tabindex="0"><table id="engtable"></table></div>
       <div class="small" id="engsrc" style="margin-top:10px"></div>
     </details>
-  </section>
-
-  <details class="more" id="whyclinvar">
-    <summary>Why ClinVar? Aren't there other databases?</summary>
-    <p>There are other databases, and labs use several. In 2024, UK lab guidelines made sharing to ClinVar a requirement for NHS labs in England. The current guidelines (ACGS 2026) say variant classification data must be shared in public databases, and name ClinVar, <span class="nw">CanVar-UK</span> and DECIPHER. ClinVar is free, and anyone can see it, so doctors and labs anywhere in the world can check how a variant has been classified. Genomics England also uses it to help decide which variants to flag in the Generation Study, a research study offering genome sequencing to newborn babies.</p>
-    <p>Some labs share in other ways. In DECIPHER, a record only becomes open to everyone if the patient has given separate consent for it. Without that, it is visible only to the centre that entered it and to approved groups of centres, such as NHS centres sharing within DECIPHER. For cancer genes, UK labs share through <span class="nw">CanVIG-UK</span>, a national network whose <span class="nw">CanVar-UK</span> database uses a secure portal. Families, doctors outside these networks, and the patient groups funding research into treatments can't see records that aren't open. <span class="nw">CanVIG-UK</span> has also put some of its classifications on ClinVar, and this page counts them.</p>
+    </div>
   </details>
 
 
@@ -1187,12 +1196,14 @@ england().then(d => {
   const month = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   $("englead").append("From " + month(d.since.from) + ", the first full quarter after the guidelines changed, to " + month(d.last_month) + ", they reported ", el("strong", { text: fmt(d.since.tests) + " rare and inherited disease tests" }), " and added ", el("strong", { text: fmt(d.since.new_records) + " new submissions" }), " to ClinVar. That's about " + Math.round(d.since.new_records / d.since.tests * 1000) + " for every 1,000 tests. The two would never match exactly: many tests find nothing to share, and one submission covers every family with that variant.");
   const t = $("engtable"); t.append(el("thead", {}, el("tr", {}, ...["Quarter", "Tests", "New submissions"].map(h => el("th", { scope: "col", text: h })))), el("tbody", {}, ...d.quarters.map((q, i) => el("tr", {}, el("td", {}, el("span", { class: "qtr", text: q[1] }), i === d.quarters.length - 1 ? " so far" : ""), el("td", { text: q[2] == null ? "not published yet" : fmt(q[2]) }), el("td", { text: fmt(q[3]) })))));
+  $("engline").textContent = "About " + Math.round(d.since.new_records / d.since.tests * 1000) + " new submissions for every 1,000 tests since " + month(d.since.from) + ".";
   $("engsrc").append(el("p", { text: "NHS labs here means the seven NHS Genomic Laboratory Hubs, now part of seven regional NHS Genomic Medicine Services, and the labs in them. NHS England's test figures cover the same seven hubs. They don't cover Scotland, Wales or Northern Ireland." }), el("p", {}, "Tests are from ", el("a", { href: "https://www.england.nhs.uk/statistics/statistical-work-areas/genomic-testing-activity/", target: "_blank", rel: "noopener", text: "NHS England's genomic testing activity" }), ", up to " + month(d.last_month) + ", and don't include tumour tests. Submissions are from ClinVar's weekly release of " + longDate(d.clinvar) + ": the first time an NHS lab in England shared its classification of a variant. A lab that uploads a backlog shows as a spike. New submissions are added here every week, and tests each quarter when NHS England publishes them."),
     // from its statistical commentaries: a Central and South provider is left out in 2023-24 and from April 2025, and many of East's reports had no test code early in 2024-25
     el("p", { text: "NHS England's notes say some hubs' test counts were incomplete at times between 2023 and 2026. Where tests are missing, the true number of submissions per test is lower than shown." }));
   $("england").classList.remove("hidden");
   const draw = () => { const tip = document.querySelector(".etip"); engChart($("eng1"), d.quarters, 2, "Tests reported", "var(--tests)", 20000, tip); engChart($("eng2"), d.quarters, 3, "New ClinVar submissions", "var(--accent)", 1000, tip); };
-  draw(); let last = innerWidth; addEventListener("resize", () => { if (innerWidth !== last) { last = innerWidth; draw(); } });
+  // the charts are drawn to fit, so only once they are on show
+  const box = $("england"); let last = 0, redraw = () => { if (box.open && innerWidth !== last) { last = innerWidth; draw(); } }; box.addEventListener("toggle", redraw); addEventListener("resize", redraw); redraw();
 }).catch(() => {});
 function download(name, rows) {
   if (!rows.length) return;
