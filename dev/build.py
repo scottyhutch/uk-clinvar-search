@@ -13,6 +13,7 @@ if site.exists():
     shutil.rmtree(site)
 shutil.copytree(public, site)
 shutil.copytree(here / "history", site / "history")
+shutil.copy(here / "robots.txt", site / "robots.txt")
 
 BANNER = ('<div role="note" style="background:#7a2e00;color:#fff;font:600 15px/1.4 system-ui,sans-serif;text-align:center;padding:10px 16px">'
           'Test version, not live. Please don\'t rely on it. '
@@ -32,7 +33,7 @@ for page, live, url in (("index.html", LIVE, "const wurl = p => DATA + "), ("wor
     t, n = re.subn(r'<script data-goatcounter=[^>]*></script>\n?', "", t)
     if n != 1 or "data-goatcounter" in t:
         raise SystemExit(page + ": the visit counter wasn't taken out")
-    t = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex, nofollow">', t, count=1)
+    t = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">', t, count=1)
     t = t.replace('<a href="' + LIVE, '<a href="/')
     arg = url.split("const ")[1].split(" = ")[1].split(" ")[0]
     t = swap(t, url, url.replace("DATA + ", '%s.startsWith("history/") ? "/" + %s : DATA + ' % (arg, arg)), page)
@@ -41,5 +42,5 @@ for page, live, url in (("index.html", LIVE, "const wurl = p => DATA + "), ("wor
     f.write_text(t, encoding="utf8")
 
 h = site / "_headers"
-h.write_text(h.read_text(encoding="utf8").rstrip("\n") + "\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: no-cache\n", encoding="utf8")
+h.write_text(h.read_text(encoding="utf8").rstrip("\n") + "\n  X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex\n  Cache-Control: no-cache\n", encoding="utf8")
 print("dev/site is ready")
