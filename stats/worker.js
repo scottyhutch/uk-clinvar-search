@@ -6,6 +6,7 @@
 //   STATS_PASSWORD   - the password Scott shares with Sophie
 // Plain variables: GC_SITE (GoatCounter site code), STATS_USERS (usernames allowed in,
 // comma-separated, not case-sensitive), GC_BASE (optional, for local testing).
+// GUARD is the Durable Object LoginGuard below: it counts tries, so nobody can guess the password by brute force.
 import PAGE from "./dashboard.html";
 
 const LAUNCH = Date.parse("2026-12-19T17:00:00Z"); // first full hour on Cloudflare
@@ -18,6 +19,8 @@ const CHECK_LABELS = {
   "outside-uk-only": "Only shared by labs outside the UK",
   "close-matches": "Not found, close matches shown",
   "several-p-names": "Several variants share that p. name",
+  "in-clinvar-tumour-only": "In ClinVar only from tumour tests",
+  "cant-check": "Written in a way the check can't read",
   "not-found": "Not in ClinVar",
   "worldwide-not-counted": "Answered before worldwide figures were ready"
 };
@@ -32,6 +35,7 @@ const WORLD_CHECK_LABELS = {
   "elsewhere-only": "Only shared from other countries",
   "close-matches": "Not found, close matches shown",
   "several-p-names": "Several variants share that p. name",
+  "cant-check": "Written in a way the check can't read",
   "not-found": "Not in ClinVar",
   "in-clinvar-tumour-only": "In ClinVar only from tumour tests"
 };
@@ -70,6 +74,52 @@ async function passwordOk(request, env) {
   return crypto.subtle.timingSafeEqual(a, b);
 }
 
+// ---------- limit on wrong passwords ----------
+// Ten tries in a row without the right password, within 15 minutes, and that address has to wait 15 minutes.
+// Each try is counted before the password is looked at, so sending many at once doesn't get round it.
+// The right password clears the count.
+const TRIES = 10, WAIT_MS = 15 * 60000;
+export class LoginGuard {
+  constructor(state) { this.state = state; }
+  async fetch(request) {
+    const store = this.state.storage, now = Date.now();
+    if (new URL(request.url).pathname === "/ok") { await store.deleteAll(); await store.deleteAlarm(); return new Response("ok"); }
+    let s = (await store.get("s")) || { n: 0, since: now, until: 0 };
+    if (s.until <= now && now - s.since > WAIT_MS) s = { n: 0, since: now, until: 0 };
+    if (s.until > now) return Response.json({ wait: Math.ceil((s.until - now) / 1000) });
+    s.n++;
+    if (s.n > TRIES) s.until = now + WAIT_MS;
+    await store.put("s", s); await store.setAlarm(now + WAIT_MS + 1000);
+    return Response.json({ wait: s.until > now ? Math.ceil((s.until - now) / 1000) : 0 });
+  }
+  async alarm() { await this.state.storage.deleteAll(); }
+}
+// one count per address; an IPv6 connection owns a whole /64, so that counts as one address.
+// cf-connecting-ip is set by Cloudflare and can't be faked; x-client-ip is only read when it's absent, which is
+// when the scorecard Worker asks on a visitor's behalf.
+function addressOf(request) {
+  const ip = request.headers.get("cf-connecting-ip") || request.headers.get("x-client-ip") || "unknown";
+  if (!ip.includes(":")) return ip;
+  const [head, tail] = ip.toLowerCase().split("::"), h = head ? head.split(":") : [], t = tail ? tail.split(":") : [];
+  const full = tail === undefined ? h : [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t];
+  return full.slice(0, 4).map(x => x.replace(/^0+(?=.)/, "")).join(":") + "::/64";
+}
+// { ok } or { ok: false, wait: seconds }
+async function login(request, env, ctx) {
+  if (!request.headers.get("Authorization")) return { ok: false, wait: 0 };
+  let guard = null;
+  if (env.GUARD) {
+    try {
+      guard = env.GUARD.get(env.GUARD.idFromName(addressOf(request)));
+      const { wait } = await (await guard.fetch("https://guard/try")).json();
+      if (wait) return { ok: false, wait };
+    } catch (e) { console.log("login guard: " + e.message); }      // if the counter is down, the password still protects the page
+  }
+  const ok = await passwordOk(request, env);
+  if (ok && guard) ctx.waitUntil(guard.fetch("https://guard/ok").catch(() => {}));
+  return { ok, wait: 0 };
+}
+
 // Midnight in the UK, as a UTC time, for "Today".
 function londonMidnight(now) {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(now));
@@ -103,7 +153,16 @@ async function buildStats(env, range, now) {
   const t = rangeTimes(range, now);
   const q = { start: iso(t.start), end: iso(t.end) };
   const lim = (n) => Object.assign({ limit: String(n) }, q);
-  const hits = await gc(env, "/stats/hits", lim(100));
+  // GoatCounter gives 100 paths at a time, and every gene, condition and country searched is a path of its own:
+  // keep asking for the ones not seen yet, up to 1,000
+  const hits = { hits: [], more: true };
+  for (let page = 0; page < 10 && hits.more; page++) {
+    if (page) await new Promise(r => setTimeout(r, 300));      // GoatCounter allows four requests a second
+    const seen = hits.hits.map(h => h.path_id), part = await gc(env, "/stats/hits", seen.length ? Object.assign(lim(100), { exclude_paths: seen.join(",") }) : lim(100));
+    const fresh = (part.hits || []).filter(h => !seen.includes(h.path_id));
+    hits.hits.push(...fresh); hits.more = !!part.more;
+    if (!fresh.length) break;
+  }
   // Where-from, country and region figures count the page itself only, not
   // each search or check. GoatCounter keeps countries and regions as whole
   // UTC days, so those start at the first whole day in the period.
@@ -182,7 +241,9 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!env.STATS_PASSWORD) return respond("This page isn't set up yet: its password hasn't been added in Cloudflare.", 503, "text/plain; charset=utf-8");
-    if (!(await passwordOk(request, env))) {
+    const entry = await login(request, env, ctx);
+    if (entry.wait) return respond("Too many wrong passwords. Try again in " + Math.ceil(entry.wait / 60) + " minutes.", 429, "text/plain; charset=utf-8", { "Retry-After": String(entry.wait) });
+    if (!entry.ok) {
       return respond("Password needed.", 401, "text/plain; charset=utf-8", { "WWW-Authenticate": 'Basic realm="raredisease.tools stats", charset="UTF-8"' });
     }
     if (url.pathname === "/" ) return respond(PAGE, 200, "text/html; charset=utf-8");
@@ -190,7 +251,7 @@ export default {
     if (!env.GOATCOUNTER_KEY) return json({ error: "setup", message: "The GoatCounter key hasn't been added in Cloudflare yet." }, 503);
 
     const range = ["today", "7d", "all"].includes(url.searchParams.get("range")) ? url.searchParams.get("range") : "all";
-    const cacheKey = new Request("https://stats-cache.invalid/v4/" + range);
+    const cacheKey = new Request("https://stats-cache.invalid/v5/" + range);
     const cache = caches.default;
     const fresh = url.searchParams.get("fresh") === "1";
     if (!fresh) { const hit = await cache.match(cacheKey); if (hit) return json(await hit.json()); }
