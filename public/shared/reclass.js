@@ -36,7 +36,7 @@ const Reclass = (() => {
   const shifted = list => newest(list).filter(x => SIDE[x.steps[0][1]] !== SIDE[last(x)[2]]);
   // both dates, and how long the change took to reach ClinVar
   const months = n => Math.floor(n / 100) * 12 + n % 100, gap = ([m, , , shown]) => shown ? months(shown) - months(m) : null;
-  const later = n => n === 0 ? "the same month" : n === 1 ? "a month later" : num(n) + " months later";
+  const later = n => n === 0 ? "the same month" : n === 1 ? "a month later" : monthsWords(n) + " later";
   const dates = st => st[3] ? "reviewed " + month(st[0]) + ", on ClinVar " + month(st[3]) + ", " + later(gap(st)) : "on ClinVar " + month(st[0]);
   const told = steps => steps.map((st, i) => (!i ? "from " + NAME[st[1]] + " to " + NAME[st[2]] : st[1] === steps[i - 1][2] ? "then to " + NAME[st[2]] : "then from " + NAME[st[1]] + " to " + NAME[st[2]]) + " (" + dates(st) + ")").join(", ");
 
@@ -99,7 +99,7 @@ const Reclass = (() => {
     if (Object.values(way).reduce((a, b) => a + b, 0) > n) box.append(node("p", "A variant that has moved more than one way is counted in each.", "small muted"));
     // how long they usually take to reach ClinVar: only said when there are enough to go on
     const gaps = rows.map(r => r.gap).filter(g => g !== null).sort((a, b) => a - b), mid = gaps[Math.floor(gaps.length / 2)];
-    if (gaps.length >= 10) box.append(node("p", mid ? "Half of these changes took " + (mid === 1 ? "a month" : num(mid) + " months") + " or more to reach ClinVar after the lab reviewed the variant. " + (gaps[gaps.length - 1] >= 12 ? num(gaps.filter(g => g >= 12).length) + " of the " + num(gaps.length) + " took a year or more." : "") : "At least half of these changes reached ClinVar the same month the lab reviewed the variant."));
+    if (gaps.length >= 10) box.append(node("p", mid ? "Half of these changes took " + (mid === 1 ? "a month" : monthsWords(mid)) + " or more to reach ClinVar after the lab reviewed the variant. " + (gaps[gaps.length - 1] >= 12 ? num(gaps.filter(g => g >= 12).length) + " of the " + num(gaps.length) + " took a year or more." : "") : "At least half of these changes reached ClinVar the same month the lab reviewed the variant."));
     // the list: moves to pathogenic first, then uncertain, then benign; newest first in each
     rows.sort((a, b) => "pub".indexOf(a.side) - "pub".indexOf(b.side) || b.shown - a.shown || a.variant.localeCompare(b.variant));
     const SHOW = 200, d = node("details", "", "help"), t = node("table", "", "cards"), hr = node("tr"), body = node("tbody"), wrap = node("div", "", "scroll");

@@ -240,7 +240,10 @@ def stale_data():
     """10 above. ClinVar's release is weekly, so data more than 12 days old means a build was missed."""
     try:
         with urllib.request.urlopen(urllib.request.Request(DATA_URL, headers=UA), timeout=60) as r:
-            release = json.load(r)["release"]
+            latest = json.load(r)
+        release = latest["release"]
+        with urllib.request.urlopen(urllib.request.Request("https://clinvar-data.raredisease.tools/%s/history/stats.json" % latest["folder"], headers=UA), timeout=60) as r:
+            json.load(r)      # "Has it been reclassified?" shows nothing at all without these files, so a gap wouldn't be noticed on the page
         days = (datetime.date.today() - datetime.date.fromisoformat(release)).days
         return [("Weekly data", "The weekly data is still from ClinVar's release of %s, more than 12 days ago. Look at the \"ClinVar by Country data\" job in the Actions tab." % release)] if days > 12 else []
     except Exception as e:

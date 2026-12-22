@@ -7,8 +7,9 @@ Builds the data behind ClinVar by Country (clinvar.raredisease.tools/world) from
 1. **Download** ClinVar's weekly VCV XML (6.1 GB) to disk, resuming if cut off, and check its MD5; download `organization_summary.txt`.
 2. **Stage A** (`stage_a.py`): stream the XML into 64 gene buckets on disk. A record with 10 genes or fewer is copied into the bucket of each of its genes; a record with more goes once to `cnv.jsonl`.
 3. **Stage B** (`stage_b.py`): write the release folder: gene packs, CNV packs, the 64-file gene index, `submitters.json`, `countries.json` and `manifest.json`, applying the overrides and the international list. It also copies stage A's `england.json`: new germline submissions by month from the NHS labs in England (`scorecard/hub_labs.csv`), England's total only, for the chart on the UK page.
-4. **Conditions** (`make_conditions.py`): from ClinVar's `gene_condition_source_id` and MedGen's `MGCONSO.RRF.gz`, write `conditions.json` and `conditions/NN.json` (below).
-5. **Check** (`sanity.py`), **assemble** (`make_site.py`), **deploy** (`wrangler deploy`), then keep the release as a GitHub Release for next week.
+4. **History** (`history.py`): compare each submission's class with the last one seen for it, add any change to the list, and write `history/NN.json` and `history/cnv.json`, for "Has it been reclassified?" on both pages (below).
+5. **Conditions** (`make_conditions.py`): from ClinVar's `gene_condition_source_id` and MedGen's `MGCONSO.RRF.gz`, write `conditions.json` and `conditions/NN.json` (below).
+6. **Check** (`sanity.py`), **assemble** (`make_site.py`), **deploy** (`wrangler deploy`), then keep the release as a GitHub Release for next week.
 
 ## Rules a rebuild must keep
 
@@ -24,7 +25,7 @@ Builds the data behind ClinVar by Country (clinvar.raredisease.tools/world) from
 ## Publishing
 
 - **Schedule:** Thursdays 06:52 UTC, and again on Fridays in case a holiday delays ClinVar's release. A run first compares ClinVar's `.md5` file with `source_md5` in the live `latest.json` and stops if they match.
-- **Checks:** `sanity.py` stops the run before anything is published if the XML ended early, the totals don't reconcile, the file count or a file size passes Cloudflare's limits, CHAMP1, TSC1 or BRCA1 look wrong, tumour-only submissions, review statuses or kinds of classification look as if ClinVar has moved them in its XML, `conditions.json` is missing or short (fewer than 7,000 conditions, or tuberous sclerosis without TSC1, TSC2 and its totals), submissions fell more than 2% since last week, or the NHS labs in England have fewer than 8,000 submissions or fell more than 10%.
+- **Checks:** `sanity.py` stops the run before anything is published if the XML ended early, the totals don't reconcile, the file count or a file size passes Cloudflare's limits, CHAMP1, TSC1 or BRCA1 look wrong, tumour-only submissions, review statuses or kinds of classification look as if ClinVar has moved them in its XML, `conditions.json` is missing or short (fewer than 7,000 conditions, or tuberous sclerosis without TSC1, TSC2 and its totals), the history is missing or short, more than 60,000 classifications changed in the week, submissions fell more than 2% since last week, or the NHS labs in England have fewer than 8,000 submissions or fell more than 10%.
 - **Two weeks live:** `make_site.py` publishes this week's folder and last week's, which the run fetches from the previous GitHub Release (`clinvar-data-<release>`, newest four kept), plus `latest.json` and `_headers` (open CORS, and caching).
 - **Deploy:** `wrangler deploy` with `wrangler.jsonc`, which names only the Worker, its compatibility date and the assets folder, and turns off the `workers.dev` address and preview URLs. The custom domain is set in the Cloudflare dashboard, so the deploy key needs only the `clinvar-data` Worker's Editor role. The run needs two repository secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 - **On failure:** the run, if it fails, is cancelled or times out, opens a GitHub issue assigned to the repository's owner, so GitHub emails him. Last week's data stays live. The Tuesday organisation check also says so if the live data is ever more than 12 days old.
@@ -44,6 +45,11 @@ zcat v.xml.gz | python3 clinvar-data/stage_a.py out 10
 
 # 3. Build the published folder pub/<release>/ (about 3 min, 722 files, 1.1 GB)
 CLINVAR_MD5=<the .md5 value> python3 clinvar-data/stage_b.py out organization_summary.txt clinvar-data/config pub
+
+# 3b. History: carry on from last week's two files (in that week's GitHub Release, clinvar-history-<release>.tar.zst),
+#     or, with none, make the starting point from every monthly copy since August 2016 (20 GB read, half an hour or so)
+bash clinvar-data/history_seed.sh history_in      # only with nothing to carry on from
+python3 clinvar-data/history.py out history_in pub/2026-12-15 history_out      # needs numpy
 
 # 4. Conditions: ClinVar's condition-to-gene file and MedGen's names (about 1 min)
 curl -sS -o gene_condition_source_id https://ftp.ncbi.nlm.nih.gov/pub/clinvar/gene_condition_source_id
@@ -65,6 +71,8 @@ Needs Python 3 with lxml. Before downloading, compare ClinVar's `.md5` file with
 - `stage_a.py`: streams the VCV XML. Records with 10 genes or fewer go to the bucket of each gene; records with more go once to `cnv.jsonl`, with `cnv_index.tsv` listing their genes. Reads germline, somatic clinical impact, oncogenicity and no-classification submissions.
 - `stage_b.py`: writes `manifest.json`, `submitters.json`, `countries.json`, `index/00.json` to `index/63.json`, `genes/pack-NNNN.json` and `cnv/pack-NNNN.json`.
 - `make_conditions.py`: writes `conditions.json` and `conditions/NN.json`.
+- `history.py`: finds submissions whose class has changed, keeps the list, and writes the files the pages read.
+- `history_seed.sh`, `history_month.awk`, `history_months.c`: make the starting list from ClinVar's monthly copies (`submission_summary_YYYY-MM.txt.gz`).
 - `sanity.py`: the checks a build must pass before it is published.
 - `make_site.py`: assembles this week's and last week's folders, `latest.json` and `_headers`.
 - `check.py`: Phase 1 checks for CHAMP1, TSC1, BRCA1, CFTR and TTN.
@@ -89,6 +97,12 @@ Each submission: [SCV number, version, OrgID, date added, date updated, date las
 `submitters.json`: OrgID -> [name, type, country used, tier (n or i), country as ClinVar files it, submissions in this release without tumour-only, tumour-only submissions]. International bodies keep their host country, for the muted second line.
 
 An organisation found in the XML but not in `organization_summary.txt` (the list can be a day older) is listed under its name from the overrides, else the `SubmitterName` stage A saves in `xml_org_names.json`, with its country from the overrides or "Country not given".
+
+History, for "Has it been reclassified?":
+- `history/NN.json` (64 files, `NN` as for the gene index): `{"from", "release", "labs": {OrgID: name}, "genes": {gene: {VariationID: [[OrgID, steps], ...]}}}`; `history/cnv.json` has `"vars"` in place of `"genes"`, for variants covering more than 10 genes. `steps` is `[[month of the lab's review, from, to, month ClinVar first showed it], ...]`, oldest first, with classes B, LB, VUS, LP and P. The fourth is left out when the lab gave no new review date, and the first is then the month ClinVar first showed it. `[times, now]` in place of steps marks an entry that has gone back and forth.
+- What counts: germline submissions still on ClinVar, tumour-only ones left out. VUS-low, VUS-mid and VUS-high count as VUS, and low penetrance with its class. Other wordings neither count as a change nor replace the last class seen. A change that is undone with no new review date is a slip and is dropped. Three or more moves between benign, uncertain and pathogenic, or five moves of any kind, is "back and forth". A lab with several submissions of one variant is listed once for the same move.
+- What it can't see: changes a lab never sent, changes before August 2016, a lab that withdrew a submission and sent a new one, and (up to December 2026) a change made and undone within a month.
+- The state between weeks is `last.bin` and `changes.tsv`, kept with each week's GitHub Release. If it is lost, the next run makes it again from the monthly copies.
 
 Conditions, for searching by condition name:
 - `conditions.json` (about 1.9 MB; the page loads it only when someone switches to searching by condition): `{"release", "built", "conds": [[name, "other|names", [genes], "OMIM numbers", file], ...]}`. Conditions are grouped by ClinVar's condition name; genes are the associated and related genes that have ClinVar records this week; other names are MedGen's, up to 10, shortest first. `file` is 0 for a one-gene condition, which the page shows from that gene's own summary.

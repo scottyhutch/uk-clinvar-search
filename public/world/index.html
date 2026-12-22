@@ -852,19 +852,19 @@ function renderDetail(c) {
   lastDetail = [];
   for (const r of V.full) for (const s of r.subs) if (s.country === c)
     lastDetail.push({ searched_for: V.sel.label, search_type: V.sel.kind, genes: [...r.genes].sort().join(" "), country: c, submitter: s.orgName, clinvar_org_id: s.org,
-      variant: r.name || r.type, variant_type: r.type, classification: s.cls, conditions: s.conds.join("; "), first_submitted: s.added, scv: s.scv,
+      variant: r.name || r.type, variant_type: r.type, classification: s.cls, conditions: s.conds.join("; "), classified: s.evaluated, first_submitted: s.added, days_to_share: daysToShare(s.evaluated, s.added) ?? "", scv: s.scv,
       clinvar_record: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + r.vid + "/", clinvar_release: REL.release });
   lastDetail.sort((a, b) => a.submitter.localeCompare(b.submitter) || a.variant.localeCompare(b.variant));
   const dt = $("detail"); dt.textContent = "";
-  const hs = ["Submitted by", "Variant", "Classification", "First submitted"];
+  const hs = ["Submitted by", "Variant", "Classification", "Lab classified it", "First submitted"];
   const dh = el("tr"); hs.forEach(h => dh.append(el("th", { class: "t", scope: "col", text: h }))); dt.append(el("thead", {}, dh));
   const db = el("tbody"); dt.append(db);
-  if (!lastDetail.length) db.append(el("tr", {}, el("td", { class: "t muted", colspan: "4", text: "No submissions " + inC(c) + " for " + what() + "." })));
+  if (!lastDetail.length) db.append(el("tr", {}, el("td", { class: "t muted", colspan: "5", text: "No submissions " + inC(c) + " for " + what() + "." })));
   for (const d of lastDetail.slice(0, SHOW_MAX))
     db.append(el("tr", {}, el("td", { class: "t", "data-label": "Submitted by", text: d.submitter }), el("td", { class: "t lead" }, el("a", { href: d.clinvar_record, target: "_blank", rel: "noopener", text: d.variant })),
-      el("td", { class: "t", "data-label": "Classification", text: d.classification }), el("td", { class: "t d", "data-label": "First submitted", text: longDate(d.first_submitted) })));
+      el("td", { class: "t", "data-label": "Classification", text: d.classification }), el("td", { class: "t d", "data-label": "Lab classified it", text: longDate(d.classified) || "no date given" }), el("td", { class: "t", "data-label": "First submitted" }, el("span", { style: "white-space:nowrap", text: longDate(d.first_submitted) + (d.days_to_share === "" ? "" : ",") }), d.days_to_share === "" ? "" : " " + gapWords(d.days_to_share))));
   $("shown").textContent = !lastDetail.length ? "" : lastDetail.length > SHOW_MAX ? "The first " + fmt(SHOW_MAX) + " of " + pl(lastDetail.length, "submission", "submissions") + " " + inC(c) + ". Download the CSV for all of them."
-    : "Each of the " + pl(lastDetail.length, "submission", "submissions") + " " + inC(c) + " behind the figures above.";
+    : "Each of the " + pl(lastDetail.length, "submission", "submissions") + " " + inC(c) + " behind the figures above, and how long each took to share. If the lab's date is after the first submission, it has looked at the variant again since.";
 }
 
 // ---------- is your variant included? (matching is in /shared/variant.js, as on the UK page; the NM_ version after the dot is ignored) ----------
@@ -1091,7 +1091,7 @@ async function copyMsg() {
 }
 
 // ---------- downloads ----------
-const DETAIL_KEYS = ["searched_for", "search_type", "genes", "country", "submitter", "clinvar_org_id", "variant", "variant_type", "classification", "conditions", "first_submitted", "scv", "clinvar_record", "clinvar_release"];
+const DETAIL_KEYS = ["searched_for", "search_type", "genes", "country", "submitter", "clinvar_org_id", "variant", "variant_type", "classification", "conditions", "classified", "first_submitted", "days_to_share", "scv", "clinvar_record", "clinvar_release"];
 function download(name, rows, keys) {
   keys = rows.length ? Object.keys(rows[0]) : keys;   // no rows: still a file, with just the column names
   if (!keys) return; const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';

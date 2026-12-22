@@ -88,7 +88,7 @@ jobs:
           THIS="clinvar-data-${{ steps.download.outputs.release }}"
           TAG=$(gh release list --limit 50 --json tagName --jq "[.[].tagName | select(startswith(\"clinvar-data-\") and . < \"$THIS\")] | sort | last // \"\"")
           if [ -n "$TAG" ]; then
-            gh release download "$TAG" --pattern '*.tar.zst' --dir prev_dl
+            gh release download "$TAG" --pattern 'clinvar-data-*.tar.zst' --dir prev_dl
             mkdir -p prev && tar --zstd -xf prev_dl/*.tar.zst -C prev
             echo "dir=prev/${TAG#clinvar-data-}" >> "$GITHUB_OUTPUT"
             echo "Last week's data: $TAG"
@@ -102,6 +102,35 @@ jobs:
         env:
           CLINVAR_MD5: ${{ steps.check.outputs.md5 }}
         run: python3 clinvar-data/stage_b.py out organization_summary.txt clinvar-data/config pub
+
+      # Which labs have changed a classification: last week's list, carried on. If there is none to carry on from (the first time,
+      # or if it was lost), it is made again from the copies ClinVar keeps for every month, which takes about half an hour more.
+      - name: Fetch the history so far
+        if: steps.check.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          THIS="clinvar-data-${{ steps.download.outputs.release }}"
+          mkdir -p history_in
+          for TAG in $(gh release list --limit 50 --json tagName --jq "[.[].tagName | select(startswith(\"clinvar-data-\") and . < \"$THIS\")] | sort | reverse | .[]"); do
+            if gh release download "$TAG" --pattern 'clinvar-history-*.tar.zst' --dir history_dl 2>/dev/null; then
+              tar --zstd -xf history_dl/clinvar-history-*.tar.zst -C history_in
+              echo "Carrying on from $TAG"; break
+            fi
+          done
+          if [ ! -f history_in/last.bin ]; then
+            echo "No history to carry on from: reading ClinVar's monthly copies."
+            command -v mawk >/dev/null || sudo apt-get install -y mawk
+            bash clinvar-data/history_seed.sh history_in
+          fi
+
+      - name: Compare this week's classifications with the last ones seen
+        if: steps.check.outputs.new == 'true'
+        run: |
+          set -euo pipefail
+          pip install --quiet numpy==2.3.5
+          python3 clinvar-data/history.py out history_in "pub/${{ steps.download.outputs.release }}" history_out
 
       - name: Conditions and their genes
         if: steps.check.outputs.new == 'true'
@@ -135,11 +164,12 @@ jobs:
           set -euo pipefail
           REL="${{ steps.download.outputs.release }}"
           tar --zstd -cf "clinvar-data-$REL.tar.zst" -C pub "$REL"
+          tar --zstd -cf "clinvar-history-$REL.tar.zst" -C history_out last.bin changes.tsv
           if gh release view "clinvar-data-$REL" >/dev/null 2>&1; then
             # a forced rebuild of the same week: replace the archive in place, so next week inherits this build
-            gh release upload "clinvar-data-$REL" "clinvar-data-$REL.tar.zst" --clobber
+            gh release upload "clinvar-data-$REL" "clinvar-data-$REL.tar.zst" "clinvar-history-$REL.tar.zst" --clobber
           else
-            gh release create "clinvar-data-$REL" "clinvar-data-$REL.tar.zst" --latest=false \
+            gh release create "clinvar-data-$REL" "clinvar-data-$REL.tar.zst" "clinvar-history-$REL.tar.zst" --latest=false \
               --title "ClinVar by Country data, ClinVar release $REL" \
               --notes "Built by the weekly workflow. Used by next week's run to keep this week's files published."
           fi

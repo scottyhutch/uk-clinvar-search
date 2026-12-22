@@ -920,21 +920,21 @@ function render(sel, world, hits, rows, failed, preview) {
   for (const r of rows) { if (r.somaticOnly || seen.has(r.scv)) continue; seen.add(r.scv);
     ukList.push({ scv: r.scv, vid: r.vid, variant: r.variant || r.type, submitter: r.submitter, source: catLabel(r.cat, r.hub), classification: NO_CLASS.test(r.classification) ? "not classified" : r.classification, created: r.created, evaluated: r.evaluated, overall: r.overall });
     const gs = [...(gOf[r.vid] || [])]; lastDetail.push({ condition: [...new Set(gs.flatMap(cOf))].join("; "), genes: gs.join("; "), submitter: r.submitter, source: catLabel(r.cat, r.hub),
-      variant: r.variant || r.type, classification: NO_CLASS.test(r.classification) ? "not classified" : r.classification, created: r.created, scv: r.scv, clinvar_record: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + r.vid + "/" }); }
+      variant: r.variant || r.type, classification: NO_CLASS.test(r.classification) ? "not classified" : r.classification, classified: r.evaluated, created: r.created, days_to_share: daysToShare(r.evaluated, r.created) ?? "", scv: r.scv, clinvar_record: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + r.vid + "/" }); }
   lastDetail.sort((a, b) => (a.condition + a.genes + a.submitter).localeCompare(b.condition + b.genes + b.submitter));
   const showCond = lastDetail.some(d => d.condition);
   if (!showCond) lastDetail.forEach(d => delete d.condition);
   if (!lastSummary.some(r => r.condition)) lastSummary.forEach(r => delete r.condition);
   const dt = $("detail"); dt.textContent = "";
-  const dh = el("tr"); (showCond ? ["Condition"] : []).concat(["Gene", "Submitted by", "Type of submitter", "Variant", "Classification", "First submitted"]).forEach(h => dh.append(el("th", { class: "t", scope: "col", text: h })));
+  const dh = el("tr"); (showCond ? ["Condition"] : []).concat(["Gene", "Submitted by", "Type of submitter", "Variant", "Classification", "Lab classified it", "First submitted"]).forEach(h => dh.append(el("th", { class: "t", scope: "col", text: h })));
   dt.append(el("thead", {}, dh)); const db = el("tbody"); dt.append(db);
-  if (!lastDetail.length) db.append(el("tr", {}, el("td", { class: "t muted", colspan: showCond ? "7" : "6", text: "No UK submissions found for the genes selected." })));
+  if (!lastDetail.length) db.append(el("tr", {}, el("td", { class: "t muted", colspan: showCond ? "8" : "7", text: "No UK submissions found for the genes selected." })));
   for (const d of lastDetail) {
     const a = el("a", { href: d.clinvar_record, target: "_blank", rel: "noopener", text: d.variant });
     db.append(el("tr", {}, ...(showCond ? [el("td", { class: "t", "data-label": "Condition", text: d.condition })] : []), el("td", { class: "t", "data-label": "Gene", text: d.genes }), el("td", { class: "t", "data-label": "Submitted by", text: d.submitter }),
-      el("td", { class: "t", "data-label": "Type", text: d.source }), el("td", { class: "t lead" }, a), el("td", { class: "t", "data-label": "Classification", text: d.classification }), el("td", { class: "t d", "data-label": "First submitted", text: longDate(d.created) })));
+      el("td", { class: "t", "data-label": "Type", text: d.source }), el("td", { class: "t lead" }, a), el("td", { class: "t", "data-label": "Classification", text: d.classification }), el("td", { class: "t d", "data-label": "Lab classified it", text: longDate(d.classified) || "no date given" }), el("td", { class: "t", "data-label": "First submitted" }, el("span", { style: "white-space:nowrap", text: longDate(d.created) + (d.days_to_share === "" ? "" : ",") }), d.days_to_share === "" ? "" : " " + gapWords(d.days_to_share))));
   }
-  $("shown").textContent = lastDetail.length ? "Each of the " + pl(lastDetail.length, "UK submission", "UK submissions") + " behind the figures above, with the variant and who submitted it." : "";
+  $("shown").textContent = lastDetail.length ? "Each of the " + pl(lastDetail.length, "UK submission", "UK submissions") + " behind the figures above, with the variant, who submitted it, and how long it took to share. If the lab's date is after the first submission, it has looked at the variant again since." : "";
   // how many of these variants have been reclassified; kept as it is when the live figures replace this week's
   if (world.moved) { const mp = world.movedPanel = world.movedPanel || Reclass.panel(world.moved, [...new Set(allGenes.flatMap(g => world.recsOf[g] || []))], u => world.recTitle[u] || "", { subject: one ? allGenes[0] : "", download: rows => download("clinvar_reclassified" + (one ? "_" + allGenes[0] : "") + ".csv", rows) }); if (mp.parentNode !== $("moved")) $("moved").replaceChildren(mp); }
   else $("moved").textContent = "";
