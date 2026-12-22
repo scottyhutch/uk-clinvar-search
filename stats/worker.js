@@ -239,13 +239,15 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!env.STATS_PASSWORD) return respond("This page isn't set up yet: its password hasn't been added in Cloudflare.", 503, "text/plain; charset=utf-8");
+    // Phones ask for the site's icon without sending the login. Asking for the password there would make a second prompt appear
+    // over the page, so anything that isn't one of the two addresses below is simply "not found", with no login asked for.
+    if (url.pathname !== "/" && url.pathname !== "/api/stats") return respond("Not found.", 404, "text/plain; charset=utf-8");
     const entry = await login(request, env);
     if (entry.wait) return respond("Too many wrong passwords. Try again in " + (entry.wait > 60 ? Math.ceil(entry.wait / 60) + " minutes." : "a minute."), 429, "text/plain; charset=utf-8", { "Retry-After": String(entry.wait) });
     if (!entry.ok) {
       return respond("Password needed.", 401, "text/plain; charset=utf-8", { "WWW-Authenticate": 'Basic realm="raredisease.tools stats", charset="UTF-8"' });
     }
     if (url.pathname === "/" ) return respond(PAGE, 200, "text/html; charset=utf-8");
-    if (url.pathname !== "/api/stats") return respond("Not found.", 404, "text/plain; charset=utf-8");
     if (!env.GOATCOUNTER_KEY) return json({ error: "setup", message: "The GoatCounter key hasn't been added in Cloudflare yet." }, 503);
 
     const range = ["today", "7d", "all"].includes(url.searchParams.get("range")) ? url.searchParams.get("range") : "all";
