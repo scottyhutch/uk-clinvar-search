@@ -845,7 +845,7 @@ async function loadDetail(c) {
   try { await full(V, (d, t) => note.setText("Fetching files: " + d + " of " + t)); }
   catch (e) { if (my === runId) g.textContent = "The submissions could not be loaded: " + e.message + "."; return false; }
   if (my !== runId) return false;
-  g.classList.add("hidden"); renderDetail(c); $("csv1").textContent = "Download these submissions (CSV)";
+  g.classList.add("hidden"); renderDetail(c); renderMoved(); $("csv1").textContent = "Download these submissions (CSV)";
   return true;
 }
 function renderDetail(c) {

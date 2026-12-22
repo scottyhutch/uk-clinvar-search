@@ -100,8 +100,8 @@ def told(raw):
     if sum(SIDE[c[0]] != SIDE[c[1]] for c in raw) >= 3 or len(raw) >= 5:
         return [len(raw), NAME[raw[-1][1]]]
     kept = []
-    for c in raw:      # there and back with no new review by the lab is a slip in the file, not a change of mind
-        if kept and c[1] == kept[-1][0] and c[3] == kept[-1][2]:
+    for c in raw:      # there and back with no further review by the lab is a slip in the file, not a change of mind
+        if kept and c[1] == kept[-1][0] and c[3] in (kept[-1][2], kept[-1][3]):
             kept.pop()
         else:
             kept.append(c)
