@@ -568,7 +568,7 @@ function parseVcv(xml) {
       const origins = [...new Set([...ca.getElementsByTagName("Origin")].map(o => o.textContent.trim()).filter(Boolean))];
       rows.push({ vid, variant: va.getAttribute("VariationName") || "", type: va.getAttribute("VariationType") || "", scv: acc.getAttribute("Accession") || "",
         submitter: (acc.getAttribute("SubmitterName") || "").trim(), orgId: org.id, cat: org.cat, hub: org.hub,
-        created: ca.getAttribute("DateCreated") || acc.getAttribute("DateCreated") || "", classification: text, grp: group(text),
+        created: ca.getAttribute("DateCreated") || acc.getAttribute("DateCreated") || "", evaluated: (cls && cls.getAttribute("DateLastEvaluated")) || "", classification: text, grp: group(text),
         origin: origins.join("; "), somaticOnly: origins.length > 0 && origins.every(o => o.toLowerCase() === "somatic") });
     }
   }
@@ -621,10 +621,10 @@ async function weekly(genes) {
         const o = UK[String(s[2])]; if (!o) continue;
         ukVids.add(u);
         out.rows.push({ vid: u, variant: name || "", type: type || "", scv: "SCV" + String(s[0]).padStart(9, "0"), submitter: o.name, orgId: o.id, cat: o.cat, hub: o.hub,
-          created: ymd8(s[3]), classification: text, grp: group(text), origin: origins.join("; "), somaticOnly });
+          created: ymd8(s[3]), evaluated: ymd8(s[5]), classification: text, grp: group(text), origin: origins.join("; "), somaticOnly });
       }
       out.recScv[u] = n;
-      out.recCls[u] = Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([k, c]) => k + (n > 1 ? " (" + c + ")" : "")).join(", ");
+      out.recCls[u] = classList(tally);
     }
     if (ukVids.has(u)) out.hits[g].push(u);
   };
@@ -849,7 +849,7 @@ function render(sel, world, hits, rows, failed, preview) {
   const cOf = g => Object.entries(sel).filter(([c, gs]) => c !== SINGLE && gs.includes(g)).map(([c]) => c);
   const seen = new Set(), ukList = []; lastDetail = [];
   for (const r of rows) { if (r.somaticOnly || seen.has(r.scv)) continue; seen.add(r.scv);
-    ukList.push({ scv: r.scv, vid: r.vid, variant: r.variant || r.type, submitter: r.submitter, source: catLabel(r.cat, r.hub), classification: r.classification || "not given", created: r.created });
+    ukList.push({ scv: r.scv, vid: r.vid, variant: r.variant || r.type, submitter: r.submitter, source: catLabel(r.cat, r.hub), classification: r.classification || "not given", created: r.created, evaluated: r.evaluated });
     const gs = [...(gOf[r.vid] || [])]; lastDetail.push({ condition: [...new Set(gs.flatMap(cOf))].join("; "), genes: gs.join("; "), submitter: r.submitter, source: catLabel(r.cat, r.hub),
       variant: r.variant || r.type, classification: r.classification || "not given", created: r.created, scv: r.scv, clinvar_record: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + r.vid + "/" }); }
   lastDetail.sort((a, b) => (a.condition + a.genes + a.submitter).localeCompare(b.condition + b.genes + b.submitter));
@@ -863,7 +863,7 @@ function render(sel, world, hits, rows, failed, preview) {
   for (const d of lastDetail) {
     const a = el("a", { href: d.clinvar_record, target: "_blank", rel: "noopener", text: d.variant });
     db.append(el("tr", {}, ...(showCond ? [el("td", { class: "t", "data-label": "Condition", text: d.condition })] : []), el("td", { class: "t", "data-label": "Gene", text: d.genes }), el("td", { class: "t", "data-label": "Submitted by", text: d.submitter }),
-      el("td", { class: "t", "data-label": "Type", text: d.source }), el("td", { class: "t lead" }, a), el("td", { class: "t", "data-label": "Classification", text: d.classification }), el("td", { class: "t d", "data-label": "First submitted", text: d.created })));
+      el("td", { class: "t", "data-label": "Type", text: d.source }), el("td", { class: "t lead" }, a), el("td", { class: "t", "data-label": "Classification", text: d.classification }), el("td", { class: "t d", "data-label": "First submitted", text: longDate(d.created) })));
   }
   $("shown").textContent = lastDetail.length ? "Each of the " + pl(lastDetail.length, "UK submission", "UK submissions") + " behind the figures above, with the variant and who submitted it." : "";
   $("results").classList.remove("hidden", "whyonly");
@@ -958,11 +958,11 @@ function checkVariant(auto) {
   } else if (ukExact.length) {
     const wn = txWarn(ukExact[0].variant);
     box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Yes, your variant is included." }), el("p", { text: ukExact[0].variant + " has been shared from the UK by:" }));
-    const ul = el("ul"); ukExact.forEach(r => ul.append(el("li", { text: r.submitter + " (" + r.source + "), " + (/^(not given|not provided|no classification provided)?$/i.test(r.classification) ? "not classified" : "classified as " + r.classification.toLowerCase()) + ", first submitted " + r.created + "." }))); box.append(ul);
+    const ul = el("ul"); ukExact.forEach(r => ul.append(el("li", { text: r.submitter + " (" + r.source + "), " + labDates(/^(not given|not provided|no classification provided)?$/i.test(r.classification) ? "not classified" : "classified as " + r.classification.toLowerCase(), r.evaluated, r.created) + "." }))); box.append(ul);
     if (wn) box.append(wn);
     if (ukExact.some(r => /uncertain|conflicting/i.test(r.classification))) box.append(el("p", {}, el("strong", { text: "Uncertain or conflicting results can change as more evidence is shared." }), " Ask your genetics team when yours was last reviewed."));
     const ukN = new Set(ukExact.map(r => r.scv)).size;
-    if (wsubs > ukN) box.append(el("p", { text: pl(wsubs, "submission", "submissions") + " worldwide (" + fmt(ukN) + " from the UK; " + fmt(wsubs - ukN) + " elsewhere or unmapped)." }));
+    if (wsubs > ukN) box.append(el("p", { text: pl(wsubs, "submission", "submissions") + " worldwide (" + fmt(ukN) + " from the UK; " + fmt(wsubs - ukN) + " elsewhere or no country given)." }));
     else if (wsubs) box.append(el("p", { text: ukN === 1 ? "Its only submission is from the UK." : "All " + fmt(ukN) + " submissions are from the UK." }));
     box.append(link(ukExact[0].vid));
   } else if (tumourOnly) {
