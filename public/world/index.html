@@ -939,9 +939,10 @@ async function checkVariant(auto) {
   const pWarn = name => { const has = VariantName.pMismatch(name, v); return has ? el("p", {}, el("strong", { text: "Check the p. name. " }), "You typed " + v.p.q + ", but ClinVar gives this c. name as " + has + ". One of them may be mistyped, so check both against the report.") : null; };
   const warnHead = name => txWarn(name) ? "check the NM_ code." : "check the p. name.", warnOf = name => txWarn(name) || pWarn(name);
   // an entry on another NM_ code than most of the gene's, and any other entries that share its c. name
+  const offUsual = name => { const tx = VariantName.txOf(name), u = VariantName.txOf(usual); return !txIn && v.kind === "c" && !!tx && !!u && tx !== u; };
   const flags = name => {
-    const out = [], tx = VariantName.txOf(name), u = VariantName.txOf(usual);
-    if (!txIn && v.kind === "c" && tx && u && tx !== u) out.push(el("p", {}, el("strong", { text: "This is on a different NM_ code. " }), "ClinVar names most " + geneHit + " variants on " + usual + ", but this one is on " + txOf(name)[0] + ". Check that's the code on your report."));
+    const out = [];
+    if (offUsual(name)) out.push(el("p", {}, el("strong", { text: "This is on a different NM_ code. " }), "ClinVar names most " + geneHit + " variants on " + usual + ", but this one is on " + txOf(name)[0] + ". Check that's the code on your report."));
     if (pick.use && pick.others.length) out.push(el("p", {}, el("strong", { text: "ClinVar has the same c. name on another NM_ code too. " }), "It can be a different change, so only pick it if that code is on your report:"), ...alts(pick.others, true));
     return out;
   };
@@ -950,7 +951,8 @@ async function checkVariant(auto) {
   const askLink = () => { $("ask").classList.remove("hidden"); return el("p", { class: "noprint" }, "To ask whether it could be shared " + inC(c) + ", see ", el("a", { href: "#ask", text: "Ask about sharing your variant" }), " below."); };
   // whether a lab has ever changed its mind about it: only for a sure match, and with a way to ask for the result to be looked at again
   const vids = exact.map(r => r.vid), names = [...new Set(exact.map(r => r.name))], matched = names.length === 1 && !warnOf(names[0]) ? names[0] : "";
-  const movedNow = moved && matched && exact.some(r => r.subs.length) ? Reclass.letter(moved, vids) : null, history = () => moved && matched ? Reclass.answer(moved, vids) : [];
+  // no question or note while we're asking them to check it's their NM_ code: the wrong entry would look like a changed result
+  const movedNow = moved && matched && !offUsual(matched) && exact.some(r => r.subs.length) ? Reclass.letter(moved, vids) : null, history = () => moved && matched ? Reclass.answer(moved, vids) : [];
   const askAgain = () => { $("ask").classList.remove("hidden"); return el("p", { class: "noprint" }, "There's ", el("a", { href: "#ask", text: "a note for that" }), " below."); };
   const uncertain = list => list.some(s => /uncertain|conflicting/i.test(s.cls)) ? el("p", {}, el("strong", { text: "Uncertain or conflicting results can change as more evidence is shared." }), " Ask your genetics team when yours was last reviewed.") : null;
   const scope = gene ? gene : isMulti() ? "the " + V.sel.genes.length + " genes for " + V.sel.label : V.sel.genes[0];

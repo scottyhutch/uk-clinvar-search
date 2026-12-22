@@ -1073,9 +1073,10 @@ function checkVariant(auto) {
   const pWarn = name => { const has = VariantName.pMismatch(name, v); return has ? el("p", {}, el("strong", { text: "Check the p. name. " }), "You typed " + v.p.q + ", but ClinVar gives this c. name as " + has + ". One of them may be mistyped, so check both against the report.") : null; };
   const warnHead = name => txWarn(name) ? "check the NM_ code." : "check the p. name.", warnOf = name => txWarn(name) || pWarn(name);
   // an entry on another NM_ code than most of the gene's, and any other entries that share its c. name
+  const offUsual = name => { const tx = VariantName.txOf(name), u = VariantName.txOf(usual); return !txIn && v.kind === "c" && !!tx && !!u && tx !== u; };
   const flags = name => {
-    const out = [], tx = VariantName.txOf(name), u = VariantName.txOf(usual);
-    if (!txIn && v.kind === "c" && tx && u && tx !== u) out.push(el("p", {}, el("strong", { text: "This is on a different NM_ code. " }), "ClinVar names most " + geneHit + " variants on " + usual + ", but this one is on " + txOf(name)[0] + ". Check that's the code on your report."));
+    const out = [];
+    if (offUsual(name)) out.push(el("p", {}, el("strong", { text: "This is on a different NM_ code. " }), "ClinVar names most " + geneHit + " variants on " + usual + ", but this one is on " + txOf(name)[0] + ". Check that's the code on your report."));
     if (pick.use && pick.others.length) out.push(el("p", {}, el("strong", { text: "ClinVar has the same c. name on another NM_ code too. " }), "It can be a different change, so only pick it if that code is on your report:"), ...alts(pick.others, true));
     return out;
   };
@@ -1087,7 +1088,8 @@ function checkVariant(auto) {
   const intlHere = (L.intl || []).some(r => !r.somaticOnly && wExact.includes(r.vid));      // an international database listed under the UK has shared it
   const lastSure = () => { const n = [...new Set([...ukExact.map(r => r.variant), ...wExact.map(title)])]; return n.length === 1 && !warnOf(n[0]) ? n[0] : ""; };
   const tumourOnly = !ukExact.length && wExact.length > 0 && !wsubs;
-  const movedNow = w.moved && !tumourOnly && lastSure() ? Reclass.letter(w.moved, vids) : null;
+  // no question or message while we're asking them to check it's their NM_ code: the wrong entry would look like a changed result
+  const movedNow = w.moved && !tumourOnly && lastSure() && !offUsual(lastSure()) ? Reclass.letter(w.moved, vids) : null;
   if (pNames.length > 1) {
     if (cNames.length) box.append(el("span", { class: "ans", text: "More than one variant has this c. name." }), el("p", { text: (new Set(cNames.map(VariantName.geneOf)).size > 1 ? "They're in different genes" : "They're on different NM_ codes") + ", so they can be different changes. Check the report and pick yours:" }), ...alts(cNames, true));
     else box.append(el("span", { class: "ans", text: "More than one variant has this p. name." }), el("p", { text: "Check the c. name on the report and pick yours, or type the c. name instead:" }), ...alts(pNames));
