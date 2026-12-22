@@ -80,7 +80,7 @@ Gene index: the page finds a gene's packs in `index/NN.json`, where
 Each gene in a pack:
 - `summary`: OrgID -> [PLP, VUS, BLB, other, of which multi-gene, tumour-only]. Tumour-only submissions are not in the first four, as on the UK page.
 - `conds`: condition names used in this gene
-- `vars`: [VariationID, ClinVar name, type, date created, submissions]
+- `vars`: [VariationID, ClinVar name, type, date created, submissions, overall]. `overall` is a code for ClinVar's own germline classification of the variant, listed in `manifest.json` as `"Description|panel"`, `"Description|guideline"` or `"Description|"` (0: none). Variants in a CNV pack have the number of genes before the submissions, and `overall` last
 - `cnv`: [VariationID, CNV pack] for multi-gene variants covering the gene
 - genes over 3 MB are split: `part`, `of`; part 0 holds `summary` and `cnv`
 

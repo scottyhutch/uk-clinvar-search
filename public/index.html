@@ -247,7 +247,7 @@
   .check details.help p { margin: 6px 0 0; color: var(--muted); }
   .check details.more2 { border-top: 1px solid var(--line); margin: 10px 0 0; padding-top: 8px; }
   .check details.more2 + details.more2 { margin-top: 0; }
-  .check details.more2 ul, .check details.more2 ol { margin: 6px 0 0; padding-left: 1.3em; color: var(--muted); }
+  .check details.more2 ul, .check details.more2 ol, #vres details.more2 ul { margin: 6px 0 0; padding-left: 1.3em; color: var(--muted); }
   .check details.more2 li { margin: 3px 0; }
   #vtx:empty { display:none; }
   a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -580,6 +580,8 @@ function parseVcv(xml) {
   if (doc.getElementsByTagName("parsererror").length) throw new Error("ClinVar sent a reply this page could not read");
   for (const va of doc.getElementsByTagName("VariationArchive")) {
     const vid = va.getAttribute("VariationID") || ""; got.add(vid);
+    const rec = child(va, "ClassifiedRecord"), all = rec && child(rec, "Classifications"), germ = all && child(all, "GermlineClassification"), say = tag => { const c = germ && child(germ, tag); return c ? c.textContent.trim() : ""; };
+    const overall = overallView(say("Description"), reviewKind(say("ReviewStatus")));
     for (const ca of va.getElementsByTagName("ClinicalAssertion")) {
       const acc = child(ca, "ClinVarAccession"); if (!acc) continue;
       const org = UK[acc.getAttribute("OrgID") || ""]; if (!org) continue;
@@ -588,7 +590,7 @@ function parseVcv(xml) {
       const origins = [...new Set([...ca.getElementsByTagName("Origin")].map(o => o.textContent.trim()).filter(Boolean))];
       rows.push({ vid, variant: va.getAttribute("VariationName") || "", type: va.getAttribute("VariationType") || "", scv: acc.getAttribute("Accession") || "",
         submitter: (acc.getAttribute("SubmitterName") || "").trim(), orgId: org.id, cat: org.cat, hub: org.hub,
-        created: ca.getAttribute("DateCreated") || acc.getAttribute("DateCreated") || "", evaluated: (cls && cls.getAttribute("DateLastEvaluated")) || "", classification: text, grp: group(text),
+        created: ca.getAttribute("DateCreated") || acc.getAttribute("DateCreated") || "", evaluated: (cls && cls.getAttribute("DateLastEvaluated")) || "", overall, classification: text, grp: group(text),
         origin: origins.join("; "), somaticOnly: origins.length > 0 && origins.every(o => o.toLowerCase() === "somatic") });
     }
   }
@@ -624,10 +626,10 @@ const ymd8 = n => { const s = String(n || ""); return s.length === 8 ? s.slice(0
 const relDate = () => REL ? new Date(REL.release + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "";
 async function weekly(genes) {
   if (!REL) { REL = await wget(DATA + "/latest.json?t=" + Math.floor(Date.now() / 300000)); MAN = await wget(wurl("manifest.json")); }
-  const out = { recsOf: {}, recScv: {}, recTitle: {}, recCls: {}, rows: [], hits: {}, weekly: true, pending: new Set(), wfail: {} };
+  const out = { recsOf: {}, recScv: {}, recTitle: {}, recCls: {}, recAll: {}, rows: [], hits: {}, weekly: true, pending: new Set(), wfail: {} };
   const cls = c => { const k = MAN.classifications[c] || ""; const i = k.indexOf(":"); return { kind: k.slice(0, i), desc: k.slice(i + 1) }; };
   const ukVids = new Set();
-  const add = (g, vid, name, type, subs) => {
+  const add = (g, vid, name, type, subs, overall) => {
     const u = String(vid);
     out.recsOf[g].push(u);
     if (!(u in out.recTitle)) {
@@ -645,6 +647,7 @@ async function weekly(genes) {
       }
       out.recScv[u] = n;
       out.recCls[u] = classList(tally);
+      out.recAll[u] = overallView(...((MAN.overall || [])[overall] || "|").split("|"));
     }
     if (ukVids.has(u)) out.hits[g].push(u);
   };
@@ -655,12 +658,12 @@ async function weekly(genes) {
     const docs = await Promise.all(packs.map(p => wget(wurl("genes/pack-" + String(p).padStart(4, "0") + ".json")).then(j => j.genes[g])));
     const byPack = {};
     for (const d of docs) {
-      for (const v of d.vars) add(g, v[0], v[1], v[2], v[4]);               // [VariationID, name, type, created, submissions]
+      for (const v of d.vars) add(g, v[0], v[1], v[2], v[4], v[5]);         // [VariationID, name, type, created, submissions, overall]
       for (const [vid, cp] of (d.cnv || [])) (byPack[cp] = byPack[cp] || new Set()).add(vid);
     }
     for (const [cp, vids] of Object.entries(byPack)) {
       const pk = await wget(wurl("cnv/pack-" + String(cp).padStart(4, "0") + ".json"));
-      for (const v of pk.vars) if (vids.has(v[0])) add(g, v[0], v[1], v[2], v[5]);   // [VariationID, name, type, created, n_genes, submissions]
+      for (const v of pk.vars) if (vids.has(v[0])) add(g, v[0], v[1], v[2], v[5], v[6]);   // [VariationID, name, type, created, n_genes, submissions, overall]
     }
   }
   return out;
@@ -675,7 +678,7 @@ async function run() {
   const my = ++runToken;
   stopFlag = false; $("run").disabled = true; $("stop").classList.remove("hidden"); $("results").classList.add("hidden");
   const prog = $("prog"); prog.classList.remove("hidden"); prog.max = genes.length * 2 + 1; prog.value = 0;
-  const world = {}, hits = {}, failed = {}, recsOf = {}, recScv = {}, recTitle = {}, recCls = {}, wfail = {};
+  const world = {}, hits = {}, failed = {}, recsOf = {}, recScv = {}, recTitle = {}, recCls = {}, recAll = {}, wfail = {};
   $("vres").textContent = ""; $("v").value = ""; vChecked = false; lastCheck = null; vAwaiting = false; lastOutcome = ""; lastMatch = ""; lastPlain = false;
   let pending = new Set(), show = null, preview = false, live = false;
   $("cantreach").classList.add("hidden");
@@ -741,7 +744,7 @@ async function run() {
     }
     live = true;
     pending = new Set(genes.filter(g => world[g] && !failed[g]));
-    show = () => render(sel, { recsOf, recScv, recTitle, recCls, pending, wfail }, hits, rows, failed);
+    show = () => render(sel, { recsOf, recScv, recTitle, recCls, recAll, pending, wfail }, hits, rows, failed);
     show();
     prog.max = prog.value + genes.reduce((a, g) => a + (world[g] && !failed[g] ? Math.ceil(world[g].n / BATCH) : 0), 0);
     const wTotal = [...pending].reduce((a, g) => a + world[g].n, 0) || 1; let wDone = 0;
@@ -754,7 +757,7 @@ async function run() {
         try { r = await eutils("esummary.fcgi", { db: "clinvar", query_key: world[g].qk, WebEnv: world[g].we, retstart: String(start), retmax: String(batch), retmode: "json" }); }
         catch (e) { if (stopFlag) throw e; wfail[g] = e.message; break; }
         if (!r || !r.result) { if (batch > 25) { batch = Math.floor(batch / 2); continue; } wfail[g] = "ClinVar could not send the record summaries"; break; }
-        for (const uid of r.result.uids || []) { const d = r.result[uid] || {}; got.push(uid); recScv[uid] = ((d.supporting_submissions || {}).scv || []).length; recTitle[uid] = d.title || ""; recCls[uid] = (d.germline_classification || {}).description || ""; }
+        for (const uid of r.result.uids || []) { const d = r.result[uid] || {}; got.push(uid); recScv[uid] = ((d.supporting_submissions || {}).scv || []).length; recTitle[uid] = d.title || ""; const gc = d.germline_classification || {}; recCls[uid] = gc.description || ""; recAll[uid] = overallView(gc.description, reviewKind(gc.review_status)); }
         start += batch; prog.value++;
       }
       wDone += world[g].n;
@@ -869,7 +872,7 @@ function render(sel, world, hits, rows, failed, preview) {
   const cOf = g => Object.entries(sel).filter(([c, gs]) => c !== SINGLE && gs.includes(g)).map(([c]) => c);
   const seen = new Set(), ukList = []; lastDetail = [];
   for (const r of rows) { if (r.somaticOnly || seen.has(r.scv)) continue; seen.add(r.scv);
-    ukList.push({ scv: r.scv, vid: r.vid, variant: r.variant || r.type, submitter: r.submitter, source: catLabel(r.cat, r.hub), classification: r.classification || "not given", created: r.created, evaluated: r.evaluated });
+    ukList.push({ scv: r.scv, vid: r.vid, variant: r.variant || r.type, submitter: r.submitter, source: catLabel(r.cat, r.hub), classification: r.classification || "not given", created: r.created, evaluated: r.evaluated, overall: r.overall });
     const gs = [...(gOf[r.vid] || [])]; lastDetail.push({ condition: [...new Set(gs.flatMap(cOf))].join("; "), genes: gs.join("; "), submitter: r.submitter, source: catLabel(r.cat, r.hub),
       variant: r.variant || r.type, classification: r.classification || "not given", created: r.created, scv: r.scv, clinvar_record: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + r.vid + "/" }); }
   lastDetail.sort((a, b) => (a.condition + a.genes + a.submitter).localeCompare(b.condition + b.genes + b.submitter));
@@ -986,6 +989,8 @@ function checkVariant(auto) {
     : near.length === 1 ? "It starts the same way as " + raw + ". Check it against the report:" : "These start the same way as " + raw + ". Pick the one that matches the report:";
   const nearHead = near.length === 1 ? "Is it this one?" : "Is it one of these?", nearNone = near.length === 1 ? "If it isn't yours, type the c. name from the report instead." : "If none of these is yours, type the c. name from the report instead.";
   const link = vid => el("p", {}, el("a", { href: "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + vid + "/", target: "_blank", rel: "noopener", text: "See it in ClinVar" }));
+  // ClinVar's own view, from the live record when it was read, else this week's; pointless when there is only one submission
+  const overallLine = (vid, live, n) => { const t = live || (w.recAll || {})[vid]; return t && n !== 1 ? [el("p", {}, el("strong", { text: "ClinVar's overall view: " }), t + ".")] : []; };
   const txIn = ((raw.match(/N[MR]_\d+/i) || [""])[0]).toUpperCase();
   const txWarn = name => { const m = txOf(name); return txIn && m[1] && m[1] !== txIn ? el("p", {}, el("strong", { text: "Check the NM_ code. " }), "Your report uses " + txIn + ", but ClinVar names this variant on " + m[0] + ". The same c. name on a different NM_ code can be a different change, so ask your genetics team to confirm it's yours.") : null; };
   const toDo = () => { const a = el("a", { href: "#why", text: "Why sharing your variant matters" }); return el("p", {}, "To get it shared from the UK, see ", a, " below."); };
@@ -1002,7 +1007,7 @@ function checkVariant(auto) {
     const ukN = new Set(ukExact.map(r => r.scv)).size;
     if (wsubs > ukN) box.append(el("p", { text: pl(wsubs, "submission", "submissions") + " worldwide (" + fmt(ukN) + " from the UK; " + fmt(wsubs - ukN) + " elsewhere or no country given)." }));
     else if (wsubs) box.append(el("p", { text: ukN === 1 ? "Its only submission is from the UK." : "All " + fmt(ukN) + " submissions are from the UK." }));
-    box.append(link(ukExact[0].vid), foundHelp("your genetics team"));
+    box.append(...overallLine(ukExact[0].vid, ukExact[0].overall, wsubs || ukN), link(ukExact[0].vid), foundHelp("your genetics team"));
   } else if (tumourOnly) {
     const wn = txWarn(title(wExact[0]));
     box.append(el("span", { class: "ans", text: wn ? "Possible match, but check the NM_ code." : "Your variant is in ClinVar, but only from tests on tumours." }),
@@ -1012,8 +1017,9 @@ function checkVariant(auto) {
   } else if (wExact.length) {
     const wn = txWarn(w.recTitle[wExact[0]]);
     box.append(el("span", { class: "ans", text: wn ? "Possible match outside the UK, but check the NM_ code." : "Your variant is in ClinVar, but not from the UK yet." }),
-      el("p", { text: w.recTitle[wExact[0]] + " has been shared " + times(wsubs) + " by laboratories outside the UK." + (w.recCls[wExact[0]] ? (w.weekly ? (/^not classified( \(\d+\))?$/.test(w.recCls[wExact[0]]) ? " No classification was given." : " Classified as " + w.recCls[wExact[0]] + ".") : " ClinVar's overall classification: " + w.recCls[wExact[0]].toLowerCase() + ".") : "") }));
+      el("p", { text: w.recTitle[wExact[0]] + " has been shared " + times(wsubs) + " by laboratories outside the UK." + (w.recCls[wExact[0]] ? (w.weekly ? (/^not classified( \(\d+\))?$/.test(w.recCls[wExact[0]]) ? " No classification was given." : " Classified as " + w.recCls[wExact[0]] + ".") : "") : "") }));
     if (wn) box.append(wn);
+    box.append(...overallLine(wExact[0], "", wsubs));
     if (/uncertain|conflicting/i.test(w.recCls[wExact[0]] || "")) box.append(el("p", {}, el("strong", { text: "Uncertain or conflicting results can change as more evidence is shared." }), " Ask your genetics team when yours was last reviewed."));
     box.append(link(wExact[0]), toDo(), foundHelp("your genetics team"));
   } else if (near.length && !pend) {

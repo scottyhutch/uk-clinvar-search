@@ -17,6 +17,9 @@ if m["submissions"] + m["tumour_only"] != stats["submissions"]:
 if stats["records"] < 4_000_000:
     problems.append(f"only {stats['records']:,} records read (expected over 4.7 million)")
 
+if stats.get("overall", 0) < 0.8 * stats["records"]:
+    problems.append(f"only {stats.get('overall', 0):,} of {stats['records']:,} records have ClinVar's overall classification: its place in the XML may have moved")
+
 sizes = [os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(pub) for f in fs]
 if len(sizes) > 9000:
     problems.append(f"{len(sizes)} files: two weeks would pass Cloudflare's 20,000-file limit")

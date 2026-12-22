@@ -41,7 +41,7 @@ with open(orgfile, encoding="utf8") as f:
 GROUP = {"pathogenic": "PLP", "likely pathogenic": "PLP", "pathogenic/likely pathogenic": "PLP",
          "pathogenic, low penetrance": "PLP", "likely pathogenic, low penetrance": "PLP",
          "uncertain significance": "VUS", "benign": "BLB", "likely benign": "BLB", "benign/likely benign": "BLB"}
-cls_table, rev_table = {}, {}
+cls_table, rev_table, overall_table = {}, {}, {"": 0}   # overall: ClinVar's own view of the variant; 0 is none
 
 
 def code(table, v):
@@ -83,7 +83,7 @@ def flush_cnv():
     if not pack:
         return
     conds = {}
-    body = [[r["v"], r["n"], r["t"], ymd(r["d"]), len(r["g"]), [compact_sub(s, conds) for s in r["s"]]] for r in pack]
+    body = [[r["v"], r["n"], r["t"], ymd(r["d"]), len(r["g"]), [compact_sub(s, conds) for s in r["s"]], code(overall_table, r.get("o"))] for r in pack]
     path = f"{out}/cnv/pack-{pno:04d}.json"
     json.dump({"conds": list(conds), "vars": body}, open(path, "w"), separators=(",", ":"))
     cnv_files.append(os.path.getsize(path))
@@ -170,7 +170,7 @@ for bfile in sorted(glob.glob(f"{src}/buckets/g*.jsonl")):
         all_genes.append(g)
         cn = sorted(cnv_by_gene.get(g, []))
         conds = {}
-        vars_ = [[r["v"], r["n"], r["t"], ymd(r["d"]), [compact_sub(s, conds) for s in r["s"]]] for r in recs]
+        vars_ = [[r["v"], r["n"], r["t"], ymd(r["d"]), [compact_sub(s, conds) for s in r["s"]], code(overall_table, r.get("o"))] for r in recs]
         summary = summarise(recs, cn)
         nsub = sum(len(r["s"]) for r in recs)
         gene_stats[g] = {"records": len(recs), "cnv_records": len(cn), "submissions": nsub,
@@ -196,6 +196,7 @@ for bfile in sorted(glob.glob(f"{src}/buckets/g*.jsonl")):
     print(f"{bfile}: {len(by_gene)} genes, {time.time()-t0:.0f}s", file=sys.stderr, flush=True)
 if pending:
     write_pack(pending)
+    pending, pending_size = [], 0   # or the next pack would carry these genes a second time
 
 # genes that appear only in CNVs still need an entry
 for g, vs in cnv_by_gene.items():
@@ -249,7 +250,7 @@ for k, d in by_first.items():
 index_sizes = [os.path.getsize(f"{out}/index/{k}.json") for k in by_first]
 manifest = {"release": release, "source_md5": os.environ.get("CLINVAR_MD5", ""),
             "submissions": sum(org_n.values()), "tumour_only": sum(org_tumour.values()), "built": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "classifications": list(cls_table), "review": list(rev_table), "index": sorted(by_first)}
+            "classifications": list(cls_table), "review": list(rev_table), "overall": list(overall_table), "index": sorted(by_first)}
 json.dump(manifest, open(f"{out}/manifest.json", "w"), separators=(",", ":"))
 json.dump(gene_stats, open(f"{outroot}/gene_stats_{release}.json", "w"))
 sizes = gene_files + cnv_files

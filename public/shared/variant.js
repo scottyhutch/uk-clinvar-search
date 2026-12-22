@@ -146,4 +146,14 @@ function classList(counts) {
   const e = Object.entries(counts), n = e.reduce((a, [, c]) => a + c, 0);
   return e.sort((a, b) => severity(a[0]) - severity(b[0]) || b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, c]) => k + (n > 1 ? " (" + c + ")" : "")).join(", ");
 }
+// ClinVar's own overall view of a variant, as in "conflicting, labs disagree" or "benign, reviewed by an expert panel".
+// how is "panel", "guideline" or "". Empty when ClinVar gives no overall view.
+function overallView(description, how) {
+  const parts = String(description || "").split(";").map(s => s.trim().toLowerCase()).filter(s => s && s !== "not provided" && !/^no classification/.test(s));
+  const useful = parts.length > 1 ? parts.filter(s => s !== "other") : parts;
+  if (!useful.length) return "";
+  const words = useful.map(s => /^conflicting/.test(s) ? "conflicting, labs disagree" : s).join("; ");
+  return words + (how === "panel" ? ", reviewed by an expert panel" : how === "guideline" ? ", from a practice guideline" : "");
+}
+const reviewKind = status => /expert panel/i.test(status || "") ? "panel" : /practice guideline/i.test(status || "") ? "guideline" : "";
 if (typeof module !== "undefined") module.exports = VariantName;
