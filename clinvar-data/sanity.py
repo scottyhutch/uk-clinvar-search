@@ -20,6 +20,14 @@ if stats["records"] < 4_000_000:
 if stats.get("overall", 0) < 0.8 * stats["records"]:
     problems.append(f"only {stats.get('overall', 0):,} of {stats['records']:,} records have ClinVar's overall classification: its place in the XML may have moved")
 
+# signs that ClinVar has moved or renamed something in its XML
+if not 5_000 <= m["tumour_only"] <= 50_000:
+    problems.append(f"{m['tumour_only']:,} tumour-only submissions (12,825 on 15 December 2026): where ClinVar gives a sample's origin may have moved")
+if stats.get("cls_None", 0) > 0.001 * stats["submissions"]:
+    problems.append(f"{stats['cls_None']:,} submissions have no kind of classification this build knows: {a.get('unknown_cls_tags')}")
+if "criteria provided, single submitter" not in m["review"]:
+    problems.append("no submission has the usual review status: its place in the XML may have moved")
+
 sizes = [os.path.getsize(os.path.join(r, f)) for r, _, fs in os.walk(pub) for f in fs]
 if len(sizes) > 9000:
     problems.append(f"{len(sizes)} files: two weeks would pass Cloudflare's 20,000-file limit")
@@ -39,9 +47,9 @@ for gene, least in (("CHAMP1", 400), ("TSC1", 5000), ("BRCA1", 14000)):
     if gene not in idx:
         problems.append(f"{gene} missing from the gene index")
         continue
-    doc = json.load(open(f"{pub}/genes/pack-{idx[gene][0]:04d}.json"))["genes"][gene]
-    n = len(doc["vars"]) + len(doc["cnv"]) if "part" not in doc else None
-    if n is not None and n < least:
+    parts = [json.load(open(f"{pub}/genes/pack-{p:04d}.json"))["genes"][gene] for p in idx[gene]]      # a big gene is split across packs
+    n = sum(len(d["vars"]) + len(d.get("cnv", ())) for d in parts)
+    if n < least:
         problems.append(f"{gene} has {n} records (expected at least {least})")
 
 if not os.path.exists(f"{pub}/conditions.json"):

@@ -19,6 +19,8 @@ const CHECK_LABELS = {
   "outside-uk-only": "Only shared by labs outside the UK",
   "close-matches": "Not found, close matches shown",
   "several-p-names": "Several variants share that p. name",
+  "several-c-names": "Several entries share that c. name",
+  "other-gene": "Belongs to an overlapping gene",
   "in-clinvar-tumour-only": "In ClinVar only from tumour tests",
   "cant-check": "Written in a way the check can't read",
   "not-found": "Not in ClinVar",
@@ -35,6 +37,8 @@ const WORLD_CHECK_LABELS = {
   "elsewhere-only": "Only shared from other countries",
   "close-matches": "Not found, close matches shown",
   "several-p-names": "Several variants share that p. name",
+  "several-c-names": "Several entries share that c. name",
+  "other-gene": "Belongs to an overlapping gene",
   "cant-check": "Written in a way the check can't read",
   "not-found": "Not in ClinVar",
   "in-clinvar-tumour-only": "In ClinVar only from tumour tests"
@@ -45,6 +49,7 @@ const SECURITY = {
   "Cache-Control": "no-store",
   "X-Robots-Tag": "noindex, nofollow",
   "X-Content-Type-Options": "nosniff",
+  "Strict-Transport-Security": "max-age=31536000",
   "Referrer-Policy": "no-referrer",
   "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 };
@@ -207,10 +212,10 @@ async function buildStats(env, range, now) {
         (s.hourly || []).forEach((v, i) => { byDay[s.day].hourly[i] += v || 0; });
       }
     } else if (p.startsWith("search/condition/")) {
-      out.conditions.push({ name: decodeURIComponent(p.slice(17)), count: h.count });
+      out.conditions.push({ name: dec(p.slice(17)), count: h.count });
       for (const s of h.stats || []) bump(s.day, "searches", s.daily || 0);
     } else if (p.startsWith("search/")) {
-      out.genes.push({ name: decodeURIComponent(p.slice(7)), count: h.count });
+      out.genes.push({ name: dec(p.slice(7)), count: h.count });
       for (const s of h.stats || []) bump(s.day, "searches", s.daily || 0);
     } else if (p.startsWith("variant-check/")) {
       const k = p.slice(14);

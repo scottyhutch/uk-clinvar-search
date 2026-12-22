@@ -2,7 +2,7 @@
 """Weekly check of the ClinVar page's organisation list against ClinVar's own list of submitters.
 
 It never changes the page. When something needs a person to look at it, it opens a GitHub issue
-(GitHub emails the repository's watchers). What it looks for:
+and assigns it to the repository's owner, so GitHub emails him. What it looks for:
 
   1. An organisation on the page's list that ClinVar no longer has, or that has a new name or country.
   2. A name on the page's list that no longer finds anything in ClinVar's search. The page asks ClinVar
@@ -23,6 +23,9 @@ only the UK page searches ClinVar by organisation name):
      international_ids.json: a new name, a new country (an override may no longer be needed), or gone.
   Its own state is kept in monitor/world_state.json.
 
+And for both pages:
+  10. The weekly data (clinvar-data.raredisease.tools) being more than 12 days old: the weekly build has stopped.
+
 State from the last run is kept in monitor/state.json; the workflow commits it back each week, which
 also stops GitHub switching the scheduled job off after 60 days without repository activity.
 
@@ -37,6 +40,7 @@ STATE = os.path.join(HERE, "state.json")
 WORLD_STATE = os.path.join(HERE, "world_state.json")
 CONFIG = os.path.join(ROOT, "clinvar-data", "config")
 IGNORED = os.path.join(HERE, "ignored_ids.json")
+DATA_URL = "https://clinvar-data.raredisease.tools/latest.json"
 ORG_URL = "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/organization_summary.txt"
 EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi"
 TOOL, EMAIL = "uk-clinvar-live-search", "info@raredisease.tools"
@@ -154,7 +158,7 @@ def open_issue(title, body):
         print("(dry run: no issue opened)\n\n" + title + "\n\n" + body)
         return
     req = urllib.request.Request("https://api.github.com/repos/%s/issues" % repo, method="POST",
-                                 data=json.dumps({"title": title, "body": body}).encode(),
+                                 data=json.dumps({"title": title, "body": body, "assignees": [repo.split("/")[0]]}).encode(),
                                  headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json",
                                           "Content-Type": "application/json", **UA})
     with urllib.request.urlopen(req, timeout=60) as r:
@@ -232,6 +236,17 @@ def save_world_state(ws):
         f.write("}\n")
 
 
+def stale_data():
+    """10 above. ClinVar's release is weekly, so data more than 12 days old means a build was missed."""
+    try:
+        with urllib.request.urlopen(urllib.request.Request(DATA_URL, headers=UA), timeout=60) as r:
+            release = json.load(r)["release"]
+        days = (datetime.date.today() - datetime.date.fromisoformat(release)).days
+        return [("Weekly data", "The weekly data is from ClinVar's release of %s, %d days ago. Look at the \"ClinVar by Country data\" job in the Actions tab." % (release, days))] if days > 12 else []
+    except Exception as e:
+        return [("Weekly data", "The weekly data couldn't be read (%s). Check https://clinvar-data.raredisease.tools/latest.json opens." % type(e).__name__)]
+
+
 def main():
     orgs, release = fetch_orgs()
     listed = page_list()
@@ -306,6 +321,7 @@ def main():
 
     wfind, world_state, world_notes = world_checks(orgs)
     findings.extend(wfind)
+    findings.extend(stale_data())
 
     new_state = {"release": release, "last_run": datetime.date.today().isoformat(), "search_counts": search_counts,
                  "reported": state.get("reported", []),

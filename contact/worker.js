@@ -1,5 +1,5 @@
 // raredisease-contact: the contact form linked from the footers of clinvar.raredisease.tools and /world.
-// GET /  shows the form; POST /send checks it (Turnstile, a hidden field, a rate limit) and emails it
+// GET /  shows the form; POST /send checks it (size, Turnstile, a rate limit) and emails it
 // to Scott with Sophie in Cc, with the visitor's address as Reply-To. Nothing is stored.
 // Its email() handler also passes mail for info@raredisease.tools on to both of them.
 //
@@ -38,9 +38,8 @@ function page(env, { from = "", values = {}, error = "", sent = false } = {}) {
         <input id="email" name="email" type="email" autocomplete="email" required maxlength="${LIMITS.email}" aria-describedby="emailhint" value="${esc(values.email)}">
         <label for="message">Your message</label>
         <textarea id="message" name="message" rows="8" required maxlength="${LIMITS.message}">${esc(values.message)}</textarea>
-        <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
         <div class="cf-turnstile" data-sitekey="${esc(env.TS_SITEKEY)}" data-theme="auto" data-size="flexible"></div>
-        <p class="priv">Your message goes by email to the two people who run this site, so they can reply. It isn't stored on this site. Please don't include anything you wouldn't want to send by email.</p>
+        <p class="priv">Your message goes by email to the two people who run this site, so they can reply. It isn't stored on this site. Cloudflare checks that you're a person, not a bot. Please don't include anything you wouldn't want to send by email.</p>
         <button type="submit">Send message</button>
       </form>`;
   return `<!DOCTYPE html>
@@ -66,7 +65,6 @@ function page(env, { from = "", values = {}, error = "", sent = false } = {}) {
   input, textarea { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
   textarea { resize: vertical; min-height: 9rem; }
   input:focus, textarea:focus, button:focus, a:focus { outline: 3px solid var(--accent); outline-offset: 2px; }
-  .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
   .cf-turnstile { margin: 18px 0 4px; min-height: 65px; }
   .priv { color: var(--muted); font-size: .92rem; margin: 12px 0 16px; }
   button { font: inherit; font-weight: 600; background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 8px; padding: 10px 18px; cursor: pointer; }
@@ -93,6 +91,7 @@ const html = (s, status = 200) => new Response(s, { status, headers: {
   "content-type": "text/html; charset=utf-8",
   "cache-control": "no-store",
   "x-content-type-options": "nosniff",
+  "strict-transport-security": "max-age=31536000",
   "referrer-policy": "strict-origin-when-cross-origin",
   "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src https://challenges.cloudflare.com; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
 } });
@@ -101,8 +100,8 @@ async function turnstileOk(env, token, ip) {
   if (!token) return false;
   const form = new FormData();
   form.append("secret", env.TS_SECRET); form.append("response", token); if (ip) form.append("remoteip", ip);
-  const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
-  const j = await r.json().catch(() => ({}));
+  // if the check itself can't be reached, the visitor is asked to try again and keeps what they wrote
+  const j = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form }).then(r => r.json()).catch(() => ({}));
   return j.success === true && (!j.hostname || j.hostname === "contact.raredisease.tools");
 }
 
@@ -142,9 +141,11 @@ export default {
     const url = new URL(request.url);
     const from = PAGES[url.searchParams.get("from")] ? url.searchParams.get("from") : "";
     if (request.method === "GET" && url.pathname === "/") return html(page(env, { from }));
+    if (request.method === "HEAD" && url.pathname === "/") return html(null);
     if (url.pathname !== "/send") return html(page(env, { from }), 404);
     if (request.method !== "POST") return Response.redirect(url.origin + "/", 303);
 
+    if (Number(request.headers.get("content-length")) > 100000) return html(page(env, { from, error: "That message is too long to send. Please shorten it and try again." }), 413);
     const f = await request.formData().catch(() => null);
     if (!f) return html(page(env, { error: "Something went wrong reading the form. Please try again." }), 400);
     const get = k => String(f.get(k) ?? "");
@@ -152,12 +153,12 @@ export default {
     const values = { name: oneLine(get("name")).slice(0, LIMITS.name), email: oneLine(get("email")), message: get("message").replace(/\r\n/g, "\n").trim() };
     const again = (error, status = 400) => html(page(env, { from: src, values, error }), status);
 
-    if (get("website")) return html(page(env, { from: src, sent: true }));   // the hidden field: quietly drop
     const ip = request.headers.get("cf-connecting-ip") || "";
-    if (env.RL) { const { success } = await env.RL.limit({ key: ip || "none" }); if (!success) return again("You've sent several messages in the last minute. Please wait a minute and try again.", 429); }
     if (!validEmail(values.email)) return again("Please enter your email address, so we can reply.");
     if (!values.message) return again("Please write your message.");
     if (values.message.length > LIMITS.message) return again(`Please keep your message under ${LIMITS.message.toLocaleString("en-GB")} characters.`);
+    // the limit counts messages that are ready to send, so a typo or two doesn't use it up
+    if (env.RL) { const { success } = await env.RL.limit({ key: ip || "none" }); if (!success) return again("You've sent several messages in the last minute. Please wait a minute and try again.", 429); }
     if (!(await turnstileOk(env, get("cf-turnstile-response"), ip))) return again("We couldn't confirm you're not a bot. Please tick the check above Send and try again.", 403);
 
     const when = new Date().toLocaleString("en-GB", { timeZone: "Europe/London", dateStyle: "long", timeStyle: "short" });

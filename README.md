@@ -53,11 +53,11 @@ The page is hosted on Cloudflare (a Worker with static assets, named `uk-clinvar
 - `build_data.py`: reads NHS England's Genomic Testing activity workbooks (Tab 5) and the scan, and writes `data.json` and `scorecard.csv`.
 - `england.py`: adds a new NHS England workbook's England totals to `public/lists/england.json`, for the UK page's chart.
 - `index.html` and `worker.js`: the page, with the figures built into the Worker.
-- `.github/workflows/scorecard-refresh.yml`: reruns the scan and the build and commits the new figures. It runs by hand while the page is in review; its weekly schedule goes back in when the page goes public. **It commits the figures to this repository, which is public, so don't run it before the scorecard goes public or moves to a private repository.**
+- **The figures are private.** `data.json` and `scorecard.csv` aren't kept here, because this repository is public, and `scorecard/.gitignore` stops them being added by accident. The copy in use is inside the live `raredisease-scorecard` Worker: Cloudflare's API returns it (`/workers/scripts/raredisease-scorecard/content/v2`), and a code change is uploaded with those two files put back as they were.
 
 ## Weekly organisation check
 
-Every Tuesday at 18:23 UTC a GitHub job (`.github/workflows/org-check.yml`, script `monitor/check_orgs.py`) compares the page's organisation list with ClinVar's own list of submitters. It never changes the page. When something needs a person to look at it, it opens a GitHub issue, which GitHub emails to the repository's watchers. It flags:
+Every Tuesday at 18:37 UTC a GitHub job (`.github/workflows/org-check.yml`, script `monitor/check_orgs.py`) compares the page's organisation list with ClinVar's own list of submitters. It never changes the page. When something needs a person to look at it, it opens a GitHub issue and assigns it to the repository's owner, so GitHub emails him. The same goes for a run that fails. It flags:
 
 - an organisation on the list that ClinVar no longer has, or that has a new name or country;
 - a name on the list that no longer finds anything in ClinVar's search (the page searches ClinVar by organisation name, because ClinVar's search has no organisation-ID field, so a rename would make that organisation's records drop out quietly);

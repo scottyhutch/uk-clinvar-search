@@ -42,7 +42,7 @@ with open(orgfile, encoding="utf8") as f:
 # ---- classification codes ---------------------------------------------------
 GROUP = {"pathogenic": "PLP", "likely pathogenic": "PLP", "pathogenic/likely pathogenic": "PLP",
          "pathogenic, low penetrance": "PLP", "likely pathogenic, low penetrance": "PLP",
-         "uncertain significance": "VUS", "benign": "BLB", "likely benign": "BLB", "benign/likely benign": "BLB"}
+         "uncertain significance": "VUS", "vus-low": "VUS", "vus-mid": "VUS", "vus-high": "VUS", "benign": "BLB", "likely benign": "BLB", "benign/likely benign": "BLB"}
 cls_table, rev_table, overall_table = {}, {}, {"": 0}   # overall: ClinVar's own view of the variant; 0 is none
 
 

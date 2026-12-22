@@ -14,8 +14,8 @@
 {
 "id": "243174",
 "name": "Northern Molecular Genetics Service, Newcastle Upon Tyne Hospitals NHS Foundation Trust",
-"cat": "Other NHS lab or clinical service (no hub named)",
-"hub": ""
+"cat": "NHS Genomic Laboratory Hub (lab within the hub)",
+"hub": "North East and Yorkshire"
 },
 {
 "id": "280848",
@@ -140,8 +140,8 @@
 {
 "id": "500289",
 "name": "Genetics Laboratories, Oxford Radcliffe Hospitals NHS Trust",
-"cat": "Other NHS lab or clinical service (no hub named)",
-"hub": ""
+"cat": "NHS Genomic Laboratory Hub (lab within the hub)",
+"hub": "Central and South"
 },
 {
 "id": "500536",
@@ -214,14 +214,14 @@
 {
 "id": "505642",
 "name": "Centre for Genomic Medicine, Manchester, Central Manchester University Hospitals",
-"cat": "Other NHS lab or clinical service (no hub named)",
-"hub": ""
+"cat": "NHS Genomic Laboratory Hub (lab within the hub)",
+"hub": "North West"
 },
 {
 "id": "505647",
 "name": "Oxford Medical Genetics Laboratories, Oxford University Hospitals NHS Foundation Trust",
-"cat": "Other NHS lab or clinical service (no hub named)",
-"hub": ""
+"cat": "NHS Genomic Laboratory Hub (lab within the hub)",
+"hub": "Central and South"
 },
 {
 "id": "505685",
@@ -390,8 +390,8 @@
 {
 "id": "506925",
 "name": "Wessex Regional Genetics Laboratory, Salisbury District Hospital",
-"cat": "Other NHS lab or clinical service (no hub named)",
-"hub": ""
+"cat": "NHS Genomic Laboratory Hub (lab within the hub)",
+"hub": "Central and South"
 },
 {
 "id": "507034",
@@ -420,8 +420,8 @@
 {
 "id": "507445",
 "name": "St George's Genomics Service, St George's University Hospitals NHS FT",
-"cat": "Other NHS lab or clinical service (no hub named)",
-"hub": ""
+"cat": "NHS Genomic Laboratory Hub (lab within the hub)",
+"hub": "South East"
 },
 {
 "id": "507449",

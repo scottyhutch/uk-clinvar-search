@@ -38,16 +38,17 @@ const VariantName = (() => {
     if ((m = t.match(/Δ([a-z])(\d+)/i)) && AA[m[1].toUpperCase()]) return { q: "p." + aa3(m[1]) + m[2] + "del", whole: true };      // ΔF508
     if ((m = t.match(new RegExp("(?:^|p\\.?|[^a-z])[\\[(]*(" + THREE + ")\\s?(\\d+)(.*)$", "i")))) [, ref, pos, rest] = m;            // p.Arg398..., Arg398...
     else if ((m = t.match(/(?:^|[^a-z])p\.?\s*[\[(]*([a-z*])(\d+)(.*)$/i)) && AA[m[1].toUpperCase()]) [, ref, pos, rest] = m;        // p.R398...
+    else if ((m = t.match(/(?:^|[\s:,(-])([a-z])(\d+)(_[a-z*]\d+(?:del|dup|ins).*)$/i)) && AA[m[1].toUpperCase()]) [, ref, pos, rest] = m;      // S1042_S1043del
     else if ((m = t.match(/^\s*\(?([a-z])(\d+)((?:[a-z*]|del|dup|stop|fs|[a-z]fs)?.*)$/i)) && AA[m[1].toUpperCase()] && /^(?:[a-z*](?![a-z])|del|dup|stop|ter(?![a-z])|[a-z]?fs)/i.test(m[3])) [, ref, pos, rest] = m;   // R398X, F508del
     else if ((m = t.match(/^\s*\(?([a-z])(\d+)()\)?\s*$/i)) && AA[m[1].toUpperCase()]) [, ref, pos, rest] = m;                 // R398
-    else if ((m = t.match(/[\s:,(_-]([a-z])(\d+)((?:[a-z*](?![a-z0-9])|del(?![a-z])|dup(?![a-z])|stop|ter(?![a-z])|[a-z]?fs).*)$/i)) && AA[m[1].toUpperCase()]) [, ref, pos, rest] = m;   // CACNA1C G406R, as papers write it
+    else if ((m = t.match(/[\s:,(-]([a-z])(\d+)((?:[a-z*](?![a-z0-9])|del(?![a-z])|dup(?![a-z])|stop|ter(?![a-z])|[a-z]?fs).*)$/i)) && AA[m[1].toUpperCase()]) [, ref, pos, rest] = m;   // CACNA1C G406R, as papers write it
     if (!ref) return null;
     const at = "p." + aa3(ref) + pos; rest = rest.trim();
     let x;
     if ((x = rest.match(new RegExp("^_(" + THREE + "|[a-z*])(\\d+)(del\\s*ins|del|dup|ins)?((?:" + THREE + "|[a-z*])*)", "i"))) && aa3(x[1])) {
       const kind = (x[3] || "").toLowerCase().replace(/\s/g, "");
       let tail = "";
-      if (/ins$/.test(kind) && x[4]) tail = new RegExp("^(?:" + THREE + ")+$", "i").test(x[4]) ? x[4] : [...x[4]].map(aa3).join("");
+      if (/ins$/.test(kind) && x[4]) { const t3 = x[4].replace(/\*/g, "Ter"); tail = new RegExp("^(?:" + THREE + ")+$", "i").test(t3) ? t3 : [...x[4]].map(aa3).join(""); }
       return { q: at + "_" + aa3(x[1]) + x[2] + kind + tail, whole: !!kind };
     }
     // a frameshift: ClinVar keeps only "fs", so a name like p.Glu23Valfs*17 can't be told from others at that place
@@ -65,7 +66,8 @@ const VariantName = (() => {
   // What was typed: { kind: "c" | "p" | "n" | "other", q, whole, shared, p, why }
   //   whole:  names one change, so "not found" is an answer; if false it is part of a name, and only suggestions make sense
   //   shared: several different changes carry this name in ClinVar, so it is only ever a list to pick from
-  //   p:      the p. name typed alongside a c. name
+  //   p:      the p. name typed alongside a c. name (saidP: it was written as one, with "p.")
+  //   range:  the same change with an underscore, when a hyphen was typed between two positions (c.68-69del)
   //   why:    "several" (more than one variant), "old" (numbering from before c. names) or "other" (not a c. or p. name)
   function read(raw) {
     const text = String(raw || "").replace(/[\u2010-\u2015\u2212]/g, "-").replace(/\u00a0/g, " ").trim();
@@ -82,10 +84,11 @@ const VariantName = (() => {
     const lit = (body.match(/(?:^|[^a-z.])(c\.\S+)/i) || [])[1];      // as typed, for names of whole exons and repeats
     const c = typedC ? readC(body, true) : /^[*-]?\d+(?:[+-]\d+)?(?:_[*-]?\d+(?:[+-]\d+)?)?\s*(?:[acgt]\s*>|del|dup|ins|inv)/i.test(body) ? readC(body, false) : null;
     if (c) {
-      // 185delAG, 5382insC: one position with several letters gone, or letters put in at one position, is the older numbering
-      if (!typedC && c.single && (c.ins || (c.letters && !/^\d+$/.test(c.letters) && c.letters.length > 1))) return other("old");
+      const r = c.q.match(/^c\.(\d+)-(\d+)((?:del|dup|ins|inv).*)$/), range = r && +r[2] > +r[1] ? "c." + r[1] + "_" + r[2] + r[3] : "";
+      // 185delAG, 5382insC: one position with several letters gone, or letters put in at one position, is the older numbering, whether or not "c." is in front
+      if (!range && c.single && (c.ins || (c.letters && !/^\d+$/.test(c.letters) && c.letters.length > 1))) return other("old");
       const p = readP(body.replace(/^.*?(?=p\.|\()/i, "")) || null;
-      return { kind: "c", q: c.q, whole: c.whole, odd: !!c.odd, p, lit: lit ? trim(key(lit.replace(/[,;.]+$/, ""))) : "" };
+      return { kind: "c", q: c.q, whole: c.whole, odd: !!c.odd, p, range, saidP: /(?:^|[^a-z])p\.\s*[\[(]*[a-z*]/i.test(body), lit: lit ? trim(key(lit.replace(/[,;.]+$/, ""))) : "" };
     }
     if (lit) return { kind: "c", q: "", whole: false, odd: true, p: null, lit: trim(key(lit.replace(/[,;.]+$/, ""))) };
     const p = readP(body);
@@ -116,20 +119,54 @@ const VariantName = (() => {
     }
     return best;
   }
-  // exact: names that are this variant; near: names it could be, best first; pBased: near came from the p. name instead
-  function find(names, v) {
-    const all = [...new Set(names.filter(Boolean))], hit = (x, n) => all.filter(s => match(s, x) === n);
+  // ClinVar lists a variant under every gene it overlaps, named for one of them: a search of CACNA1C also brings in
+  // NM_152640.5(DCP1B):c.80A>G. Its c. name counts along the other gene, so it's never an answer about this one.
+  const geneOf = name => (String(name || "").match(/^[^:(]*\(([^()]+)\):/) || [])[1] || "", txOf = name => (String(name || "").match(/^(N[MR]_\d+)/) || [])[1] || "";
+  // a combination, such as c.[20A>T;249G>Y], isn't the same as one of its parts
+  const combined = name => /\[[^\]]*;/.test(String(name || ""));
+  // exact: names that are this variant; near: names it could be, best first; pBased: near came from the p. name instead;
+  // range: near came from reading a hyphen as an underscore; genes: the genes searched;
+  // elsewhere: nothing in those genes has this name, but a record named for an overlapping gene does
+  function find(names, v, genes, typedTx) {
+    const r = findOurs(names, v, genes), all = genes ? findOurs(names, v).exact : [], theirs = typedTx ? all.filter(n => txOf(n) === typedTx && !r.exact.includes(n)) : [];
+    if (theirs.length && !r.exact.some(n => txOf(n) === typedTx)) return { exact: [], near: [], elsewhere: theirs };      // the NM_ code typed is the overlapping gene's
+    if (genes && !r.exact.length && !r.near.length) r.elsewhere = all.filter(n => !combined(n));      // only in an overlapping gene's records
+    return r;
+  }
+  function findOurs(names, v, genes) {
+    const mine = new Set((genes || []).map(g => g.toUpperCase())), ours = n => { const g = geneOf(n); return !mine.size || !g || g.split(/[,;]\s*/).some(x => mine.has(x.toUpperCase())); };
+    const all = [...new Set(names.filter(n => n && ours(n)))], hit = (x, n) => all.filter(s => match(s, x) === n);
     const sorted = (list, x) => { const at = (x.q.match(/\d+/) || [""])[0], place = s => { const m = key(s).match(new RegExp(x.kind === "p" ? "p\\.[a-z]{3}(\\d+)" : "c\\.[*-]?(\\d+)")); return m && m[1] === at ? 0 : 1; }; return list.sort((a, b) => place(a) - place(b) || a.length - b.length || a.localeCompare(b)); };
     const e = v.lit && (v.odd || !v.whole) ? all.filter(s => key(s).includes("|" + v.lit + "|") || key(s).includes(":" + v.lit + "|")) : [];
     if (!e.length) e.push(...hit(v, 2));
     if (v.shared) return { exact: [], near: sorted(e, v), shared: true };
-    if (e.length) return { exact: e, near: [] };
+    if (e.length) { const one = e.filter(n => !combined(n)); return one.length || v.lit && v.odd ? { exact: one.length ? one : e, near: [] } : { exact: [], near: sorted(e, v) }; }
     const near = v.kind === "c" || v.kind === "p" ? hit(v, 1) : [];
     if (near.length) return { exact: [], near: sorted(near, v) };
+    if (v.range) { const r = hit({ ...v, q: v.range }, 2); if (r.length) return { exact: [], near: r, range: true }; }
     if (v.p) { const x = { ...v.p, kind: "p" }, viaP = [...hit(x, 2), ...(x.whole ? [] : hit(x, 1))]; if (viaP.length) return { exact: [], near: sorted(viaP, x), pBased: true }; }
     return { exact: [], near: [] };
   }
-  return { read, match, find };
+  // when one c. name fits several entries: the one on the report's NM_ code, else the one on the code ClinVar uses for most of
+  // the gene's variants. others: the rest, to be flagged. "" if neither settles it, and the person has to pick.
+  function choose(exact, typedTx, main) {
+    if (exact.length < 2) return { use: exact[0] || "", others: [] };
+    const by = tx => tx ? exact.filter(n => txOf(n) === tx) : [], typed = by(typedTx), usual = by(main);
+    if (typed.length === 1) return { use: typed[0], others: [] };
+    if (!typedTx && new Set(exact.map(geneOf)).size === 1 && usual.length === 1) return { use: usual[0], others: exact.filter(n => n !== usual[0]) };
+    return { use: "", others: exact };
+  }
+  // the NM_ code, with its version, that most of a gene's names are on
+  function mainTx(names, gene) {
+    const c = {}; for (const n of names) { const m = String(n || "").match(/^N[MR]_\d+\.\d+/); if (m && (!gene || geneOf(n).toUpperCase() === gene.toUpperCase())) c[m[0]] = (c[m[0]] || 0) + 1; }
+    return (Object.entries(c).sort((a, b) => b[1] - a[1])[0] || [""])[0];
+  }
+  // a c. name and a p. name were both typed, and ClinVar's p. name for that c. name is a different one: what ClinVar has, else ""
+  function pMismatch(name, v) {
+    const p = (String(name || "").match(/\((p\.[^()]+)\)/) || [])[1];
+    return v.kind === "c" && v.saidP && v.p && v.p.whole && p && match(name, { ...v.p, kind: "p" }) !== 2 ? p : "";
+  }
+  return { read, match, find, choose, mainTx, geneOf, txOf, pMismatch };
 })();
 // "2025-08-16" as "16 August 2025"
 const longDate = iso => /^\d{4}-\d{2}-\d{2}/.test(iso || "") ? new Date(iso.slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : "";

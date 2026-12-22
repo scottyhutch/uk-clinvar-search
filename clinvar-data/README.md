@@ -23,11 +23,11 @@ Builds the data behind ClinVar by Country (clinvar.raredisease.tools/world) from
 
 ## Publishing
 
-- **Schedule:** Thursdays 06:41 UTC, and again on Fridays in case a holiday delays ClinVar's release. A run first compares ClinVar's `.md5` file with `source_md5` in the live `latest.json` and stops if they match.
-- **Checks:** `sanity.py` stops the run before anything is published if the XML ended early, the totals don't reconcile, the file count or a file size passes Cloudflare's limits, CHAMP1, TSC1 or BRCA1 look wrong, `conditions.json` is missing or short (fewer than 7,000 conditions, or tuberous sclerosis without TSC1, TSC2 and its totals), submissions fell more than 2% since last week, or the NHS labs in England have fewer than 8,000 submissions or fell more than 10%.
+- **Schedule:** Thursdays 06:52 UTC, and again on Fridays in case a holiday delays ClinVar's release. A run first compares ClinVar's `.md5` file with `source_md5` in the live `latest.json` and stops if they match.
+- **Checks:** `sanity.py` stops the run before anything is published if the XML ended early, the totals don't reconcile, the file count or a file size passes Cloudflare's limits, CHAMP1, TSC1 or BRCA1 look wrong, tumour-only submissions, review statuses or kinds of classification look as if ClinVar has moved them in its XML, `conditions.json` is missing or short (fewer than 7,000 conditions, or tuberous sclerosis without TSC1, TSC2 and its totals), submissions fell more than 2% since last week, or the NHS labs in England have fewer than 8,000 submissions or fell more than 10%.
 - **Two weeks live:** `make_site.py` publishes this week's folder and last week's, which the run fetches from the previous GitHub Release (`clinvar-data-<release>`, newest four kept), plus `latest.json` and `_headers` (open CORS, and caching).
 - **Deploy:** `wrangler deploy` with `wrangler.jsonc`, which names only the Worker, its compatibility date and the assets folder, and turns off the `workers.dev` address and preview URLs. The custom domain is set in the Cloudflare dashboard, so the deploy key needs only the `clinvar-data` Worker's Editor role. The run needs two repository secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-- **On failure:** the run opens a GitHub issue. Last week's data stays live.
+- **On failure:** the run, if it fails, is cancelled or times out, opens a GitHub issue assigned to the repository's owner, so GitHub emails him. Last week's data stays live. The Tuesday organisation check also says so if the live data is ever more than 12 days old.
 - **Asset hashes:** if you ever upload through the API instead of Wrangler, use 32-character hashes. Shorter ones upload without error but every file then fails with HTTP 500 (found 21 December 2026).
 
 ## Run
