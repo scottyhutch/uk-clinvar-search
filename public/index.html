@@ -376,7 +376,6 @@
     <p id="englead"></p>
     <div class="echart"><div id="eng1"></div><div id="eng2"></div><div class="etip" aria-hidden="true"></div></div>
     <p class="small muted ekey">February 2024: UK lab guidelines made sharing with ClinVar a requirement for NHS labs in England</p>
-    <p class="small muted">The two wouldn't match even if every lab shared everything: many tests find nothing to share, and one record covers every family with that variant.</p>
     <details class="help"><summary>Figures by quarter, and sources</summary>
       <div class="scroll" role="region" aria-label="Figures by quarter" tabindex="0"><table id="engtable"></table></div>
       <p class="small" id="engsrc"></p>
@@ -1127,7 +1126,8 @@ function engChart(box, rows, col, title, colour, step, tip) {
   const at = rows.findIndex(r => r[0] === "2024-01-01"); if (at >= 0) { const x = L + (at + 1.6 / 3) * sw; svg.append(mk("line", { x1: x, x2: x, y1: T - 4, y2: T + ph, stroke: "var(--warn)", "stroke-width": 2, "stroke-dasharray": "4 3" })); }
   rows.forEach((r, i) => {
     const v = r[col], x = L + i * sw + gap / 2;
-    if (v) { const h = Math.max(1, v / max * ph), y = T + ph - h, q = Math.min(4, bw / 2, h); svg.append(mk("path", { d: "M" + x + "," + (T + ph) + "V" + (y + q) + "Q" + x + "," + y + " " + (x + q) + "," + y + "H" + (x + bw - q) + "Q" + (x + bw) + "," + y + " " + (x + bw) + "," + (y + q) + "V" + (T + ph) + "Z", fill: colour })); }
+    if (v) { const h = Math.max(1, v / max * ph), y = T + ph - h, q = Math.min(4, bw / 2, h); svg.append(mk("path", { d: "M" + x + "," + (T + ph) + "V" + (y + q) + "Q" + x + "," + y + " " + (x + q) + "," + y + "H" + (x + bw - q) + "Q" + (x + bw) + "," + y + " " + (x + bw) + "," + (y + q) + "V" + (T + ph) + "Z", fill: colour, ...(i === rows.length - 1 ? { "fill-opacity": .3, stroke: colour } : {}) })); }
+    if (v && i === rows.length - 1) svg.append(mk("text", { x: W - R, y: T + ph - Math.max(...rows.slice(-4).map(x => x[col] || 0)) / max * ph - 6, "text-anchor": "end" }, "so far"));      // this quarter isn't over: paler, and labelled
     if (r[0].slice(5, 7) === "01" || !i) svg.append(mk("text", { x: i ? x + bw / 2 : L, y: H - 5, "text-anchor": i ? "middle" : "start" }, r[0].slice(0, 4)));
     const hit = mk("rect", { x: L + i * sw, y: T, width: sw, height: ph, fill: "transparent" });
     const show = () => { tip.textContent = r[1] + (r[0] === rows[rows.length - 1][0] ? " so far" : "") + ": " + (v == null ? "not published yet" : fmt(v)); const o = box.offsetLeft + L + (i + .5) * sw, w = box.parentElement.clientWidth; tip.style.display = "block"; const half = tip.offsetWidth / 2 + 2; tip.style.left = Math.min(Math.max(o, half), w - half) + "px"; tip.style.top = box.offsetTop + T + "px"; };
@@ -1156,7 +1156,7 @@ async function england() {
 }
 england().then(d => {
   const month = iso => new Date(iso + "T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-  $("englead").append("From " + month(d.since.from) + " to " + month(d.last_month) + ", they reported ", el("strong", { text: fmt(d.since.tests) + " rare and inherited disease tests" }), " and added ", el("strong", { text: fmt(d.since.new_records) + " new records" }), " to ClinVar. That's about " + Math.round(d.since.new_records / d.since.tests * 1000) + " for every 1,000 tests.");
+  $("englead").append("From " + month(d.since.from) + ", the first full quarter after the guidelines changed, to " + month(d.last_month) + ", they reported ", el("strong", { text: fmt(d.since.tests) + " rare and inherited disease tests" }), " and added ", el("strong", { text: fmt(d.since.new_records) + " new records" }), " to ClinVar. That's about " + Math.round(d.since.new_records / d.since.tests * 1000) + " for every 1,000 tests. The two would never match exactly: many tests find nothing to share, and one record covers every family with that variant.");
   const t = $("engtable"); t.append(el("thead", {}, el("tr", {}, ...["Quarter", "Tests", "New records"].map(h => el("th", { scope: "col", text: h })))), el("tbody", {}, ...d.quarters.map((q, i) => el("tr", {}, el("td", { text: q[1] + (i === d.quarters.length - 1 ? " so far" : "") }), el("td", { text: q[2] == null ? "not yet" : fmt(q[2]) }), el("td", { text: fmt(q[3]) })))));
   $("engsrc").append("England only: NHS England's test figures don't cover Scotland, Wales or Northern Ireland. Tests are from ", el("a", { href: "https://www.england.nhs.uk/statistics/statistical-work-areas/genomic-testing-activity/", target: "_blank", rel: "noopener", text: "NHS England's genomic testing activity" }), ", up to " + month(d.last_month) + ", and don't include tumour tests. Records are from ClinVar's weekly release of " + longDate(d.clinvar) + ": the first time an NHS lab in England shared its classification of a variant. A lab that uploads a backlog shows as a spike. New records are added here every week, and tests each quarter when NHS England publishes them.");
   $("england").classList.remove("hidden");
