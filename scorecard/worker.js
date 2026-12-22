@@ -42,13 +42,14 @@ export default {
   async fetch(request, env) {
     const isPublic = env.PUBLIC === "true";
     if (request.method !== "GET" && request.method !== "HEAD") return respond("Not allowed.", 405, "text/plain; charset=utf-8", isPublic, { Allow: "GET, HEAD" });
+    // Phones ask for the site's icon without sending the login: answer "not found" rather than prompt for the password again
+    const f = FILES[new URL(request.url).pathname];
+    if (!f) return respond("Not found.", 404, "text/plain; charset=utf-8", isPublic);
     const { status, wait } = await allowed(request, env);
     if (status === 429) return respond("Too many wrong passwords. Try again in " + (wait > 60 ? Math.ceil(wait / 60) + " minutes." : "a minute."), 429, "text/plain; charset=utf-8", false, { "Retry-After": String(wait) });
     if (status !== 200) {
       return respond("Password needed.", 401, "text/plain; charset=utf-8", false, { "WWW-Authenticate": 'Basic realm="raredisease.tools stats", charset="UTF-8"' });
     }
-    const f = FILES[new URL(request.url).pathname];
-    if (!f) return respond("Not found.", 404, "text/plain; charset=utf-8", isPublic);
     return respond(request.method === "HEAD" ? null : f[0], 200, f[1], isPublic, f[2]);
   }
 };
