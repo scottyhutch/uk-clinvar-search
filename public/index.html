@@ -988,15 +988,16 @@ function checkVariant(auto) {
   const F = VariantName.find([...L.uk.map(r => r.variant), ...uids.map(title)], v), isIt = new Set(F.exact), near = F.near;
   const ukExact = L.uk.filter(r => isIt.has(r.variant)), wExact = uids.filter(u => isIt.has(title(u)));
   const unread = w.about && !ukExact.length && !pend && new Set(wExact.map(title)).size === 1 ? wExact.filter(u => !w.about[u]) : [];
-  if (unread.length && !w.unreadable) {
+  const gaveUp = w.unreadable = w.unreadable || new Set();      // records ClinVar wouldn't send; pressing Check again asks once more
+  if (unread.length && (auto !== true || !unread.some(u => gaveUp.has(u)))) {
     if (auto !== true) vAwaiting = true;
     lastOutcome = ""; lastMatch = ""; fillMsg();
     box.append(el("p", { text: "It's in ClinVar. Reading who has shared it." }));
     const again = () => { if (lastCheck && lastCheck.world.about === w.about && $("v").value.trim() === raw) checkVariant(true); };
     fetchRecords(unread, () => {}).then(x => {
-      Object.assign(w.about, x.about); if (x.missing.length) w.unreadable = true;
+      Object.assign(w.about, x.about); x.missing.forEach(u => gaveUp.add(u));
       for (const u in x.about) { w.recScv[u] = x.about[u].n; w.recCls[u] = x.about[u].cls; }
-    }).catch(() => { w.unreadable = true; }).then(again);
+    }).catch(() => unread.forEach(u => gaveUp.add(u))).then(again);
     return;
   }
   const wsubs = wExact.reduce((a, u) => a + (w.recScv[u] || 0), 0);
