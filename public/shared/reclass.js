@@ -14,6 +14,9 @@ const Reclass = (() => {
   const num = n => n.toLocaleString("en-GB"), cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const month = n => new Date(Date.UTC(Math.floor(n / 100), n % 100 - 1, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   const css = node("style"); css.textContent = `
+    fieldset.who.hidden { display: none; }
+    #moved > .reclass { margin-top: 24px; } .reclass > :first-child { margin-top: 0; }
+    @media (min-width: 60rem) { .reclass p { max-width: none; } }
     .moves { display: grid; grid-template-columns: minmax(0, auto) minmax(30px, 1fr) auto; gap: 7px 12px; align-items: center; margin: 12px 0; font-size: .93rem; }
     .moves .bar { height: 10px; border-radius: 0 4px 4px 0; min-width: 2px; }
     .moves b { font-variant-numeric: tabular-nums; text-align: right; }
