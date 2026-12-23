@@ -273,6 +273,18 @@
   .msgdone { border-left: 3px solid var(--blb); padding-left: 10px; }
   #results.whyonly > :not(.cols), #results.whyonly .col:not(.whycol) { display:none; }
   #results.whyonly .cols { grid-template-columns: minmax(0, 1fr); margin-top: 0; }
+  /* wide screens: text runs as far as the boxes do, long text takes two columns, and closed sections sit side by side */
+  @media (min-width: 60rem) {
+    .lede, .whyline { max-width: none; font-size: 1.1rem; }
+    .foot p, .note, #shown, .panel.eng > p, .cols p { max-width: none; }
+    .two, ul.notes { columns: 2; column-gap: 40px; }
+    .two p { max-width: none; } .two h3 { break-after: avoid; } .two > :first-child { margin-top: 0; }
+    ul.notes li { max-width: none; break-inside: avoid; }
+    .pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px 20px; margin-top: 24px; }
+    .pair > details.more { margin: 0 !important; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 18px; }
+    .pair > details.more[open] { grid-column: 1 / -1; padding-bottom: 18px; }
+    .pair > details.more > .panel { background: none; border: 0; padding: 0; }
+  }
 </style>
 </head>
 <body>
@@ -347,6 +359,7 @@
     </div>
     </div>
     </div>
+    <div class="pair">
     <details class="more">
     <summary>See more detail</summary>
     <div class="toolbar">
@@ -377,14 +390,18 @@
       <div class="scroll" role="region" aria-label="UK organisations" tabindex="0" style="margin-top:8px"><table id="orgs" class="cards"></table></div>
     </details>
     </details>
+    </div>
   </section>
 
+  <div class="pair">
   <details class="more" id="whyclinvar">
     <summary><h2>What is ClinVar, and why does it matter to me?</h2></summary>
+    <div class="two">
     <p>ClinVar is a free public database where labs around the world share the gene changes they've found, and whether they think each one causes a condition. Seeing how other labs have classified a variant can help turn an uncertain result into a clear one. ClinVar is written for labs and doctors, not families, which is why we made this page.</p>
     <h3>Aren't there other databases?</h3>
     <p>There are other databases, and labs use several. In 2024, UK lab guidelines made sharing to ClinVar a requirement for NHS labs in England. The current guidelines (ACGS 2026) say variant classification data must be shared in public databases, and name ClinVar, <span class="nw">CanVar-UK</span> and DECIPHER. ClinVar is free, and anyone can see it, so doctors and labs anywhere in the world can check how a variant has been classified. Genomics England also uses it to help decide which variants to flag in the Generation Study, a research study offering genome sequencing to newborn babies.</p>
     <p>Some labs share in other ways. In DECIPHER, a record only becomes open to everyone if the patient has given separate consent for it. Without that, it is visible only to the centre that entered it and to approved groups of centres, such as NHS centres sharing within DECIPHER. For cancer genes, UK labs share through <span class="nw">CanVIG-UK</span>, a national network whose <span class="nw">CanVar-UK</span> database uses a secure portal. Families, doctors outside these networks, and the patient groups funding research into treatments can't see records that aren't open. <span class="nw">CanVIG-UK</span> has also put some of its classifications on ClinVar, and this page counts them.</p>
+    </div>
   </details>
 
   <details class="more hidden" id="england">
@@ -399,6 +416,7 @@
     </details>
     </div>
   </details>
+  </div>
 
 
   <footer class="foot">
@@ -1074,7 +1092,7 @@ function checkVariant(auto) {
     if (pick.use && pick.others.length) out.push(el("p", {}, el("strong", { text: "ClinVar has the same c. name on another NM_ code too. " }), "It can be a different change, so only pick it if that code is on your report:"), ...alts(pick.others, true));
     return out;
   };
-  const toDo = () => { const a = el("a", { href: "#why", text: "Why sharing your variant matters" }); return el("p", { class: "noprint" }, "To get it shared from the UK, see ", a, " below."); };
+  const toDo = () => { const a = el("a", { href: "#why", text: "Why sharing your variant matters" }); return el("p", { class: "noprint" }, "To get it shared from the UK, see ", a, "."); };
   const pNames = v.kind === "p" ? [...new Set([...ukExact.map(r => r.variant), ...wExact.map(title)])] : cNames;
   const intlHere = (L.intl || []).some(r => !r.somaticOnly && wExact.includes(r.vid));      // an international database listed under the UK has shared it
   const tumourOnly = !ukExact.length && wExact.length > 0 && !wsubs;

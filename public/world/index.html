@@ -266,7 +266,10 @@
 
   /* two columns on wide screens: variant check beside the labs */
   .cols { display:grid; grid-template-columns: minmax(0, 1fr); gap: 0 28px; margin-top: 22px; }
-  @media (min-width: 64rem) { .cols { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; } }
+  @media (min-width: 64rem) { .cols { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; }
+    /* once there's a note to send it sits beside the result, and the labs move underneath */
+    .cols:has(#ask:not(.hidden)) > .col { grid-column: 1 / -1; }
+    .cols:has(#ask:not(.hidden)) > .col:first-child { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; align-items: start; margin-bottom: 26px; } }
   .cols h2, .wide h2 { margin-top: 0; }
   .col + .col { margin-top: 26px; }
   @media (min-width: 64rem) { .col + .col { margin-top: 0; } }
@@ -293,6 +296,18 @@
   #vtx:empty { display:none; }
   .gate { margin: 10px 0; }
   details.more { margin-top: 26px; }
+  /* wide screens: text runs as far as the boxes do, long text takes two columns, and closed sections sit side by side */
+  @media (min-width: 60rem) {
+    .lede, .whyline { max-width: none; font-size: 1.1rem; }
+    .foot p, .note, #shown, .panel.eng > p, .cols p { max-width: none; }
+    .two, ul.notes { columns: 2; column-gap: 40px; }
+    .two p { max-width: none; } .two h3 { break-after: avoid; } .two > :first-child { margin-top: 0; }
+    ul.notes li { max-width: none; break-inside: avoid; }
+    .pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px 20px; margin-top: 24px; }
+    .pair > details.more { margin: 0 !important; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 18px; }
+    .pair > details.more[open] { grid-column: 1 / -1; padding-bottom: 18px; }
+    .pair > details.more > .panel { background: none; border: 0; padding: 0; }
+  }
 </style>
 </head>
 <body>
@@ -379,6 +394,7 @@
       <div class="scroll" role="region" aria-label="All countries" tabindex="0"><table id="countries" class="cards"></table></div>
     </div>
 
+    <div class="pair">
     <details class="more" id="moredetail">
     <summary>See every submission and download the data</summary>
     <div class="toolbar">
@@ -406,6 +422,7 @@
       <li>We count which country and gene or condition are searched, whether a variant was found and how often the note is copied, but not who searched or which variant. Your variant never leaves your device. We can also see roughly where visitors are (country, and region within the UK).</li>
     </ul>
     </details>
+    </div>
   </section>
 
   <footer class="foot">
@@ -932,7 +949,7 @@ async function checkVariant(auto) {
   };
   // nothing on this gene has that name, but a record named for a gene that overlaps it does
   const elsewhere = F.elsewhere || [], og = VariantName.geneOf(elsewhere[0]), otherGene = og && (elsewhere.some(n => txIn && VariantName.txOf(n) === txIn) || new RegExp("(^|[^A-Za-z0-9])" + og.replace(/[^A-Za-z0-9]/g, "\\$&") + "([^A-Za-z0-9]|$)", "i").test(raw)) ? og : "";
-  const askLink = () => { $("ask").classList.remove("hidden"); return el("p", { class: "noprint" }, "To ask whether it could be shared " + inC(c) + ", see ", el("a", { href: "#ask", text: "Ask about sharing your variant" }), " below."); };
+  const askLink = () => { $("ask").classList.remove("hidden"); return el("p", { class: "noprint" }, "To ask whether it could be shared " + inC(c) + ", see ", el("a", { href: "#ask", text: "Ask about sharing your variant" }), "."); };
   const uncertain = list => list.some(s => /uncertain|conflicting/i.test(s.cls)) ? el("p", {}, el("strong", { text: "Uncertain or conflicting results can change as more evidence is shared." }), " Ask your genetics team when yours was last reviewed.") : null;
   const scope = gene ? gene : isMulti() ? "the " + V.sel.genes.length + " genes for " + V.sel.label : V.sel.genes[0];
   const pNames = v.kind === "p" ? [...new Set(exact.map(r => r.name))] : cNames;
