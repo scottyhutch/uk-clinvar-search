@@ -1110,8 +1110,8 @@ function checkVariant(auto) {
   };
   // whether a lab has ever changed its mind about it: only for a sure match, and with a way to ask for the result to be looked at again
   const vids = [...new Set([...ukExact.map(r => r.vid), ...wExact])], history = () => w.moved && lastSure() ? Reclass.answer(w.moved, vids, offUsual(lastSure())) : [];
-  const askAgain = () => el("p", { class: "noprint" }, "There's ", el("a", { href: "#why", text: "a message for that" }), " below.");
-  const toDo = () => { const a = el("a", { href: "#why", text: "Why sharing your variant matters" }); return el("p", { class: "noprint" }, "To get it shared from the UK, see ", a, " below."); };
+  const askAgain = () => el("p", { class: "noprint" }, "There's ", el("a", { href: "#why", text: "a message for that" }), ".");
+  const toDo = () => { const a = el("a", { href: "#why", text: "Why sharing your variant matters" }); return el("p", { class: "noprint" }, "To get it shared from the UK, see ", a, "."); };
   const pNames = v.kind === "p" ? [...new Set([...ukExact.map(r => r.variant), ...wExact.map(title)])] : cNames;
   const intlHere = (L.intl || []).some(r => !r.somaticOnly && wExact.includes(r.vid));      // an international database listed under the UK has shared it
   const lastSure = () => { const n = [...new Set([...ukExact.map(r => r.variant), ...wExact.map(title)])]; return n.length === 1 && !warnOf(n[0]) ? n[0] : ""; };
