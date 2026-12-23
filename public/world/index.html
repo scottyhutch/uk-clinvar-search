@@ -293,6 +293,18 @@
   #vtx:empty { display:none; }
   .gate { margin: 10px 0; }
   details.more { margin-top: 26px; }
+  /* wide screens: text runs as far as the boxes do, long text takes two columns, and closed sections sit side by side */
+  @media (min-width: 60rem) {
+    .lede, .whyline { max-width: none; font-size: 1.1rem; }
+    .foot p, .note, #shown, .panel.eng > p, .cols p { max-width: none; }
+    .two, ul.notes { columns: 2; column-gap: 40px; }
+    .two p { max-width: none; } .two h3 { break-after: avoid; } .two > :first-child { margin-top: 0; }
+    ul.notes li { max-width: none; break-inside: avoid; }
+    .pair { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px 20px; margin-top: 24px; }
+    .pair > details.more { margin: 0 !important; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 4px 18px; }
+    .pair > details.more[open] { grid-column: 1 / -1; padding-bottom: 18px; }
+    .pair > details.more > .panel { background: none; border: 0; padding: 0; }
+  }
 </style>
 </head>
 <body>
@@ -379,6 +391,7 @@
       <div class="scroll" role="region" aria-label="All countries" tabindex="0"><table id="countries" class="cards"></table></div>
     </div>
 
+    <div class="pair">
     <details class="more" id="moredetail">
     <summary>See every submission and download the data</summary>
     <div class="toolbar">
@@ -406,6 +419,7 @@
       <li>We count which country and gene or condition are searched, whether a variant was found and how often the note is copied, but not who searched or which variant. Your variant never leaves your device. We can also see roughly where visitors are (country, and region within the UK).</li>
     </ul>
     </details>
+    </div>
   </section>
 
   <footer class="foot">
