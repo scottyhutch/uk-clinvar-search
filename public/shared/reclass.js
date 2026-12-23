@@ -99,7 +99,8 @@ const Reclass = (() => {
     if (Object.values(way).reduce((a, b) => a + b, 0) > n) box.append(node("p", "A variant that has moved more than one way is counted in each.", "small muted"));
     // how long they usually take to reach ClinVar: only said when there are enough to go on
     const gaps = rows.map(r => r.gap).filter(g => g !== null).sort((a, b) => a - b), mid = gaps[Math.floor(gaps.length / 2)];
-    if (gaps.length >= 10) box.append(node("p", mid ? "Half of these changes took " + (mid === 1 ? "a month" : monthsWords(mid)) + " or more to reach ClinVar after the lab reviewed the variant. " + (gaps[gaps.length - 1] >= 12 ? num(gaps.filter(g => g >= 12).length) + " of the " + num(gaps.length) + " took a year or more." : "") : "At least half of these changes reached ClinVar the same month the lab reviewed the variant."));
+    const undated = rows.length - gaps.length;
+    if (gaps.length >= 10) box.append(node("p", (mid ? "Half of these changes took " + (mid === 1 ? "a month" : monthsWords(mid)) + " or more to reach ClinVar after the lab reviewed the variant. " + (gaps[gaps.length - 1] >= 12 ? num(gaps.filter(g => g >= 12).length) + " of the " + num(gaps.length) + " took a year or more." : "") : "At least half of these changes reached ClinVar the same month the lab reviewed the variant.") + (undated ? " This leaves out " + num(undated) + (undated === 1 ? " change" : " changes") + " where the lab gave no new date." : "")));
     // the list: moves to pathogenic first, then uncertain, then benign; newest first in each
     rows.sort((a, b) => "pub".indexOf(a.side) - "pub".indexOf(b.side) || b.shown - a.shown || a.variant.localeCompare(b.variant));
     const SHOW = 200, d = node("details", "", "help"), t = node("table", "", "cards"), hr = node("tr"), body = node("tbody"), wrap = node("div", "", "scroll");
