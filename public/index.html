@@ -1092,7 +1092,7 @@ function checkVariant(auto) {
     if (pick.use && pick.others.length) out.push(el("p", {}, el("strong", { text: "ClinVar has the same c. name on another NM_ code too. " }), "It can be a different change, so only pick it if that code is on your report:"), ...alts(pick.others, true));
     return out;
   };
-  const toDo = () => { const a = el("a", { href: "#why", text: "Why sharing your variant matters" }); return el("p", { class: "noprint" }, "To get it shared from the UK, see ", a, " below."); };
+  const toDo = () => { const a = el("a", { href: "#why", text: "Why sharing your variant matters" }); return el("p", { class: "noprint" }, "To get it shared from the UK, see ", a, "."); };
   const pNames = v.kind === "p" ? [...new Set([...ukExact.map(r => r.variant), ...wExact.map(title)])] : cNames;
   const intlHere = (L.intl || []).some(r => !r.somaticOnly && wExact.includes(r.vid));      // an international database listed under the UK has shared it
   const tumourOnly = !ukExact.length && wExact.length > 0 && !wsubs;
