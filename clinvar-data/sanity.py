@@ -70,6 +70,17 @@ if previous != "-" and os.path.exists(f"{previous}/england.json"):
     if england < 0.9 * was:
         problems.append(f"submissions from NHS labs in England fell from {was:,} to {england:,}: a lab's ID in scorecard/hub_labs.csv may have changed")
 
+if not os.path.exists(f"{pub}/history/stats.json"):
+    problems.append("the history of changed classifications is missing: run history.py")
+else:
+    h = json.load(open(f"{pub}/history/stats.json"))
+    if h["variants_reclassified"] < 105_000:
+        problems.append(f"only {h['variants_reclassified']:,} reclassified variants (109,630 on 15 December 2026)")
+    # the most in any one month so far is 34,476, so more than this in a week points to a fault in ClinVar's file or in the reading of it.
+    # Publishing it would leave false changes in the list for good
+    if h["changes_this_week"] > 60_000:
+        problems.append(f"{h['changes_this_week']:,} classifications changed in one week")
+
 if previous != "-" and os.path.exists(f"{previous}/manifest.json"):
     p = json.load(open(f"{previous}/manifest.json"))
     if m["submissions"] < 0.98 * p["submissions"]:
