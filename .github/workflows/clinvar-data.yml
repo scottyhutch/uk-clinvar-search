@@ -7,7 +7,8 @@ name: ClinVar by Country data
 # busy times and sometimes skips one (the single start at 06:47 on Thursday 24 December 2026 hadn't come by 13:00), so there are five
 # starts on Thursday and five on Friday. Each run first compares ClinVar's small .md5 file with the release already
 # published, and stops within seconds if nothing new is out. So the first start that comes does the work, a later one
-# tries again if it failed, and Friday also covers a release that a holiday has delayed.
+# tries again if it failed before publishing, and Friday also covers a release that a holiday has delayed. If only the
+# copy for next week wasn't kept, run it by hand with "force".
 # GitHub runs a schedule as whoever last committed the cron line, who must have access to this repository: squash merge
 # any change to it.
 on:
