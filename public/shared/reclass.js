@@ -146,7 +146,12 @@ const Reclass = (() => {
     if (!moved) return [];
     const out = timeline(moved, vids, o.subs || []); if (!out) return [];
     const s = shifted(all(moved, vids));
-    if (s.length && !o.unsure) { const p = node("p", "If your report says something different, ask your genetics team whether your result could be looked at again. That matters most if the report is older than " + month(last(s[0])[0]) + "."); if (o.more) p.append(" ", o.more); out.push(p); }
+    if (s.length && !o.unsure) {
+      // what a report from before the change may say: the classes on the side it has moved away from
+      const was = new Set(s.flatMap(x => x.steps.map(st => st[1]).filter(c => SIDE[c] !== SIDE[last(x)[2]]))), sides = new Set([...was].map(c => SIDE[c]));
+      const p = node("p", "Reports dated before " + month(last(s[0])[0]) + " may still say " + (was.size === 1 ? NAME[[...was][0]] : sides.size === 1 ? GROUP[[...sides][0]] : "something different") + ". If yours does, ask your genetics team whether it could be looked at again.");
+      if (o.more) p.append(" ", o.more); out.push(p);
+    }
     return out;
   }
   // the same, for the letter: { now, text } or null when no lab has ended up on a different side
