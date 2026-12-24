@@ -972,8 +972,8 @@ async function checkVariant(auto) {
   // whether a lab has ever changed its mind about it: only for a sure match, and with a way to ask for the result to be looked at again
   const vids = exact.map(r => r.vid), names = [...new Set(exact.map(r => r.name))], matched = names.length === 1 && !warnOf(names[0]) ? names[0] : "";
   // no question or note while we're asking them to check it's their NM_ code: the wrong entry would look like a changed result
-  const movedNow = moved && matched && !offUsual(matched) && exact.some(r => r.subs.length) ? Reclass.letter(moved, vids) : null, history = () => moved && matched ? Reclass.answer(moved, vids, offUsual(matched)) : [];
-  const askAgain = () => { $("ask").classList.remove("hidden"); return el("p", { class: "noprint" }, "There's ", el("a", { href: "#ask", text: "a note for that" }), "."); };
+  const movedNow = moved && matched && !offUsual(matched) && exact.some(r => r.subs.length) ? Reclass.letter(moved, vids) : null, history = () => moved && matched ? Reclass.answer(moved, vids, { subs: exact.flatMap(r => r.subs).map(s => ({ scv: +s.scv.replace(/\D/g, ""), org: s.org, created: s.added, evaluated: s.evaluated, cls: s.cls })), unsure: offUsual(matched), more: movedNow ? askAgain() : null }) : [];
+  const askAgain = () => { $("ask").classList.remove("hidden"); return el("span", { class: "noprint" }, "There's ", el("a", { href: "#ask", text: "a note for that" }), "."); };
   const uncertain = list => list.some(s => /uncertain|conflicting/i.test(s.cls)) ? el("p", {}, el("strong", { text: "Uncertain or conflicting results can change as more evidence is shared." }), " Ask your genetics team when yours was last reviewed.") : null;
   const scope = gene ? gene : isMulti() ? "the " + V.sel.genes.length + " genes for " + V.sel.label : V.sel.genes[0];
   const pNames = v.kind === "p" ? [...new Set(exact.map(r => r.name))] : cNames;
@@ -996,7 +996,7 @@ async function checkVariant(auto) {
       const u = uncertain(here); if (u) box.append(u);
       if (all.length > here.length) box.append(el("p", { text: pl(all.length, "submission", "submissions") + " worldwide (" + fmt(here.length) + " " + inC(c) + "; " + fmt(all.length - here.length) + " elsewhere or no country given)." }));
       else box.append(el("p", { text: here.length === 1 ? "Its only submission is " + inC(c) + "." : "All " + fmt(here.length) + " submissions are " + inC(c) + "." }));
-      box.append(...overallLine, ...history(), ...(movedNow ? [askAgain()] : []), link(r.vid), foundHelp("your genetics clinic or genetic counsellor"));
+      box.append(...overallLine, ...history(), link(r.vid), foundHelp("your genetics clinic or genetic counsellor"));
     } else {
       outcome = all.length ? "elsewhere-only" : "in-clinvar-tumour-only";
       const where = {}; all.forEach(s => { where[s.country] = (where[s.country] || 0) + 1; });
@@ -1008,7 +1008,7 @@ async function checkVariant(auto) {
       box.append(...flags(r.name));
       box.append(...overallLine);
       const u = uncertain(all); if (u) box.append(u);
-      if (all.length) box.append(...history(), ...(movedNow ? [askAgain()] : []));
+      if (all.length) box.append(...history());
       box.append(link(r.vid), askLink());
       if (all.length) box.append(foundHelp("your genetics clinic or genetic counsellor"));
     }
@@ -1045,7 +1045,7 @@ async function checkVariant(auto) {
   if (/^(included|elsewhere-only|in-clinvar-tumour-only|not-found)$/.test(outcome)) {
     const bar = ResultSheet.buttons({ box, page: "ClinVar by Country page", home: "clinvar.raredisease.tools/world", gene: V.matchGene || gene || "", variant: exact.length ? exact[0].name : "", typed: raw, at: V.at,
       record: exact.length ? "https://www.ncbi.nlm.nih.gov/clinvar/variation/" + exact[0].vid + "/" : "", source: "Figures were from ClinVar's weekly release of " + relDate() + "." });
-    const help = box.querySelector("details"); help ? help.before(bar) : box.append(bar);
+    const help = box.querySelector("details:not(.timeline)"); help ? help.before(bar) : box.append(bar);
   }
   V.outcome = outcome; V.plain = !exact.length && (v.kind === "other" || v.kind === "n"); fillMsg();
   if (auto !== true) track("variant-check/" + V.sel.kind + "/" + c + "/" + outcome, "Variant check (" + V.sel.kind + ", " + c + "): " + outcome.replace(/-/g, " "));

@@ -2,11 +2,13 @@
 // Has a lab ever changed its classification? Shared by both pages.
 // ClinVar's record only shows today's classification, so the weekly data compares the copy ClinVar keeps for each month,
 // back to August 2016. Only the changes are kept: history/NN.json, by gene, and history/cnv.json.
-//   { from: "2016-08", labs: { OrgID: name }, genes: { GENE: { VariationID: [[OrgID, steps], ...] } } }
+//   { from: "2016-08", labs: { OrgID: name }, genes: { GENE: { VariationID: [[OrgID, steps, first, submissions], ...] } } }
 //   steps: [[when, from, to, shown], ...], oldest first. when is the month of the lab's own review (yyyymm) and shown the month
 //          ClinVar first had it: a lab can take months to send a change. Without shown, the lab gave no new review date, and
 //          when is the month ClinVar first had it.
 //   or     [times, now], for an entry that has gone back and forth: that isn't a lab changing its mind over and over
+//   first: the month of the lab's review before the first of these changes, or 0
+//   submissions: the numbers of the lab's submissions that changed this way. The steps and first are the first one's
 const Reclass = (() => {
   const NAME = { B: "benign", LB: "likely benign", VUS: "uncertain", LP: "likely pathogenic", P: "pathogenic" };
   const SIDE = { B: "b", LB: "b", VUS: "u", LP: "p", P: "p" }, GROUP = { b: "benign or likely benign", u: "uncertain", p: "pathogenic or likely pathogenic" }, COLOUR = { p: "var(--plp)", u: "var(--vus)", b: "var(--blb)" };
@@ -22,13 +24,27 @@ const Reclass = (() => {
     .moves b { font-variant-numeric: tabular-nums; text-align: right; }
     .reclass details.help .scroll { margin-top: 8px; max-height: 26rem; overflow-y: auto; }
     .reclass details.help td { color: var(--ink); }
+    .tlhead { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 14px; }
+    .check details.timeline { font-size: inherit; margin: 6px 0 12px; } .check details.timeline p { color: var(--ink); } .check details.timeline p.muted { color: var(--muted); }
+    ol.miles { list-style: none; margin: 14px 0; padding: 0; }
+    ol.miles > li { display: grid; grid-template-columns: 4.7rem 24px minmax(0, 1fr); column-gap: 10px; max-width: none; margin: 0 !important; padding: 0; line-height: 1.4; }
+    ol.miles .when { color: var(--muted); font-size: .9rem; padding-top: 1px; }
+    ol.miles .what { padding-bottom: 16px; } ol.miles > li:last-child .what { padding-bottom: 0; }
+    ol.miles .sub { display: block; color: var(--muted); font-size: .9rem; } ol.miles .sub b { color: var(--ink); white-space: nowrap; }
+    ol.miles .dot { position: relative; }
+    ol.miles .dot::before { content: ""; position: absolute; left: 11px; top: 0; bottom: 0; width: 2px; background: var(--line); }
+    ol.miles > li:first-child .dot::before { top: 10px; } ol.miles > li:last-child .dot::before { bottom: auto; height: 10px; } ol.miles > li:only-child .dot::before { display: none; }
+    ol.miles .dot i { position: absolute; left: 5px; top: 4px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); }
+    ol.miles .dot i.lab { background: var(--panel); border: 3px solid var(--accent); } ol.miles .dot i.now { background: var(--ink); border-radius: 4px; }
+    ol.miles .dot i.who { left: 0; top: -1px; width: 24px; height: 24px; color: var(--accent-ink); font: 700 13px/24px inherit; font-style: normal; font-weight: 700; font-size: 13px; line-height: 24px; text-align: center; } ol.miles .dot i.two { font-size: 11px; }
+    @media (max-width: 22rem) { ol.miles > li { grid-template-columns: 24px minmax(0, 1fr); } ol.miles .dot { grid-row: 1 / 3; } ol.miles .when { grid-area: 1 / 2; } ol.miles .what { grid-area: 2 / 2; } }
     @media (max-width: 34rem) { .moves { grid-template-columns: minmax(30px, 1fr) auto; } .moves .way { grid-column: 1 / -1; margin-bottom: -5px; } }`; document.head.append(css);
 
   // the changes for these genes' variants, or null if they can't be read (the page then says nothing about them)
   async function load(genes, bucket, get) {
     try {
       const files = [...new Set(genes.map(bucket))], [cnv, ...parts] = await Promise.all([get("history/cnv.json"), ...files.map(b => get("history/" + String(b).padStart(2, "0") + ".json"))]);
-      const vars = {}, take = (list, labs) => { for (const v in list || {}) vars[v] = list[v].map(([org, st]) => ({ org: String(org), lab: [...new Set((labs[org] || "A lab").split("; "))].join(", "), ...(typeof st[0] === "number" ? { steps: [], times: st[0], now: st[1] } : { steps: st }) })); };
+      const vars = {}, take = (list, labs) => { for (const v in list || {}) vars[v] = list[v].map(([org, st, first, scvs]) => ({ org: String(org), first: first || 0, scvs: scvs || [], lab: [...new Set((labs[org] || "A lab").split("; "))].join(", "), ...(typeof st[0] === "number" ? { steps: [], times: st[0], now: st[1] } : { steps: st }) })); };
       take(cnv.vars, cnv.labs); files.forEach((b, i) => genes.forEach(g => { if (bucket(g) === b) take(parts[i].genes[g], parts[i].labs); }));
       return { from: cnv.from, vars };
     } catch (e) { return null; }
@@ -43,23 +59,94 @@ const Reclass = (() => {
   const dates = st => st[3] ? "reviewed " + month(st[0]) + ", on ClinVar " + month(st[3]) + ", " + later(gap(st)) : "on ClinVar " + month(st[0]);
   const told = steps => steps.map((st, i) => (!i ? "from " + NAME[st[1]] + " to " + NAME[st[2]] : st[1] === steps[i - 1][2] ? "then to " + NAME[st[2]] : "then from " + NAME[st[1]] + " to " + NAME[st[2]]) + " (" + dates(st) + ")").join(", ");
 
-  // the lines under a variant that was found
-  function answer(moved, vids, unsure) {      // unsure: they've been asked to check it's their NM_ code, so no advice yet
-    if (!moved) return [];
-    const every = all(moved, vids), list = newest(every), back = unsettled(every), p = node("p"), out = [p], SHOW = 6; p.append(node("strong", "Has it been reclassified? "));
-    if (!list.length) p.append(back.length ? "Not clearly." : "We can't see any change on ClinVar since " + month(+moved.from.replace("-", "")) + ". A lab may have changed its mind without telling ClinVar.");
-    else if (list.length === 1 && list[0].steps.length === 1) {
-      const x = list[0], st = x.steps[0], ul = node("ul"); p.append("Yes. " + x.lab + " changed it from " + NAME[st[1]] + " to " + NAME[st[2]] + ".");
-      [["Lab reviewed it: ", st[3] ? month(st[0]) : "no new date given"], ["On ClinVar since: ", month(st[3] || st[0]) + (st[3] ? ", " + later(gap(st)) : "")]].forEach(([k, v]) => { const li = node("li"); li.append(node("strong", k), v); ul.append(li); }); out.push(ul);
-    } else if (list.length === 1) p.append("Yes. " + list[0].lab + " changed it " + told(list[0].steps) + ".");
-    else {
-      const n = labs(list); p.append(n === 1 ? "Yes. " + list[0].lab + " has changed it more than once, for different conditions:" : "Yes, by " + num(n) + " labs:");
-      const ul = node("ul"); list.slice(0, SHOW).forEach(x => { const li = node("li"); if (n > 1) li.append(node("strong", x.lab + ": ")); li.append((n > 1 ? told(x.steps) : cap(told(x.steps))) + "."); ul.append(li); }); out.push(ul);
-      if (list.length > SHOW) out.push(node("p", "And " + num(list.length - SHOW) + " more.", "small muted"));
+  // ---- the milestones under a variant that was found ----
+  // subs: ClinVar's submissions of it today, [{ scv: number, org, created, evaluated (both yyyy-mm-dd or ""), cls }], tumour-only ones left out
+  const CLS = { "benign": "B", "benign/likely benign": "B", "likely benign": "LB", "uncertain significance": "VUS", "vus-low": "VUS", "vus-mid": "VUS", "vus-high": "VUS", "likely pathogenic": "LP", "likely pathogenic, low penetrance": "LP",
+    "pathogenic": "P", "pathogenic/likely pathogenic": "P", "pathogenic, low penetrance": "P" };
+  const ORDER = ["P", "LP", "VUS", "LB", "B"], ym = d => d ? +(d.slice(0, 4) + d.slice(5, 7)) : 0, span = (a, b) => months(b) - months(a), names = l => l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " and " + l[l.length - 1];
+  const short = n => new Date(Date.UTC(Math.floor(n / 100), n % 100 - 1, 1)).toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }).replace("Sept", "Sep");
+  const code = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : "") + String.fromCharCode(65 + i % 26);
+
+  // a row: { at: yyyymm, when (if it isn't a month), mark: "lab" | "cv" | "now" | a letter, text: [strings and nodes], sub: [the same] }
+  function list(rows) {
+    const ol = node("ol", "", "miles"), said = new Set();
+    for (const r of rows) {
+      const li = node("li"), when = r.when || short(r.at), dot = node("span", "", "dot"), what = node("span", "", "what"), i = node("i", r.mark.length < 3 && r.mark !== "cv" ? r.mark : "", r.mark.length < 3 && r.mark !== "cv" ? "who" + (r.mark.length > 1 ? " two" : "") : r.mark);
+      dot.setAttribute("aria-hidden", "true"); dot.append(i); what.append(...r.text); const line = when + ": " + what.textContent;
+      if (r.sub && r.sub.length) { const sub = node("span", "", "sub"); sub.append(...r.sub); what.append(" ", sub); }
+      li.dataset.line = line + (r.sub && r.sub.length ? ". " + what.lastChild.textContent : ""); if (said.has(li.dataset.line)) continue; said.add(li.dataset.line);      // a lab's entries for two conditions can say the same thing
+      li.append(node("span", when, "when"), dot, what); ol.append(li);
     }
-    back.forEach(x => out.push(node("p", x.lab + "'s entry has gone back and forth " + num(x.times) + " times. It now says " + NAME[x.now] + ".")));
-    const s = shifted(every);
-    if (s.length && !unsure) out.push(node("p", "If your report says something different, ask your genetics team whether your result could be looked at again. That matters most if the report is older than " + month(last(s[0])[0]) + "."));
+    return ol;
+  }
+  function timeline(moved, vids, subs) {
+    const every = all(moved, vids), by = new Map(); every.forEach(x => x.scvs.forEach((n, i) => by.set(n, { x, told: i === 0 })));
+    const seen = new Set(), entries = [];
+    for (const s of subs) { const cls = CLS[(s.cls || "").toLowerCase()]; if (!cls || seen.has(s.scv)) continue; seen.add(s.scv); const c = by.get(s.scv); entries.push({ org: s.org, cls, added: ym(s.created), rev: ym(s.evaluated), x: c ? c.x : null, told: !!c && c.told, flips: !!c && !c.x.steps.length }); }
+    entries.sort((a, b) => a.added - b.added);
+    const orgs = [...new Set(entries.map(e => e.org))], changed = entries.filter(e => e.told && !e.flips), mixed = new Set(changed.map(e => e.x.steps[0][1] + last(e.x)[2])).size > 1, flips = every.filter(x => !x.steps.length), since = +moved.from.replace("-", ""), b = t => node("strong", t), gapOf = (a, z) => node("b", later(span(a, z))), after = (a, z) => node("b", cap(later(span(a, z))));
+    if (!entries.length || !entries.every(e => e.added)) return null;
+    const single = entries.length === 1, few = orgs.length > 1 && orgs.length <= 3 && entries.length <= 6;
+    // letters: in the order they come up. With many labs, the ones whose changes are shown first come first
+    const order = few ? orgs : [...new Set([...changed.slice().sort((p, q) => p.x.steps[0][0] - q.x.steps[0][0]).map(e => e.org), ...orgs])], letter = org => orgs.length === 1 ? "" : code(order.indexOf(org));
+    const who = e => orgs.length === 1 ? (single ? "One lab" : "The lab") : "Lab " + letter(e.org), again = e => single ? "The same lab" : who(e), mark = (e, m) => letter(e.org) || m;
+    const onCv = (a, z) => span(a, z) > 0 ? ["On ClinVar in " + month(z) + ", ", gapOf(a, z)] : ["On ClinVar the same month"];
+    // how each entry began, and each change since
+    const start = e => {
+      const from = e.flips ? "" : e.told ? e.x.steps[0][1] : e.x ? "" : e.cls, first = e.flips || (e.x && !e.told) ? 0 : e.x ? e.x.first : e.rev, sure = from && e.added >= since;      // what it said before our history starts isn't known
+      if (from && first && first <= e.added) return single && first < e.added
+        ? [{ at: first, mark: "lab", text: ["One lab classified it as " + NAME[from]] }, { at: e.added, mark: "cv", text: ["Its result was added to ClinVar"], sub: [after(first, e.added)] }]
+        : [{ at: first, mark: mark(e, "lab"), text: [who(e) + " classified it as " + NAME[from]], sub: onCv(first, e.added) }];
+      const out = [{ at: e.added, mark: mark(e, "cv"), text: [(single ? "One lab's" : who(e) + "'s") + " result was added to ClinVar" + (sure ? ", as " + NAME[from] : "")], sub: !single && !e.x && first > e.added ? ["Last reviewed in " + month(first)] : [] }];
+      if (single && first > e.added) out.push({ at: first, mark: "lab", text: [sure ? "The same lab looked again. It still said " + NAME[from] : "The same lab classified it as " + NAME[from]] });
+      return out;
+    };
+    const moves = e => !e.told || e.flips ? [] : e.x.steps.flatMap(([at, was, to, shown]) => !shown
+      ? [{ at, mark: mark(e, "cv"), text: ["ClinVar showed " + (orgs.length === 1 ? "the lab" : who(e)) + "'s change " + (mixed ? "from " + NAME[was] + " " : "") + "to ", b(NAME[to])], sub: [(orgs.length === 1 ? "The lab" : who(e)) + " gave no new date, so we can't tell how long this took"] }]
+      : single && span(at, shown) > 0
+        ? [{ at, mark: "lab", text: ["The same lab looked again and changed it to ", b(NAME[to])] }, { at: shown, mark: "cv", text: ["ClinVar showed the change"], sub: [after(at, shown)] }]
+        : [{ at, mark: mark(e, "lab"), text: [again(e) + (single ? " looked again and changed it " : " changed it ") + (mixed ? "from " + NAME[was] + " " : "") + "to ", b(NAME[to])], sub: onCv(at, shown) }]);
+    const inOrder = rows => rows.map((r, i) => [r, i]).sort((p, q) => p[0].at - q[0].at || p[1] - q[1]).map(p => p[0]);
+    // where they all stand today
+    const now = () => {
+      const groups = ORDER.map(k => [k, entries.filter(e => e.cls === k)]).filter(g => g[1].length), text = [];
+      const labsIn = groups.map(g => [...new Set(g[1].map(e => letter(e.org)))].sort()), clash = labsIn.flat().length !== new Set(labsIn.flat()).size;
+      if (few && !clash) text.push(groups.length === 1 ? (orgs.length === 2 ? "Both labs say " : "All " + orgs.length + " labs say ") + NAME[groups[0][0]]
+        : groups.map(([k, es], i) => { const still = changed.length && es.every(e => !e.x && e.added < Math.max(...changed.map(c => last(c.x)[0]))); return (labsIn[i].length > 1 ? "Labs " : "Lab ") + names(labsIn[i]) + (still ? " still" : "") + (labsIn[i].length > 1 ? " say " : " says ") + NAME[k]; }).join(". "));
+      else {
+        const sides = ["p", "u", "b"].map(k => [k, entries.filter(e => SIDE[e.cls] === k)]).filter(g => g[1].length).sort((p, q) => q[1].length - p[1].length), called = ([k, es]) => new Set(es.map(e => e.cls)).size === 1 ? NAME[es[0].cls] : GROUP[k];
+        text.push(sides.length === 1 ? (entries.length === 2 ? "Both" : "All " + num(entries.length)) + " entries say " + called(sides[0]) : names(sides.map((g, i) => num(g[1].length) + (i ? "" : g[1].length === 1 ? " entry" : " entries") + (g[1].length === 1 ? " says " : " say ") + called(g))));
+      }
+      return { at: 999912, when: "Now", mark: "now", text };
+    };
+    const full = () => list([...inOrder(entries.flatMap(e => [...start(e), ...moves(e)])), ...(single ? [] : [now()])]);
+    const out = [], head = node("p", "", "tlhead"), n = labs(changed.map(e => e.x)), ways = [...new Set(changed.map(e => e.x.steps[0][1] + ">" + last(e.x)[2]))], [a, z] = ways.length === 1 ? ways[0].split(">") : [];
+    const way = !a ? "" : a === z ? ", then changed it back" : ", from " + NAME[a] + " to " + NAME[z];
+    head.append(b(n ? (orgs.length === 1 ? "It has been reclassified" + (a && a === z ? ", then changed back" : way) : (n === 1 ? "One lab has" : num(n) + " labs have") + " reclassified it" + way) : flips.length ? "We can't tell whether it has been reclassified" : "We can't see any reclassification")); out.push(head);
+    // closed to start with: some are long
+    const box = node("details", "", "help timeline"); box.setAttribute("aria-live", "off"); box.append(node("summary", "See the timeline")); out.push(box);
+    const note = node("p", (orgs.length === 1 ? (single ? "" : "One lab has more than one entry for this variant, usually for different conditions. ") : "Each letter is a different lab or organisation. ") + "Your test may have been done by " + (orgs.length > 1 ? "another lab." : "a different lab."), "small muted"); box.append(note);
+    if (single || few || entries.length <= 3) box.append(full());
+    else {
+      const SHOW = 6, steps = inOrder(changed.flatMap(moves)), first = entries[0], rest = entries.slice(1), same = new Set(rest.map(e => e.cls)).size === 1, y = m => Math.floor(m / 100), to = y(rest[rest.length - 1].added), from = y(rest[0].added);
+      const brief = () => list([...(steps.length ? steps.slice(-SHOW) : [{ at: first.added, mark: "cv", text: ["The first result was added to ClinVar"] }, { at: rest[0].added, when: from === to ? String(from) : from + " to " + to, mark: "cv", text: [num(rest.length) + " more were added" + (same ? ", all " + NAME[rest[0].cls] : "")] }]), now()]);
+      if (!steps.length) note.classList.add("hidden");      // no letters yet
+      const cut = steps.length > SHOW ? node("p", "The " + SHOW + " latest changes:", "small") : null; if (cut) box.append(cut);
+      let ol = brief(), open = false; const bar = node("p", "", "noprint"), t = node("button", "Show all " + num(entries.length) + " entries"); t.type = "button"; t.setAttribute("aria-expanded", "false"); bar.append(t);
+      t.addEventListener("click", () => { open = !open; const next = open ? full() : brief(); ol.replaceWith(next); ol = next; if (cut) cut.classList.toggle("hidden", open); if (!steps.length) note.classList.toggle("hidden", !open); t.setAttribute("aria-expanded", String(open)); t.textContent = open ? "Show fewer" : "Show all " + num(entries.length) + " entries"; });
+      box.append(ol, bar);
+    }
+    flips.forEach(x => { const e = entries.find(e => e.x === x), at = n ? box : { append: q => out.push(q) }; at.append(node("p", (e && few ? who(e) + "'s" : orgs.length === 1 ? "The lab's" : "One lab's") + " entry has gone back and forth " + num(x.times) + " times on ClinVar" + (n ? ", so those changes aren't shown here" : "") + ". It now says " + NAME[x.now] + ".")); });
+    if (!n) out.push(node("p", "We can see changes back to " + month(since) + ". A lab may have changed its mind without telling ClinVar.", "small muted"));
+    return out;
+  }
+
+  // o: { subs, unsure: they've been asked to check it's their NM_ code, so no advice yet, more: a link to the message, to go after the advice }
+  function answer(moved, vids, o) {
+    if (!moved) return [];
+    const out = timeline(moved, vids, o.subs || []); if (!out) return [];
+    const s = shifted(all(moved, vids));
+    if (s.length && !o.unsure) { const p = node("p", "If your report says something different, ask your genetics team whether your result could be looked at again. That matters most if the report is older than " + month(last(s[0])[0]) + "."); if (o.more) p.append(" ", o.more); out.push(p); }
     return out;
   }
   // the same, for the letter: { now, text } or null when no lab has ended up on a different side
