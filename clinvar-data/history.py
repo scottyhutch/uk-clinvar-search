@@ -96,9 +96,10 @@ with open(f"{after}/changes.tsv", "w") as f:
 
 # ---- what the pages show ---------------------------------------------------------------------------------------------
 def told(raw):
-    """A submission's changes as the page tells them; [times, now] if it goes back and forth; [] if nothing is left to tell."""
+    """A submission's changes as the page tells them, and the month of the lab's review before the first of them (0 if it gave no date).
+    [times, now] in place of the changes if it goes back and forth; [] if nothing is left to tell."""
     if sum(SIDE[c[0]] != SIDE[c[1]] for c in raw) >= 3 or len(raw) >= 5:
-        return [len(raw), NAME[raw[-1][1]]]
+        return [len(raw), NAME[raw[-1][1]]], 0
     kept = []
     for c in raw:      # there and back with no further review by the lab is a slip in the file, not a change of mind
         if kept and c[1] == kept[-1][0] and c[3] in (kept[-1][2], kept[-1][3]):
@@ -109,22 +110,24 @@ def told(raw):
     for a, b, d0, d1, shown in kept:
         own = d1 // 100 if d1 > d0 and d1 // 100 <= shown else 0      # the month the lab itself reviewed it, if it gave a new date
         steps.append([own or shown, NAME[a], NAME[b]] + ([shown] if own else []))
-    return steps
+    return steps, (kept[0][2] // 100 if kept else 0)
 
 
 flips = lambda st: isinstance(st[0], int)
 by_variant = defaultdict(list)
 for s in sorted(info):
     v, org, _ = info[s]
-    st = told(changes[s])
+    st, first = told(changes[s])
     if not st:
         continue
     # a lab with several submissions of one variant (for different conditions) is one lab: the same move is listed once, with its latest date
     same = next((x for x in by_variant[v] if x[0] == org and (flips(x[1]) or flips(st) or (x[1][0][1], x[1][-1][2]) == (st[0][1], st[-1][2]))), None)
     if same is None:
-        by_variant[v].append([org, st])
+        by_variant[v].append([org, st, first, [s]])
     elif not flips(st) and (flips(same[1]) or st[-1][0] > same[1][-1][0]):
-        same[1] = st
+        same[1:] = [st, first, [s, *same[3]]]      # the submission whose changes are told comes first
+    else:
+        same[3].append(s)
 
 
 def bucket(g):
@@ -148,14 +151,14 @@ os.makedirs(f"{pub}/history", exist_ok=True)
 
 
 def write(name, key, body, entries):
-    labs = {str(o): names.get(str(o), "A lab") for o in sorted({o for e in entries for o, _ in e})}
+    labs = {str(o): names.get(str(o), "A lab") for o in sorted({x[0] for e in entries for x in e})}
     json.dump({"from": "2016-08", "release": release, "labs": labs, key: body}, open(f"{pub}/history/{name}.json", "w"), separators=(",", ":"), ensure_ascii=False)
 
 
 for i, d in enumerate(shards):
     write(f"{i:02d}", "genes", d, [e for g in d.values() for e in g.values()])
 write("cnv", "vars", wide, wide.values())
-crossed = sum(any(not flips(st) and any(SIDE[a] != SIDE[b] for a, b in [({v: k for k, v in NAME.items()}[x[1]], {v: k for k, v in NAME.items()}[x[2]]) for x in st]) for _, st in e) for e in by_variant.values())
+crossed = sum(any(not flips(st) and any(SIDE[a] != SIDE[b] for a, b in [({v: k for k, v in NAME.items()}[x[1]], {v: k for k, v in NAME.items()}[x[2]]) for x in st]) for _, st, *_ in e) for e in by_variant.values())
 stats = {"release": release, "seeded": seeding, "submissions_changed": len(changes), "changes_this_week": new, "variants": sum(map(bool, by_variant.values())), "variants_reclassified": crossed}
 json.dump(stats, open(f"{pub}/history/stats.json", "w"))
 print(json.dumps(stats))
