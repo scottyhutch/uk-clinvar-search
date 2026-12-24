@@ -1142,7 +1142,7 @@ function checkVariant(auto) {
   } else if (wExact.length) {
     const wn = warnOf(w.recTitle[wExact[0]]);
     box.append(el("span", { class: "ans", text: wn ? "Possible match outside the UK, but " + warnHead(w.recTitle[wExact[0]]) : "Your variant is in ClinVar, but not from the UK yet." }),
-      el("p", { text: w.recTitle[wExact[0]] + " has been shared " + times(wsubs) + (intlHere ? ", but not by a UK lab." : " by laboratories outside the UK.") + (w.recCls[wExact[0]] ? (w.weekly || (w.about || {})[wExact[0]] ? (/^not classified( \(\d+\))?$/.test(w.recCls[wExact[0]]) ? " No classification was given." : " Classified as " + w.recCls[wExact[0]] + ".") : "") : "") }));
+      el("p", { text: w.recTitle[wExact[0]] + " has been shared " + times(wsubs) + (intlHere ? ", but not by a UK lab." : wsubs === 1 ? ", by a lab outside the UK." : " by laboratories outside the UK.") + (w.recCls[wExact[0]] ? (w.weekly || (w.about || {})[wExact[0]] ? (/^not classified( \(\d+\))?$/.test(w.recCls[wExact[0]]) ? " No classification was given." : " Classified as " + w.recCls[wExact[0]] + ".") : "") : "") }));
     if (wn) box.append(wn);
     box.append(...flags(w.recTitle[wExact[0]]));
     if (unread.length) box.append(el("p", { text: "We couldn't check whether any of these came from tests on tumours." }));
