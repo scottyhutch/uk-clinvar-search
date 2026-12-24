@@ -3,13 +3,18 @@ name: ClinVar by Country data
 # Builds ClinVar by Country's data from ClinVar's weekly release and publishes it to the clinvar-data
 # Worker (clinvar-data.raredisease.tools). It never changes the UK page, which reads the data for its worldwide figures and its England chart.
 #
-# ClinVar's weekly XML has been arriving on Wednesdays. The job runs on Thursday, and again on Friday
-# in case a holiday delays the release. Each run first compares ClinVar's small .md5 file with the
-# release already published, and stops within seconds if nothing new is out.
+# ClinVar's weekly XML has been arriving on Tuesday night or Wednesday. GitHub starts scheduled runs hours late at
+# busy times and sometimes skips one (the single start at 06:47 on Thursday 24 December 2026 hadn't come by 13:00), so there are five
+# starts on Thursday and five on Friday. Each run first compares ClinVar's small .md5 file with the release already
+# published, and stops within seconds if nothing new is out. So the first start that comes does the work, a later one
+# tries again if it failed before publishing, and Friday also covers a release that a holiday has delayed. If only the
+# copy for next week wasn't kept, run it by hand with "force".
+# GitHub runs a schedule as whoever last committed the cron line, who must have access to this repository: squash merge
+# any change to it.
 on:
   schedule:
-    - cron: "47 6 * * 4"   # Thursdays 06:47 UTC
-    - cron: "47 6 * * 5"   # Fridays 06:47 UTC: stops at once if Thursday already published
+    - cron: "23 3,7,11,15,19 * * 4"   # Thursdays 03:23, 07:23, 11:23, 15:23 and 19:23 UTC
+    - cron: "23 3,7,11,15,19 * * 5"   # Fridays at the same times
   workflow_dispatch:
     inputs:
       force:
@@ -153,7 +158,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PUBLISHED: ${{ steps.publish.outcome }}
         run: |
-          if [ "$PUBLISHED" = "success" ]; then NOTE="This week's data was published, but the copy next week's run needs wasn't kept."; else NOTE="Last week's data is still live at $DATA_SITE."; fi
-          # assigned to the repository's owner, so GitHub emails him whether or not he watches the repository
-          gh issue create --assignee "${{ github.repository_owner }}" --title "ClinVar by Country data: weekly build failed" \
-            --body "The run at ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} didn't finish. $NOTE The UK page still searches ClinVar live."
+          if [ "$PUBLISHED" = "success" ]; then NOTE="This week's data was published, but the copy next week's run needs wasn't kept."; else NOTE="Last week's data is still live at $DATA_SITE, and any start still to come this week tries again."; fi
+          TITLE="ClinVar by Country data: weekly build failed"
+          BODY="The run at ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} didn't finish. $NOTE The UK page still searches ClinVar live."
+          # several runs can fail in one week: they share one open issue. If the list can't be read, a new issue is opened
+          OPEN=$(gh issue list --state open --limit 100 --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty" || true)
+          if [ -n "$OPEN" ]; then
+            gh issue comment "$OPEN" --body "$BODY"
+          else
+            # assigned to the repository's owner, so GitHub emails him whether or not he watches the repository
+            gh issue create --assignee "${{ github.repository_owner }}" --title "$TITLE" --body "$BODY"
+          fi
