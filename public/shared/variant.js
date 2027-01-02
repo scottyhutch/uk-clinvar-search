@@ -176,6 +176,14 @@ function labDates(phrase, evaluated, shared) {
   const on = phrase === "not classified" ? "" : longDate(evaluated), day = longDate(shared);
   return phrase + (on ? " on " + on : "") + (day ? ", " + (on && evaluated.slice(0, 10) > shared.slice(0, 10) ? "first shared" : "shared") + " with ClinVar on " + day : "");
 }
+// days from the lab classifying it to ClinVar first having it; null without both dates, or if the lab has looked at it again since
+function daysToShare(evaluated, shared) {
+  const a = Date.parse(String(evaluated || "").slice(0, 10)), b = Date.parse(String(shared || "").slice(0, 10));
+  return a <= b ? Math.round((b - a) / 86400000) : null;
+}
+// a number of months as "5 months" or "5 years 6 months"
+const monthsWords = n => { const y = Math.floor(n / 12), m = n % 12, s = (k, w) => k + " " + w + (k === 1 ? "" : "s"); return n < 24 ? s(n, "month") : s(y, "year") + (m ? " " + s(m, "month") : ""); };
+const gapWords = days => days === 0 ? "the same day" : days === 1 ? "a day later" : days < 61 ? days + " days later" : monthsWords(Math.floor(days / 30.4375)) + " later";
 // classifications from pathogenic down to benign, then the kinds that aren't on that scale, then "not classified"
 const SEVERITY = ["pathogenic", "oncogenic", "pathogenic/likely pathogenic", "likely pathogenic", "likely oncogenic", "pathogenic, low penetrance", "likely pathogenic, low penetrance",
   "established risk allele", "likely risk allele", "uncertain risk allele", "vus-high", "uncertain significance", "vus-mid", "vus-low", "likely benign", "benign/likely benign", "benign", "no known pathogenicity"];

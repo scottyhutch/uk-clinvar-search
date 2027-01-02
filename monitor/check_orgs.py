@@ -236,13 +236,25 @@ def save_world_state(ws):
         f.write("}\n")
 
 
+def history_missing(folder):
+    """"Has it been reclassified?" says nothing at all without its files, so a gap wouldn't be noticed on the pages."""
+    url = "https://clinvar-data.raredisease.tools/%s/history/stats.json" % folder
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+            json.load(r)
+        return []
+    except Exception as e:
+        return [("Weekly data", "The files behind \"Has it been reclassified?\" couldn't be read (%s), so the pages aren't showing it. They should be in the history folder beside the week's other data." % type(e).__name__)]
+
+
 def stale_data():
     """10 above. ClinVar's release is weekly, so data more than 12 days old means a build was missed."""
     try:
         with urllib.request.urlopen(urllib.request.Request(DATA_URL, headers=UA), timeout=60) as r:
-            release = json.load(r)["release"]
+            latest = json.load(r)
+        release = latest["release"]
         days = (datetime.date.today() - datetime.date.fromisoformat(release)).days
-        return [("Weekly data", "The weekly data is still from ClinVar's release of %s, more than 12 days ago. Look at the \"ClinVar by Country data\" job in the Actions tab." % release)] if days > 12 else []
+        return [("Weekly data", "The weekly data is still from ClinVar's release of %s, more than 12 days ago. Look at the \"ClinVar by Country data\" job in the Actions tab." % release)] if days > 12 else history_missing(latest["folder"])
     except Exception as e:
         return [("Weekly data", "The weekly data couldn't be read (%s). Check https://clinvar-data.raredisease.tools/latest.json opens." % type(e).__name__)]
 

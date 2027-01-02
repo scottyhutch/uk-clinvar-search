@@ -62,5 +62,9 @@ eq("same c. name twice: the code typed", V.choose(f("NM_001167623.2:c.1216G>A").
 eq("same c. name twice: neither code", V.choose(f("c.1216G>A").exact, "NM_999999", base), { use: "", others: [C[0], C[1]] });
 eq("two genes: pick", V.choose(f("c.80A>G", ["CACNA1C", "DCP1B"]).exact, "", base).use, "");
 eq("one part of a combination", V.find(["NM_000518.5(HBB):c.20A>T (p.Glu7Val)", "NM_000518.5(HBB):c.[20A>T;249G>Y]"], V.read("c.20A>T"), ["HBB"]).exact, ["NM_000518.5(HBB):c.20A>T (p.Glu7Val)"]);
+const W = vm.runInNewContext(src + ";({ daysToShare, gapWords, monthsWords })", {});
+eq("days to share", [W.daysToShare("2020-01-21", "2025-08-16"), W.daysToShare("2026-08-06", "2026-08-08"), W.daysToShare("2026-08-08", "2026-08-08"), W.daysToShare("2026-08-09", "2026-08-08"), W.daysToShare("", "2026-08-08"), W.daysToShare("2020-01-01", "")], [2034, 2, 0, null, null, null]);
+eq("gaps in words", [0, 1, 2, 60, 61, 123, 366, 2034].map(W.gapWords), ["the same day", "a day later", "2 days later", "60 days later", "2 months later", "4 months later", "12 months later", "5 years 6 months later"]);
+eq("months in words", [1, 21, 24, 25, 28].map(W.monthsWords), ["1 month", "21 months", "2 years", "2 years 1 month", "2 years 4 months"]);
 eq("p. disagrees", [V.pMismatch(N.CHAMP1[0], V.read("c.1192C>T p.Arg398Gln")), V.pMismatch(N.CHAMP1[0], V.read("c.1192C>T (p.R398*)")), V.pMismatch(N.CHAMP1[0], V.read("heterozygous c1192C>T")), V.pMismatch(N.CHAMP1[3], V.read("c.1866_1867del p.(Ser622Trpfs*4)"))], ["p.Arg398Ter", "", "", ""]);
 console.log(n + " cases, " + (bad ? bad + " failed" : "all passed")); process.exit(bad ? 1 : 0);

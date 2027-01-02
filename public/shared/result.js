@@ -29,15 +29,16 @@ const ResultSheet = (() => {
 
   const day = d => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
+  // the timeline is printed and copied whether or not it has been opened: a clinic needs the dates
   // o: { box: the answer on screen, heading (if the answer's own needs the page around it), page, home, gene, variant (ClinVar's name, if found), typed, at (Date), record (web address), source }
   function build(o) {
     const s = node("section"); s.id = "sheet";
     const dl = node("dl"), row = (k, v) => { if (v) dl.append(node("dt", k), node("dd", v)); };
     row("Date checked", day(o.at)); row("Gene", o.gene); row("Variant", o.variant || o.typed);
     if (o.variant && o.variant !== o.typed) row("Typed as", o.typed);
-    const parts = [...o.box.children].filter(n => !n.matches("details, .noprint, .sheetbar")), ans = parts.find(n => n.matches(".ans"));
+    const parts = [...o.box.children].flatMap(n => n.matches("details.timeline") ? [...n.children].slice(1) : [n]).filter(n => !n.matches("details, .noprint, .sheetbar, .hidden")), ans = parts.find(n => n.matches(".ans"));
     s.append(node("h1", "ClinVar check" + (o.gene ? ": " + o.gene : "")), dl, node("h2", o.heading || (ans ? ans.textContent : "Result")));
-    for (const p of parts) if (p !== ans) { const c = p.cloneNode(true); c.querySelectorAll("a").forEach(a => a.replaceWith(a.textContent)); s.append(c); }
+    for (const p of parts) if (p !== ans) { const c = p.cloneNode(true); c.querySelectorAll(".noprint").forEach(x => x.remove()); c.querySelectorAll("a").forEach(a => a.replaceWith(a.textContent)); s.append(c); }
     const f = node("div", "", "foot");
     if (o.record) s.append(node("p", "ClinVar record: " + o.record));
     f.append(node("p", o.source), node("p", "Checked with the " + o.page + ", " + o.home + ". ClinVar changes every week, so check again there."),
@@ -45,7 +46,7 @@ const ResultSheet = (() => {
     s.append(f); return s;
   }
   const asText = s => [...s.children].flatMap(n => n.tagName === "DL" ? [[...n.children].reduce((a, e) => a + (e.tagName === "DT" ? (a ? "\n" : "") + e.textContent + ": " : e.textContent), "")]
-    : n.tagName === "UL" ? [[...n.children].map(li => "- " + li.textContent).join("\n")] : n.classList.contains("foot") ? [[...n.children].map(p => p.textContent).join("\n")] : [n.textContent]).join("\n\n");
+    : n.matches("ol.miles") ? [[...n.children].map(li => "- " + li.dataset.line).join("\n")] : n.tagName === "UL" ? [[...n.children].map(li => "- " + li.textContent).join("\n")] : n.classList.contains("foot") ? [[...n.children].map(p => p.textContent).join("\n")] : [n.textContent]).join("\n\n");
 
   function buttons(o) {
     const bar = node("div", "", "sheetbar"), print = node("button", "Print or save this result"), copy = node("button", "Copy"), said = node("span", "", "muted");
